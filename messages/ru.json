@@ -766,7 +766,20 @@
     "no_dates": "Нет дат",
     "sourced_count": "{sourced} из {total} с источником",
     "updated_ago": "Изменено {when}",
-    "dup_parents": "Родители: {names}"
+    "dup_parents": "Родители: {names}",
+    "filters_button": "Фильтры",
+    "filters_active": "{count, plural, one {# фильтр включён} few {# фильтра включено} many {# фильтров включено} other {# фильтра включено}}",
+    "filter_opt_any": "Любые",
+    "filter_opt_has": "Есть",
+    "filter_opt_none": "Нет",
+    "filter_opt_male": "Мужской",
+    "filter_opt_female": "Женский",
+    "filter_opt_other": "Другой",
+    "filter_opt_unrecorded": "Не указан",
+    "filter_parents": "Родители",
+    "filter_children": "Дети",
+    "filter_photo": "Фото",
+    "filter_living_row": "Жив"
   },
   "families": {
     "toggle_details": "Показать сведения о {name}",

@@ -766,7 +766,20 @@
     "no_dates": "Aucune date",
     "sourced_count": "{sourced} sur {total} sourcés",
     "updated_ago": "Modifié {when}",
-    "dup_parents": "Parents : {names}"
+    "dup_parents": "Parents : {names}",
+    "filters_button": "Filtres",
+    "filters_active": "{count, plural, one {# filtre actif} other {# filtres actifs}}",
+    "filter_opt_any": "Tous",
+    "filter_opt_has": "Avec",
+    "filter_opt_none": "Sans",
+    "filter_opt_male": "Homme",
+    "filter_opt_female": "Femme",
+    "filter_opt_other": "Autre",
+    "filter_opt_unrecorded": "Non renseigné",
+    "filter_parents": "Parents",
+    "filter_children": "Enfants",
+    "filter_photo": "Photo",
+    "filter_living_row": "Vivant"
   },
   "families": {
     "toggle_details": "Afficher les détails de {name}",

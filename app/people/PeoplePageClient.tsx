@@ -28,6 +28,7 @@ import { errorToastKey } from '@/lib/utils/data-error';
 import { InlineDataError } from '@/app/components/ui';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import type { ListPeopleResult } from '@/lib/services/people';
+import { PeopleFiltersPopover } from './PeopleFiltersPopover';
 import { cycleTri, flagFromUrlFilter, quickSearchMatch, sexBucketsPresent, type SexBucket, type TriState } from './peopleFilters';
 import { activeQuery, conditionCount, decodeQuery, encodeQuery, EMPTY_QUERY, normalizeQuery, type SearchQuery } from '@/lib/search/people-query';
 import type { PersonResult } from '@/lib/db/schema';
@@ -147,17 +148,6 @@ export default function PeoplePageClient({
     const setLivingFilter = (v: TriState) => setQuery(setChip(queryRef.current, 'living', v));
     const surnameFilter = chips.surname;
     const setSurnameFilter = (v: string | null) => setQuery(setChip(queryRef.current, 'surname', v));
-    const [showSurnamePicker, setShowSurnamePicker] = useState(false);
-    const [surnamePickerPos, setSurnamePickerPos] = useState<{ top: number; left: number } | null>(null);
-    const surnameChipRef = useRef<HTMLDivElement>(null);
-
-    function toggleSurnamePicker() {
-        if (surnameFilter) { setSurnameFilter(null); return; }
-        if (showSurnamePicker) { setShowSurnamePicker(false); return; }
-        const rect = surnameChipRef.current?.getBoundingClientRect();
-        if (rect) setSurnamePickerPos({ top: rect.bottom + 4, left: rect.left });
-        setShowSurnamePicker(true);
-    }
 
     const canEdit = activePermission !== 'view';
     // A merge rewrites many records at once, so it needs edit permission (ADR 0052).
@@ -620,6 +610,7 @@ export default function PeoplePageClient({
                 {/* Desktop: search, the filter chips, then the one main button (#59) */}
                 <div className="hidden md:block mb-3">
                     <ListToolbar
+                        className="people-toolbar"
                         search={searchQuery}
                         onSearchChange={setSearchQuery}
                         searchLabel={t('search_placeholder_full')}
@@ -637,6 +628,23 @@ export default function PeoplePageClient({
                             {canEdit && <Button variant="primary" size="md" icon={<Plus className="w-4 h-4" aria-hidden="true" />} onClick={() => setAdding(true)}>{t('add_person')}</Button>}
                         </>}
                         filters={<>
+                        {/* #312: the filters live behind one button; only the active ones show as chips. */}
+                        <PeopleFiltersPopover
+                            count={(surnameFilter !== null ? 1 : 0) + (effectiveSex !== null ? 1 : 0)
+                                + [hasParentsFilter, hasChildrenFilter, hasPhotoFilter, livingFilter].filter((x) => x !== 'off').length}
+                            surname={surnameFilter}
+                            surnames={availableSurnames}
+                            onSurname={setSurnameFilter}
+                            sex={effectiveSex}
+                            sexes={phase === 'ready' ? availableSexes : []}
+                            onSex={setSexFilter}
+                            tri={[
+                                { key: 'parents', label: t('filter_parents'), state: hasParentsFilter, onChange: setHasParentsFilter },
+                                { key: 'children', label: t('filter_children'), state: hasChildrenFilter, onChange: setHasChildrenFilter },
+                                { key: 'photo', label: t('filter_photo'), state: hasPhotoFilter, onChange: setHasPhotoFilter },
+                                { key: 'living', label: t('filter_living_row'), state: livingFilter, onChange: setLivingFilter, yes: t('filter_living'), no: t('filter_deceased') },
+                            ]}
+                        />
                         {flag && (
                             <FilterChip
                                 label={t('filter_duplicates')}
@@ -647,56 +655,34 @@ export default function PeoplePageClient({
                                 onDismiss={clearFlag}
                             />
                         )}
-                        <div ref={surnameChipRef} className="inline-flex shrink-0">
+                        {surnameFilter !== null && (
                             <FilterChip
-                                label={surnameFilter !== null ? surnameLabel : surnameAddLabel}
-                                icon={surnameFilter !== null ? undefined : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
-                                active={surnameFilter !== null}
+                                label={surnameLabel}
+                                active
                                 dismissible
                                 dismissLabel={clearLabel(surnameLabel)}
-                                onClick={toggleSurnamePicker}
+                                onClick={() => setSurnameFilter(null)}
                                 onDismiss={() => setSurnameFilter(null)}
                             />
-                        </div>
-                        {/* A one-option filter filters nothing, so the sex chip only
-                            appears when the loaded tree has at least two buckets. It is
-                            held during loading so the row does not shift when data lands
-                            (the cycle is a no-op until there are buckets to cycle). */}
-                        {(phase !== 'ready' || availableSexes.length >= 2) && (
+                        )}
+                        {effectiveSex !== null && (
                             <FilterChip
-                                label={effectiveSex !== null ? sexLabel : sexAddLabel}
-                                icon={effectiveSex !== null ? undefined : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
-                                active={effectiveSex !== null}
+                                label={sexLabel}
+                                active
                                 dismissible
                                 dismissLabel={clearLabel(sexLabel)}
                                 onClick={cycleSex}
                                 onDismiss={() => setSexFilter(null)}
                             />
                         )}
-                        <TriFilterChip
-                            state={hasParentsFilter}
-                            onChange={setHasParentsFilter}
-                            clearLabel={clearLabel}
-                            labels={{ off: t('filter_has_parents'), yes: t('filter_has_parents'), no: t('filter_no_parents') }}
-                        />
-                        <TriFilterChip
-                            state={hasChildrenFilter}
-                            onChange={setHasChildrenFilter}
-                            clearLabel={clearLabel}
-                            labels={{ off: t('filter_has_children'), yes: t('filter_has_children'), no: t('filter_no_children') }}
-                        />
-                        <TriFilterChip
-                            state={hasPhotoFilter}
-                            onChange={setHasPhotoFilter}
-                            clearLabel={clearLabel}
-                            labels={{ off: t('filter_has_photo'), yes: t('filter_has_photo'), no: t('filter_no_photo') }}
-                        />
-                        <TriFilterChip
-                            state={livingFilter}
-                            onChange={setLivingFilter}
-                            clearLabel={clearLabel}
-                            labels={{ off: t('filter_living_any'), yes: t('filter_living'), no: t('filter_deceased') }}
-                        />
+                        {hasParentsFilter !== 'off' && <TriFilterChip state={hasParentsFilter} onChange={setHasParentsFilter} clearLabel={clearLabel}
+                            labels={{ off: t('filter_has_parents'), yes: t('filter_has_parents'), no: t('filter_no_parents') }} />}
+                        {hasChildrenFilter !== 'off' && <TriFilterChip state={hasChildrenFilter} onChange={setHasChildrenFilter} clearLabel={clearLabel}
+                            labels={{ off: t('filter_has_children'), yes: t('filter_has_children'), no: t('filter_no_children') }} />}
+                        {hasPhotoFilter !== 'off' && <TriFilterChip state={hasPhotoFilter} onChange={setHasPhotoFilter} clearLabel={clearLabel}
+                            labels={{ off: t('filter_has_photo'), yes: t('filter_has_photo'), no: t('filter_no_photo') }} />}
+                        {livingFilter !== 'off' && <TriFilterChip state={livingFilter} onChange={setLivingFilter} clearLabel={clearLabel}
+                            labels={{ off: t('filter_living_any'), yes: t('filter_living'), no: t('filter_deceased') }} />}
                         {anyFilter && (
                             <button
                                 type="button"
@@ -710,51 +696,6 @@ export default function PeoplePageClient({
                         </>}
                     />
 
-                    {/* Surname picker — fixed-positioned so it escapes the chip scroller's overflow clip */}
-                    {showSurnamePicker && !surnameFilter && surnamePickerPos && (
-                        <>
-                            <div
-                                onClick={() => setShowSurnamePicker(false)}
-                                className="inset-0 z-[49]"
-                                style={{ position: 'fixed' }}
-                                aria-hidden="true"
-                            />
-                            <div
-                                className="border border-[color:var(--border)] rounded-[8px] shadow-[0_4px_16px_rgba(0,0,0,0.12)] z-50 min-w-[200px] max-h-[280px] p-1"
-                                style={{
-                                    position: 'fixed',
-                                    top: surnamePickerPos.top,
-                                    left: surnamePickerPos.left,
-                                    background: 'var(--card)',
-                                    overflowY: 'auto',
-                                }}
-                            >
-                                {availableSurnames.length === 0 ? (
-                                    <div className="muted py-2 px-3 text-meta">{t('no_surnames')}</div>
-                                ) : (
-                                    availableSurnames.slice(0, 30).map(([name, count]) => (
-                                        <button
-                                            key={name}
-                                            type="button"
-                                            onClick={() => { setSurnameFilter(name); setShowSurnamePicker(false); }}
-                                            className="row gap-1.5 justify-between py-1.5 px-2.5 text-sm text-left rounded-[4px]"
-                                            style={{
-                                                width: '100%',
-                                                background: 'transparent',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                fontFamily: 'inherit',
-                                                color: 'inherit',
-                                            }}
-                                        >
-                                            <span>{name}</span>
-                                            <span className="muted text-xs">{count}</span>
-                                        </button>
-                                    ))
-                                )}
-                            </div>
-                        </>
-                    )}
                     {advancedOpen && (
                         <div className="mt-3">
                             <AdvancedSearchPanel
