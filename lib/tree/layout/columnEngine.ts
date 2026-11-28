@@ -660,17 +660,38 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   }
 
   // ── Empty pedigree slots (#250) ───────────────────────────────────────────
-  // Faint dashed slots for unknown parents in the Even ancestors chart: no
-  // person, no lines, nothing to click.
+  // Faint dashed slots for unknown parents in the Even ancestors chart, each
+  // joined to its child by a dotted line routed like a real parent line (#306).
+  // Gaps are never placed behind a repeat, so the child's full card is the one.
+  const fullCardOf = new Map<number, string>();
+  for (const n of rawNodes) {
+    if (n.isSpouseNode || n.kind === 'join' || n.data.repeatOf) continue;
+    const pid = (n.data.person as { id: number }).id;
+    if (!fullCardOf.has(pid)) fullCardOf.set(pid, n.id);
+  }
   for (const g of pedigreeGaps) {
     const y0 = g.depth * geometry.generationSpacing;
+    const gapId = `${prefix}gap-${g.childId}-${g.slot}`;
     rawNodes.push({
-      id: `${prefix}gap-${g.childId}-${g.slot}`,
+      id: gapId,
       rawX: g.x - geometry.spreadExtent / 2,
       rawY: orientation === 'up' ? maxY - y0 : y0,
       data: { person: { id: 0, name: '', photoMediaId: null, spouses: [] }, placeholder: true },
       isSpouseNode: false,
     });
+    const childCard = fullCardOf.get(g.childId);
+    if (childCard) {
+      edges.push({
+        id: `${prefix}gapedge-${g.childId}-${g.slot}`,
+        source: childCard,
+        target: gapId,
+        type: 'smoothstep',
+        style: { stroke: 'var(--color-tree-edge)', strokeWidth: 1.5, strokeDasharray: '2,5', strokeLinecap: 'round' },
+        data: { missing: true },
+        sourceHandle: orientation === 'up' ? 'top' : 'bottom',
+        targetHandle: orientation === 'up' ? 'bottom-target' : 'top-target',
+      });
+    }
   }
 
   // ── Mirror X (paternal/left focus tree) ───────────────────────────────────

@@ -243,6 +243,8 @@ export interface BranchEdgeData {
   /** Parent lines: the drop leaves the parent here (the bracket's axis) instead
    *  of the card's middle, onto a child just off it (#15). */
   snapTo?: number;
+  /** A dotted line to an empty pedigree slot (#306): an unknown parent, not a person. */
+  missing?: boolean;
 }
 
 /**
