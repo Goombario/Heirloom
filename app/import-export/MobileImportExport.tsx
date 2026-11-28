@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { DATA_MODE } from '@/lib/data';
 import { useBackupAge } from './desktop/lastBackup';
 import type { GedcomDryRunResponse, MediaExportPreflight, MediaImportItem, SkippedRecord, SpreadsheetDryRunResponse, SpreadsheetImportResponse, TreeCounts } from '@/lib/data/types';
-import { GEDCOM_IMPORT_STEPS, type GedcomImportStep } from '@/lib/gedcom/import-steps';
+import { importFraction, type GedcomImportProgress } from '@/lib/gedcom/import-steps';
 import type { NamedCounts } from '@/lib/gedcom/overwrite-gate';
 import { CopperPill, MobileListHeader, MobileRow, PageShell, cx } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
@@ -46,7 +46,8 @@ export interface MobileImportExportProps {
     previewing: boolean;
     loading: boolean;
     checkingTree: boolean;
-    importStep: GedcomImportStep | null;
+    /** The GEDCOM import's latest report: its phase, and records done within it (#314). */
+    gedcomProgress: GedcomImportProgress | null;
     importProgress: { current: number; total: number } | null;
     preview: GedcomDryRunResponse | null;
     previewSidecars: string[] | null;
@@ -237,7 +238,6 @@ function ImportSheet({ p, restore, backedUp, onClose, onBackup, onSmall }: {
     const onSave = phase === 'form' ? p.onPreview : phase === 'preview' ? p.onImport : phase === 'done' ? onClose : () => {};
     const counts = p.liveCounts;
     const pv = p.preview;
-    const stepIndex = p.importStep ? GEDCOM_IMPORT_STEPS.indexOf(p.importStep) : -1;
 
     return (
         <Sheet open onClose={onClose} title={restore ? t('restore') : t('add_from_file')} size="full"
@@ -313,9 +313,12 @@ function ImportSheet({ p, restore, backedUp, onClose, onBackup, onSmall }: {
                         <Eyebrow>{t('importing_into', { tree: p.treeName })}</Eyebrow>
                         <div className="px-4">
                             <ImportProgress
-                                label={p.importProgress ? ti('uploading_media') : p.importStep ? ti(`import_step_${p.importStep}`) : ti('importing')}
-                                current={p.importProgress?.current ?? (stepIndex >= 0 ? stepIndex + 1 : undefined)}
-                                total={p.importProgress?.total ?? (stepIndex >= 0 ? GEDCOM_IMPORT_STEPS.length : undefined)}
+                                label={p.importProgress ? ti('uploading_media') : p.gedcomProgress ? ti(`import_step_${p.gedcomProgress.step}`) : ti('importing')}
+                                current={p.importProgress?.current}
+                                total={p.importProgress?.total}
+                                // The GEDCOM phases are weighted by their share of the time (#314).
+                                fraction={!p.importProgress && p.gedcomProgress ? importFraction(p.gedcomProgress) : undefined}
+                                detail={p.gedcomProgress?.total ? `${p.gedcomProgress.done ?? 0} / ${p.gedcomProgress.total}` : null}
                             />
                         </div>
                         <p className="m-0 px-4 pt-2 pb-3 text-meta leading-snug text-text-muted">{t('keep_open')}</p>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { DATA_MODE } from '@/lib/data';
-import { GEDCOM_IMPORT_STEPS } from '@/lib/gedcom/import-steps';
+import { GEDCOM_IMPORT_STEPS, importFraction } from '@/lib/gedcom/import-steps';
 import { Banner, Button, buttonClass, cx } from '@/app/components/ui';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import { AlertTriangle, Check, Circle, Download, Loader2 } from '@/lib/icons';
@@ -76,7 +76,7 @@ export function FileJob({ p, restore, onLeave }: { p: ImportViewProps; restore: 
         </>
     );
 
-    const stepIndex = p.importStep ? GEDCOM_IMPORT_STEPS.indexOf(p.importStep) : -1;
+    const stepIndex = p.gedcomProgress ? GEDCOM_IMPORT_STEPS.indexOf(p.gedcomProgress.step) : -1;
 
     return (
         <JobShell
@@ -257,9 +257,11 @@ export function FileJob({ p, restore, onLeave }: { p: ImportViewProps; restore: 
                 <section aria-labelledby="importing" className="grid gap-4">
                     <h2 id="importing" className="m-0 text-base font-semibold text-text">{tm('importing_into', { tree: p.treeName })}</h2>
                     <ImportProgress
-                        label={p.importProgress ? ti('uploading_media') : p.importStep ? ti(`import_step_${p.importStep}`) : ti('importing')}
-                        current={p.importProgress?.current ?? (stepIndex >= 0 ? stepIndex + 1 : undefined)}
-                        total={p.importProgress?.total ?? (stepIndex >= 0 ? GEDCOM_IMPORT_STEPS.length : undefined)}
+                        label={p.importProgress ? ti('uploading_media') : p.gedcomProgress ? ti(`import_step_${p.gedcomProgress.step}`) : ti('importing')}
+                        current={p.importProgress?.current}
+                        total={p.importProgress?.total}
+                        // The GEDCOM phases are weighted by their share of the time (#314).
+                        fraction={!p.importProgress && p.gedcomProgress ? importFraction(p.gedcomProgress) : undefined}
                     />
                     {(stepIndex >= 0 || p.importProgress) && (
                         <ol className="m-0 p-0 list-none grid gap-1.5" aria-label={t('import_steps')}>
@@ -271,6 +273,10 @@ export function FileJob({ p, restore, onLeave }: { p: ImportViewProps; restore: 
                                             : <Circle className="w-4 h-4" aria-hidden="true" />}
                                     <span className="sr-only">{t(`step_state_${s.state}`)}: </span>
                                     <span className="flex-1">{s.label}</span>
+                                    {/* The running phase's records done (#314), as the photos row counts files. */}
+                                    {s.state === 'current' && s.key === p.gedcomProgress?.step && p.gedcomProgress.total != null && (
+                                        <span className="tabular-nums text-text-muted">{t('n_of_total', { current: p.gedcomProgress.done ?? 0, total: p.gedcomProgress.total })}</span>
+                                    )}
                                     {s.key === 'photos' && p.importProgress && (
                                         <span className="tabular-nums text-text-muted">{t('n_of_total', { current: p.importProgress.current, total: p.importProgress.total })}</span>
                                     )}

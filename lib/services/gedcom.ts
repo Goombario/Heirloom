@@ -18,7 +18,7 @@ import { parsePlacesSidecar } from '@/lib/gedcom/places-sidecar';
 import type { SidecarFactPlace, SidecarPlaceEntry } from '@/lib/gedcom/places-sidecar';
 import { sidecarVersionWarning } from '@/lib/gedcom/sidecar-version';
 import { mergeIdentityAgrees } from '@/lib/gedcom/merge-identity';
-import type { GedcomImportStep } from '@/lib/gedcom/import-steps';
+import type { GedcomImportProgress, GedcomImportStep } from '@/lib/gedcom/import-steps';
 import { expectedMediaBasenames, externalReferenceBasename, isExternalMediaReference, mediaBasename, normalizeArchivePath, normalizeArchiveManifest, resolveInitialArchivePath } from '@/lib/gedcom/media-match';
 import { cleanupMediaFilesCounting } from '@/lib/media-thumbnail';
 import { parseSpreadsheet } from '@/lib/spreadsheet/parser';
@@ -977,8 +977,12 @@ export interface ImportGedcomParams {
   requestedTreeId?: number | null;
   /** Legacy ?ownerId (deep-link compat): that user's default tree. */
   requestedOwnerId?: number | null;
-  /** Called as each phase starts, for the browser build's progress bar (ST-1). */
-  onProgress?: (step: GedcomImportStep) => void;
+  /**
+   * Called as each phase starts, for the progress bar (ST-1), and then with a
+   * records-done count through the long phases (#314), throttled to about one
+   * call per percent.
+   */
+  onProgress?: (progress: GedcomImportProgress) => void;
 }
 
 export interface PreviewSpreadsheetParams {
@@ -1683,6 +1687,7 @@ async function flushEvents(
   sourceXrefToId: Map<string, number>,
   context: MediaImportContext,
   noteSink: NoteSink,
+  tick?: (done: number, total: number) => void,
 ): Promise<number> {
   if (buf.length === 0) return 0;
   // "RawGedcom" must stay in lockstep with importEvent's inline INSERT (:379).
@@ -1703,6 +1708,7 @@ async function flushEvents(
   buf.forEach(({ event }, i) => context.factPlaces.push({ field: 'Place', recordId: eventIds[i], text: event.Place }));
   let citations = 0;
   for (let i = 0; i < buf.length; i++) {
+    tick?.(i, buf.length);
     const { event } = buf[i];
     const eventId = eventIds[i];
     for (const c of event.citations) {
@@ -1732,7 +1738,14 @@ function sharedPlaceNamesValues(facts: SharedNameFact[]) {
 export async function importGedcomService(params: ImportGedcomParams): Promise<GedcomImportResponse> {
   const { file, mode, casesJson, mediaJson, sourcesJson, placesJson, archiveManifest: rawArchiveManifest, currentUserId, requestedTreeId, requestedOwnerId, onProgress } = params;
   // A progress listener must never be able to fail the import.
-  const reportStep = (step: GedcomImportStep) => { try { onProgress?.(step); } catch { /* UI only */ } };
+  const reportStep = (step: GedcomImportStep) => { try { onProgress?.({ step }); } catch { /* UI only */ } };
+  // Records done within a phase, about once per percent (#314).
+  const tick = (step: GedcomImportStep, done: number, total: number) => {
+    if (!onProgress || total <= 0) return;
+    const every = Math.max(1, Math.floor(total / 100));
+    if (done % every !== 0 && done !== total) return;
+    try { onProgress({ step, done, total }); } catch { /* UI only */ }
+  };
 
   const filename = file.name.toLowerCase();
   if (!filename.endsWith('.ged')) {
@@ -2156,6 +2169,7 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
       // Second pass: per-person fact citations + media placeholders (per-row);
       // events are collected into eventBuf and batch-inserted after families exist.
       for (let i = 0; i < people.length; i++) {
+        tick('people', i, people.length);
         importedCitationsCount += await insertPersonTail(
           client, scope, personIds[i], people[i], mode, sourceXrefToId, mediaContext, eventSink, noteSink,
       );
@@ -2169,7 +2183,9 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
     // falls back to a live lookup, which sees what this import has written since.
     const holdersByXref = await mergeHoldersByXref(client, scope.treeId);
     const visitedXrefs = new Set<string>();
+    let peopleDone = 0;
     for (const person of people) {
+        tick('people', peopleDone++, people.length);
         if (person.GedcomId) {
           // Xrefs are document-local (#871): the xref only nominates candidates,
           // and one is accepted only when its name agrees. A holder that disagrees
@@ -2335,6 +2351,7 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
         if (family.rawLines.length > 0) preservedCount++;
       });
       for (let i = 0; i < families.length; i++) {
+        tick('families', i, families.length);
         importedCitationsCount += await insertFamilyTail(
           client, scope, familyIds[i], families[i], mode, sourceXrefToId, mediaContext, eventSink, noteSink,
         );
@@ -2363,11 +2380,14 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
       reportStep('events');
       importedCitationsCount += await flushEvents(
         client, scope, eventBuf, sourceXrefToId, mediaContext, noteBatch.add,
+        (done, total) => tick('events', done, total),
       );
       await noteBatch.flush(client, scope);
     } else {
       const claimedFamilyIds = new Set<number>();
+      let familiesDone = 0;
       for (const family of families) {
+        tick('families', familiesDone++, families.length);
         const husbandId = family.husbRef ? (personIdMap.get(family.husbRef) ?? null) : null;
         const wifeId = family.wifeRef ? (personIdMap.get(family.wifeRef) ?? null) : null;
 

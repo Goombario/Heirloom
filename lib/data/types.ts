@@ -22,7 +22,7 @@ import type { CaseNoteStrike } from '@/lib/db/queries/cases';
 export type { CaseNoteStrike };
 import type { DataCheckInput, DataCheckProblem } from '@/lib/data-checks/rules';
 import type { DataCheckPersonName } from '@/lib/db/queries/data-checks';
-import type { GedcomImportStep } from '@/lib/gedcom/import-steps';
+import type { GedcomImportProgress } from '@/lib/gedcom/import-steps';
 import type { ActivityRow } from '@/lib/utils/activity-groups';
 import type { PinChainRow } from '@/lib/services/places';
 import type { FaceConfirmBatchResult, FaceGroup } from '@/lib/services/media-faces';
@@ -1091,9 +1091,10 @@ export interface GedcomClient {
   preflightExport(treeId?: number | null): Promise<MediaExportPreflight>;
   exportGedcom(options?: GedcomExportOptions, treeId?: number | null): Promise<ExportArtifact>;
   previewGedcom(input: { file: File; mode: 'overwrite' | 'merge'; mediaJson?: string | null; sourcesJson?: string | null }, treeId?: number | null): Promise<GedcomDryRunResponse>;
-  /** `onProgress` is called as each import phase starts. Only the in-browser
-   *  (local) client reports it; a hosted import is a single request. */
-  importGedcom(input: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[]; onProgress?: (step: GedcomImportStep) => void }, treeId?: number | null): Promise<GedcomImportResponse>;
+  /** `onProgress` is called as each import phase starts and with records-done
+   *  counts through the long phases (#314). The local client calls it directly;
+   *  the hosted client reads it from the import request's streamed reply. */
+  importGedcom(input: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[]; onProgress?: (progress: GedcomImportProgress) => void }, treeId?: number | null): Promise<GedcomImportResponse>;
   listUnresolvedImportMedia(treeId?: number | null): Promise<MediaImportItem[]>;
   markImportMediaMissing(itemIds: number[], treeId?: number | null): Promise<MediaImportItem[]>;
   materializeImportMedia(itemId: number, archivePath: string, file: File, treeId?: number | null): Promise<MediaImportMaterializationOutcome>;

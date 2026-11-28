@@ -4,7 +4,7 @@ import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
 import { importGedcomService } from '@/lib/services/gedcom';
 import { resolveDefaultTree } from '@/lib/db/queries/trees';
-import { GEDCOM_IMPORT_STEPS, type GedcomImportStep } from '@/lib/gedcom/import-steps';
+import { GEDCOM_IMPORT_STEPS, importFraction, type GedcomImportProgress, type GedcomImportStep } from '@/lib/gedcom/import-steps';
 
 vi.mock('@/lib/db/connection', async () => await import('@/lib/db/connection.pglite'));
 
@@ -45,10 +45,15 @@ describe('GEDCOM import progress steps', () => {
   const file = () => new File([GEDCOM], 'steps.ged', { type: 'text/plain' });
 
   it('reports every phase in order on an overwrite import', async () => {
-    const steps: GedcomImportStep[] = [];
-    const result = await importGedcomService({ file: file(), mode: 'overwrite', currentUserId: USER_ID, onProgress: (step) => steps.push(step) });
+    const reports: GedcomImportProgress[] = [];
+    const result = await importGedcomService({ file: file(), mode: 'overwrite', currentUserId: USER_ID, onProgress: (p) => reports.push(p) });
     expect(result.peopleCount).toBe(2);
-    expect(steps).toEqual([...GEDCOM_IMPORT_STEPS]);
+    // Each phase starts once, in order; counts (#314) only follow their own start.
+    expect(reports.filter((r) => r.total == null).map((r) => r.step)).toEqual([...GEDCOM_IMPORT_STEPS]);
+    expect(reports.filter((r) => r.step === 'people' && r.total != null).map((r) => [r.done, r.total])).toEqual([[0, 2], [1, 2]]);
+    const fractions = reports.map(importFraction);
+    expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
+    expect(fractions.every((f) => f >= 0 && f < 1)).toBe(true);
   });
 
   it('never goes backwards on a merge import, and a throwing listener cannot fail it', async () => {
@@ -57,7 +62,7 @@ describe('GEDCOM import progress steps', () => {
       file: file(),
       mode: 'merge',
       currentUserId: USER_ID,
-      onProgress: (step) => { steps.push(step); throw new Error('listener failed'); },
+      onProgress: ({ step }) => { steps.push(step); throw new Error('listener failed'); },
     });
     expect(result.familiesCount).toBeGreaterThanOrEqual(0);
     const order = steps.map((step) => GEDCOM_IMPORT_STEPS.indexOf(step));
