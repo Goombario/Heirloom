@@ -61,3 +61,31 @@ export function sexBucketsPresent(people: Array<{ Sex?: string | null }>): SexBu
   for (const p of people) present.add(sexBucketOf(p.Sex));
   return (['M', 'F', 'X', 'U'] as const).filter((b) => present.has(b));
 }
+
+/** The text fields the People list's quick search reads. */
+export interface QuickSearchFields {
+  FirstName?: string | null;
+  LastName?: string | null;
+  AllNames?: string | null;
+  BirthPlace?: string | null;
+  DeathPlace?: string | null;
+  GedcomId?: string | null;
+  FatherFirstName?: string | null;
+  FatherLastName?: string | null;
+  MotherFirstName?: string | null;
+  MotherLastName?: string | null;
+}
+
+/**
+ * How a person matches the quick search (#310): `'own'` when every word is in
+ * their own names, places or id; `'parents'` when it takes the parents' names,
+ * which the desktop row shows under the name, to match; null for no match.
+ * `words` are already folded with `foldForSearch`, as is `fold`'s output.
+ */
+export function quickSearchMatch(p: QuickSearchFields, words: string[], fold: (s: string) => string): 'own' | 'parents' | null {
+  const join = (xs: Array<string | null | undefined>) => fold(xs.filter(Boolean).join(' '));
+  const own = join([p.FirstName, p.LastName, p.AllNames, p.BirthPlace, p.DeathPlace, p.GedcomId]);
+  if (words.every((w) => own.includes(w))) return 'own';
+  const all = `${own} ${join([p.FatherFirstName, p.FatherLastName, p.MotherFirstName, p.MotherLastName])}`;
+  return words.every((w) => all.includes(w)) ? 'parents' : null;
+}

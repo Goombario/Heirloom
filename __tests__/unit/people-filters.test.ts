@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { cycleTri, matchesSexBucket, matchesTri, sexBucketOf, sexBucketsPresent } from '@/app/people/peopleFilters';
+import { cycleTri, matchesSexBucket, matchesTri, quickSearchMatch, sexBucketOf, sexBucketsPresent } from '@/app/people/peopleFilters';
+import { foldForSearch } from '@/lib/utils/search-fold';
 
 describe('cycleTri', () => {
     it('cycles off → yes → no → off', () => {
@@ -77,5 +78,30 @@ describe('sexBucketsPresent', () => {
 
     it('returns the buckets in display order regardless of input order', () => {
         expect(sexBucketsPresent([{ Sex: undefined }, { Sex: 'X' }, { Sex: 'F' }, { Sex: 'M' }])).toEqual(['M', 'F', 'X', 'U']);
+    });
+});
+
+describe('quickSearchMatch (#310)', () => {
+    const words = (q: string) => foldForSearch(q).split(/\s+/).filter(Boolean);
+    const erik = { FirstName: 'Erik', LastName: 'Holm', BirthPlace: 'Malmö' };
+    const ivy = { FirstName: 'Ivy', LastName: 'Holm', FatherFirstName: 'Erik', FatherLastName: 'Holm', MotherFirstName: 'Anna', MotherLastName: 'Berg' };
+
+    it('matches a person by their own name first', () => {
+        expect(quickSearchMatch(erik, words('erik holm'), foldForSearch)).toBe('own');
+        expect(quickSearchMatch(ivy, words('ivy'), foldForSearch)).toBe('own');
+    });
+
+    it('matches a child by a parent\'s name', () => {
+        expect(quickSearchMatch(ivy, words('Erik Holm'), foldForSearch)).toBe('parents');
+        expect(quickSearchMatch(ivy, words('anna berg'), foldForSearch)).toBe('parents');
+    });
+
+    it('lets the words span the person and a parent', () => {
+        expect(quickSearchMatch(ivy, words('ivy anna'), foldForSearch)).toBe('parents');
+    });
+
+    it('folds accents and misses what is nowhere', () => {
+        expect(quickSearchMatch(erik, words('malmo'), foldForSearch)).toBe('own');
+        expect(quickSearchMatch(ivy, words('sven'), foldForSearch)).toBeNull();
     });
 });

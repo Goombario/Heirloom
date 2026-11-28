@@ -28,7 +28,7 @@ import { errorToastKey } from '@/lib/utils/data-error';
 import { InlineDataError } from '@/app/components/ui';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import type { ListPeopleResult } from '@/lib/services/people';
-import { cycleTri, flagFromUrlFilter, sexBucketsPresent, type SexBucket, type TriState } from './peopleFilters';
+import { cycleTri, flagFromUrlFilter, quickSearchMatch, sexBucketsPresent, type SexBucket, type TriState } from './peopleFilters';
 import { activeQuery, conditionCount, decodeQuery, encodeQuery, EMPTY_QUERY, normalizeQuery, type SearchQuery } from '@/lib/search/people-query';
 import type { PersonResult } from '@/lib/db/schema';
 import { chipsFromQuery, isChipOnly, setChip } from './advanced/chipQuery';
@@ -262,18 +262,22 @@ export default function PeoplePageClient({
     const availableSexes = useMemo(() => sexBucketsPresent(people), [people]);
     const effectiveSex = sexFilter && availableSexes.includes(sexFilter) ? sexFilter : null;
 
-    const filtered = useMemo(() => {
+    const { rows: filtered, parentOnly: parentOnlyMatches } = useMemo(() => {
         let r = [...people];
 
         if (flag) r = flaggedRank ? r.filter(p => flaggedRank.has(p.Id)) : [];
 
+        // Quick search also reads the parents' names under each row (#310), so
+        // searching a parent finds their children; own-name matches sort first.
+        let parentOnly: Set<number> | null = null;
         if (searchQuery.trim()) {
-            const words = foldForSearch(searchQuery).split(/\s+/);
+            const words = foldForSearch(searchQuery).split(/\s+/).filter(Boolean);
+            parentOnly = new Set();
+            const hits = parentOnly;
             r = r.filter(p => {
-                const haystack = foldForSearch([p.FirstName, p.LastName, p.AllNames, p.BirthPlace, p.DeathPlace, p.GedcomId]
-                    .filter(Boolean)
-                    .join(' '));
-                return words.every(w => haystack.includes(w));
+                const how = quickSearchMatch(p, words, foldForSearch);
+                if (how === 'parents') hits.add(p.Id);
+                return how !== null;
             });
         }
 
@@ -331,8 +335,12 @@ export default function PeoplePageClient({
             }
             return sortDirection === 'asc' ? cmp : -cmp;
         });
+        if (parentOnly && parentOnly.size > 0) {
+            const late = parentOnly;
+            r.sort((a, b) => Number(late.has(a.Id)) - Number(late.has(b.Id)));
+        }
 
-        return r;
+        return { rows: r, parentOnly };
     }, [people, locale, flag, flaggedRank, searchQuery, sortColumn, sortDirection, matchSet]);
 
     const availableSurnames = useMemo(() => {
@@ -829,6 +837,7 @@ export default function PeoplePageClient({
                             onSort={(col, asc) => { setSortColumn(col); setSortDirection(asc ? 'asc' : 'desc'); }}
                             duplicates={flag === 'duplicates'}
                             duplicateGroup={duplicateGroup}
+                            parentMatches={parentOnlyMatches}
                             page={currentPage}
                             pages={totalPages}
                             onPage={(n) => { setCurrentPage(n); window.scrollTo({ top: 0 }); }}
