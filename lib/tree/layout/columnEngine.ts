@@ -663,11 +663,11 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   // Faint dashed slots for unknown parents in the Even ancestors chart, each
   // joined to its child by a dotted line routed like a real parent line (#306).
   // Gaps are never placed behind a repeat, so the child's full card is the one.
-  const fullCardOf = new Map<number, string>();
+  const fullCardOf = new Map<number, { id: string; name: string }>();
   for (const n of rawNodes) {
     if (n.isSpouseNode || n.kind === 'join' || n.data.repeatOf) continue;
-    const pid = (n.data.person as { id: number }).id;
-    if (!fullCardOf.has(pid)) fullCardOf.set(pid, n.id);
+    const person = n.data.person as { id: number; name: string };
+    if (!fullCardOf.has(person.id)) fullCardOf.set(person.id, { id: n.id, name: person.name });
   }
   for (const g of pedigreeGaps) {
     const y0 = g.depth * geometry.generationSpacing;
@@ -676,10 +676,15 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
       id: gapId,
       rawX: g.x - geometry.spreadExtent / 2,
       rawY: orientation === 'up' ? maxY - y0 : y0,
-      data: { person: { id: 0, name: '', photoMediaId: null, spouses: [] }, placeholder: true },
+      data: {
+        person: { id: 0, name: '', photoMediaId: null, spouses: [] },
+        placeholder: true,
+        // Who the slot is a parent of, so clicking it can add them (#305).
+        gapOf: { childId: g.childId, slot: g.slot, childName: fullCardOf.get(g.childId)?.name ?? '' },
+      },
       isSpouseNode: false,
     });
-    const childCard = fullCardOf.get(g.childId);
+    const childCard = fullCardOf.get(g.childId)?.id;
     if (childCard) {
       edges.push({
         id: `${prefix}gapedge-${g.childId}-${g.slot}`,

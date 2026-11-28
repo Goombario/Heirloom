@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import type { ReactFlowInstance } from 'reactflow';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -25,6 +25,7 @@ import { openQuickAdd } from '@/app/components/QuickAddHost';
 import { useTreeRelate } from './useTreeRelate';
 import { TreeRelateCard, TreeRelateHint } from './TreeRelateCard';
 import { drawnPeople } from '@/lib/tree/relate';
+import { GapParentFinder, type GapPick } from './GapParentFinder';
 
 const TreeVisualization = dynamic(() => import('@/app/components/tree/TreeVisualization'), {
   ssr: false,
@@ -63,6 +64,13 @@ function TreePageContent() {
     selectPerson(personId);
     return true;
   }, [guardNavigation, selectPerson]);
+  // Editors can click an empty pedigree slot to add that parent (#305).
+  const canAddParent = activePermission != null && activePermission !== 'view';
+  const [gapPick, setGapPick] = useState<GapPick | null>(null);
+  const onAddParent = useCallback((gap: GapPick['gap'], anchor: HTMLElement) => {
+    if (!guardNavigation()) return;
+    setGapPick({ gap, anchor });
+  }, [guardNavigation]);
   // A canvas double-click re-roots in the view you are already in (#308).
   const guardedPersonDoubleClick = useCallback((personId: number) => {
     if (!guardNavigation()) return;
@@ -234,6 +242,7 @@ function TreePageContent() {
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}
               onPersonDoubleClick={guardedPersonDoubleClick}
+              onAddParent={canAddParent ? onAddParent : undefined}
               onPaneClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
               sidebarSelectedId={selectedPersonId}
               colorblindMode={colorblindMode}
@@ -251,6 +260,16 @@ function TreePageContent() {
               fitViewVersion={fitViewVersion}
               isExporting={isExporting}
             />
+            {gapPick && (
+              <GapParentFinder
+                key={`${gapPick.gap.childId}-${gapPick.gap.slot}`}
+                pick={gapPick}
+                treeId={activeTreeId}
+                canUndo={activePermission === 'owner' || activePermission === 'edit'}
+                onChanged={handleSidebarDataChanged}
+                onClose={() => setGapPick(null)}
+              />
+            )}
             {!isMobile && (
               <>
                 <TreeRelateHint

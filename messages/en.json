@@ -3133,6 +3133,8 @@
     "loading": "Loading family tree...",
     "title": "Tree view",
     "rooted_at": "rooted at",
+    "add_parent_for": "Add a {side, select, father {father} mother {mother} other {parent}} for {name}",
+    "this_person": "this person",
     "no_tree": "No tree data",
     "no_tree_desc": "Add some people to get started with your family tree.",
     "add_first": "Add first person",

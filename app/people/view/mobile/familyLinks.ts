@@ -214,3 +214,23 @@ export function linkPlan(role: FamilyRole, personId: number, choice: LinkChoice)
                 ];
     }
 }
+
+/**
+ * Adding a parent from an empty slot on the tree (#305): the slot already says
+ * which side, so nothing is asked. A parent family with one partner known takes
+ * the new parent in its free slot (no second family); a family with no partners
+ * takes them on the slot's side; with neither, a new family is made with the
+ * child in it, the parent on the slot's side (0 = Partner1, the father's).
+ */
+export function gapParentPlan(child: PersonWithRelations, side: 0 | 1): LinkStep[] {
+    const want: Slot = side === 0 ? 'Partner1Id' : 'Partner2Id';
+    const options = parentFamilyOptions(child);
+    const half = options.find((o) => o.parent && o.slot === want) ?? options.find((o) => o.parent);
+    if (half) return linkPlan('parent', child.Id, { familyId: half.familyId, slot: half.slot });
+    const empty = options.find((o) => !o.parent);
+    if (empty) return linkPlan('parent', child.Id, { familyId: empty.familyId, slot: want });
+    return [
+        { kind: 'create-family', partners: side === 0 ? ['picked', null] : [null, 'picked'] },
+        { kind: 'add-child', familyId: 'new', child: child.Id, type: 'Birth' },
+    ];
+}

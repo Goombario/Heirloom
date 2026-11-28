@@ -45,6 +45,10 @@ interface Common {
   /** Which edge of the trigger the popover lines up with. */
   align?: 'start' | 'end';
   className?: string;
+  /** Open on mount, for a finder raised by something other than its trigger (the tree's empty slots, #305). */
+  defaultOpen?: boolean;
+  /** Called whenever the popover closes: a pick, Create, Esc, or a press outside. */
+  onClose?: () => void;
 }
 
 type Single = Common & { multiple?: false; onPick: (person: PersonResult) => void };
@@ -75,10 +79,10 @@ const nameOf = (p: PersonResult) => displayFullName(p) || '';
  * and Partner unknown (the family page) and Add family (the person page).
  */
 export function PersonFinder(props: Single | Multi) {
-  const { trigger, title, treeId, excludeIds, suggestions = [], onCreate, search, align = 'start', className } = props;
+  const { trigger, title, treeId, excludeIds, suggestions = [], onCreate, search, align = 'start', className, defaultOpen = false, onClose } = props;
   const t = useTranslations('detailKit');
   const noAutofill = useNoAutofill();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PersonResult[] | null>(null);
   const [status, setStatus] = useState<'idle' | 'searching' | 'failed'>('idle');
@@ -99,7 +103,8 @@ export function PersonFinder(props: Single | Multi) {
     setStatus('idle');
     setPicked([]);
     if (returnFocus) triggerRef.current?.focus();
-  }, []);
+    onClose?.();
+  }, [onClose]);
 
   // The search itself reads the latest props, so a parent passing a fresh
   // `search` or `excludeIds` each render doesn't restart the debounce.

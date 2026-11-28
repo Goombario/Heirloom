@@ -2958,6 +2958,13 @@ html.dark .react-flow__minimap-mask {
 .tree-card--picked { outline: 3px solid color-mix(in srgb, var(--color-hero-bg) 70%, var(--color-text)); outline-offset: 1px; }
 /* An empty slot in the Even ancestors chart (#250): an unknown parent. */
 .tree-pedigree-gap { border: 1.5px dashed var(--color-border); border-radius: 8px; opacity: 0.8; pointer-events: none; }
+/* #305: for editors the slot is a button that adds that parent. The plus shows on
+   hover and focus only, so a sparse chart doesn't fill with icons. */
+.tree-pedigree-gap--add { display: grid; place-items: center; padding: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; pointer-events: auto; font: inherit; }
+.tree-pedigree-gap--add:hover, .tree-pedigree-gap--add:focus-visible { opacity: 1; border-color: var(--color-text-muted); background: var(--color-hover-surface); }
+.tree-pedigree-gap__plus { width: 22px; height: 22px; opacity: 0; transition: opacity 120ms; }
+.tree-pedigree-gap--add:hover .tree-pedigree-gap__plus, .tree-pedigree-gap--add:focus-visible .tree-pedigree-gap__plus { opacity: 1; }
+@media (hover: none) { .tree-pedigree-gap__plus { opacity: 0.6; } }
 /* A repeat card (#13): the person is drawn in full elsewhere in this tree. The
    contents fade, the card keeps a dashed outline, and a pill above it pans there. */
 .tree-card--repeat { box-shadow: none; outline: 2px dashed var(--color-text-muted); outline-offset: 3px; }
