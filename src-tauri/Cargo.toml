@@ -20,3 +20,6 @@ tauri-plugin-opener = "2"
 # signing public key (see main.rs); process restarts the app after an install.
 tauri-plugin-updater = "~2.12"
 tauri-plugin-process = "~2.3"
+# generate_context! reads the updater config passed with --config as JSON, so the
+# app crate itself needs serde_json (the Windows build failed without it in rc.1).
+serde_json = "1"
