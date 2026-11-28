@@ -1516,7 +1516,11 @@
     "accessibility_title": "Accessibility",
     "status_symbols_label": "Show status symbols",
     "status_symbols_desc": "Adds the genealogical marks to the living-status dot: † for deceased and ? for unknown, so status doesn’t rely on colour alone.",
-    "nav_updates": "Updates"
+    "nav_updates": "Updates",
+    "nav_browsing": "Browsing",
+    "browsing_title": "Browsing",
+    "trail_label": "Show your path through records",
+    "trail_desc": "A line above a record’s name lists the people, families, places and cases you reached by following links in this tab, so you can step back to any of them."
   },
   "editPerson": {
     "add_heading": "Add a person",
@@ -5962,5 +5966,17 @@
     "check_label": "Check for updates",
     "check_help": "Once a day, Heirloom asks github.com for the newest release. Nothing about you or your trees is sent.",
     "check_now": "Check now"
+  },
+  "sessionTrail": {
+    "label": "Your path",
+    "show_earlier": "Show {count, plural, one {# earlier step} other {# earlier steps}}",
+    "deleted": "Deleted",
+    "steps": "{count, plural, one {# step} other {# steps}}",
+    "phone_row_label": "Your path, {count, plural, one {# step} other {# steps}}. Previous: {name}",
+    "here": "Here",
+    "type_person": "Person",
+    "type_family": "Family",
+    "type_place": "Place",
+    "type_case": "Research case"
   }
 }

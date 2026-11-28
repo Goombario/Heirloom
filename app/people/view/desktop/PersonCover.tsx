@@ -19,7 +19,9 @@ import type { RunChange } from '../mobile/useChange';
  * hanging over its lower edge, the name and life line, the one ⋯ menu (Edit person,
  * Descendants, Merge with another person, Delete person) and the biography beside the portrait.
  */
-export function PersonCover({ person, variants = null, media, treeId, role, biography, bioRequest = 0, run, onEdit, onDescendants, hasDescendants, onDelete, onMerge, onAddPortrait, onOpenPortrait }: {
+export function PersonCover({ trail, person, variants = null, media, treeId, role, biography, bioRequest = 0, run, onEdit, onDescendants, hasDescendants, onDelete, onMerge, onAddPortrait, onOpenPortrait }: {
+  /** The session trail (#26), pinned in the band. */
+  trail?: React.ReactNode;
   person: PersonWithRelations;
   /** The loaded names, or null before they load: a starred name heads the page at once. */
   variants?: Parameters<typeof headingName>[1];
@@ -86,6 +88,7 @@ export function PersonCover({ person, variants = null, media, treeId, role, biog
 
   return (
     <CoverBand
+      trail={trail}
       title={title}
       titleSize="hero"
       meta={parts.length > 0 ? (

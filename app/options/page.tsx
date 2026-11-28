@@ -9,8 +9,9 @@ import { DATA_MODE, getDataClient } from '@/lib/data';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useMyTrees } from '@/app/hooks/useMyTrees';
 import { Banner, Button, Card, CoverBand, PageShell, SegmentedControl, SelectField } from '@/app/components/ui';
-import { Accessibility, AlertTriangle, CalendarDays, CheckCircle2, Download, FlaskConical, HardDrive, Keyboard, Languages, Monitor, Moon, Palette, Sun, Trash2, TreeDeciduous, type LucideIcon } from '@/lib/icons';
+import { Accessibility, AlertTriangle, CalendarDays, CheckCircle2, Download, FlaskConical, HardDrive, Keyboard, Languages, Monitor, Moon, Palette, Route, Sun, Trash2, TreeDeciduous, type LucideIcon } from '@/lib/icons';
 import { readStatusSymbols, writeStatusSymbols } from '@/lib/utils/status-symbols';
+import { readTrailEnabled, writeTrailEnabled } from '@/app/components/trail/useSessionTrail';
 import LocalDataSection from '@/app/components/LocalDataSection';
 import TreesSection from '@/app/components/options/TreesSection';
 import KeyboardSection from '@/app/components/options/KeyboardSection';
@@ -30,6 +31,7 @@ import { aboutInfo } from '@/lib/about';
 const NAV: { href: string; key: string; Icon: LucideIcon; danger?: boolean; desktopOnly?: boolean }[] = [
     { href: '#appearance', key: 'nav_appearance', Icon: Palette },
     { href: '#accessibility', key: 'nav_accessibility', Icon: Accessibility },
+    { href: '#browsing', key: 'nav_browsing', Icon: Route },
     { href: '#language', key: 'nav_language', Icon: Languages },
     { href: '#keyboard', key: 'nav_keyboard', Icon: Keyboard },
     { href: '#date-preferences', key: 'nav_date_format', Icon: CalendarDays },
@@ -136,6 +138,7 @@ export default function OptionsPage() {
     const [statusSymbols, setStatusSymbols] = useState(false);
     const [detectedTimezone, setDetectedTimezone] = useState('UTC');
     const [citePinsInTabOrder, setCitePinsInTabOrder] = useState(false);
+    const [showTrail, setShowTrail] = useState(true);
     const updates = useUpdates();
     const [geocoding, setGeocoding] = useState(true);
     const isMobile = useIsMobile();
@@ -153,12 +156,18 @@ export default function OptionsPage() {
         localStorage.removeItem('citationLinter');
         setCitePinsInTabOrder(localStorage.getItem('citePinsInTabOrder') === 'true');
         setStatusSymbols(readStatusSymbols());
+        setShowTrail(readTrailEnabled());
         setGeocoding(isGeocodingEnabled());
     }, []);
 
     function handleStatusSymbolsChange(value: boolean) {
         setStatusSymbols(value);
         writeStatusSymbols(value);
+    }
+
+    function handleShowTrailChange(value: boolean) {
+        setShowTrail(value);
+        writeTrailEnabled(value);
     }
 
     function handleCitePinsInTabOrderChange(value: boolean) {
@@ -221,6 +230,7 @@ export default function OptionsPage() {
                 timezone={timezone} timezoneLabel={zoneLabel} detectedTimezone={detectedTimezone} zoneGroups={zoneGroups}
                 onTimezone={(v) => { if (v === detectedTimezone) handleTimezoneReset(); else setTimezone(v); }}
                 citePins={citePinsInTabOrder} onCitePins={handleCitePinsInTabOrderChange}
+                showTrail={showTrail} onShowTrail={handleShowTrailChange}
                 geocoding={geocoding} onGeocoding={(v) => { setGeocoding(v); setGeocodingEnabled(v); }}
                 erasing={erasing} eraseResult={eraseResult} onErase={handleErase}
             />
@@ -286,6 +296,23 @@ export default function OptionsPage() {
                                 <div>
                                     <span className="text-sm font-medium text-text">{t('status_symbols_label')}</span>
                                     <p className="text-xs text-text-muted mt-0.5">{t('status_symbols_desc')}</p>
+                                </div>
+                            </label>
+                        </Card>
+
+                        {/* The session trail's switch (#26, T1): on by default. */}
+                        <Card id="browsing" pad={false} className="p-6">
+                            <h2 className="section text-text mb-4">{t('browsing_title')}</h2>
+                            <label className="flex items-start gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={showTrail}
+                                    onChange={(e) => handleShowTrailChange(e.target.checked)}
+                                    className="rounded mt-0.5"
+                                />
+                                <div>
+                                    <span className="text-sm font-medium text-text">{t('trail_label')}</span>
+                                    <p className="text-xs text-text-muted mt-0.5">{t('trail_desc')}</p>
                                 </div>
                             </label>
                         </Card>

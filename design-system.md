@@ -429,6 +429,16 @@ Phones don't use the kit: they keep `RecordBand` and their panes.
   - `short`: the list and Tools pages. It uses the same gradient as `cover`.
   - `flat`: no gradient. Only a place with no pin uses it.
 
+  The optional **`trail` slot** holds the session trail (#26, `SessionTrail`): "Your path"
+  through record pages in this tab, pinned 14px into the band's top padding over the title's
+  column (12/18 type, last four steps, earlier ones behind "…"). The band's top padding grows
+  from 24px to 38px only while a trail shows, so a one-line name never moves. A place with a
+  map puts it as the map foot's first line, and the case bar on its "Research" line. Phones
+  show `PhoneTrailRow`, a 44px row under the hero that opens the path as a sheet. Any link
+  inside a record page's `<main>` to another record page grows the trail (`data-trail-off`
+  opts a region out); the top nav, search, lists and the tree start a new one. Options ›
+  Browsing turns it off.
+
   The optional **actions slot** sits top-right. It holds the ⋯ `RecordMenu` on Person, Family
   and Place, and "Answer and close" plus ⋯ on a Research case. Home, the list pages and the
   Tools pages leave it empty; their main button lives in the toolbar.

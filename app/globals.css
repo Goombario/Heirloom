@@ -1907,6 +1907,50 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
 .cover-band__meta { font-size: var(--text-base); }
 .cover-band__actions { align-self: center; }
 .cover-below { padding-inline: 0; }
+/* Session trail (#26, locked A): pinned 14px into the band's top padding, on the
+   title's column, so a one-line name does not move; the band grows 14px only while
+   a path shows. Phones get the P1 row instead. */
+.cover-band__trail { position: absolute; top: 14px; left: 0; right: 0; z-index: 2; }
+.cover--portrait .cover-band__trail { left: calc(var(--cover-portrait-w) + var(--cover-gap)); }
+.cover:has(.cover-band__trail > .session-trail) { position: relative; }
+.cover-band.hero-dark:has(.cover-band__trail > .session-trail) { padding-top: 38px; }
+.session-trail ol { display: flex; align-items: baseline; gap: 2px; margin: 0; padding: 0; list-style: none; white-space: nowrap; overflow: hidden; font-size: 12px; line-height: 18px; }
+.session-trail li { display: flex; align-items: baseline; gap: 2px; min-width: 0; }
+.session-trail li:last-child { flex-shrink: 1; }
+.session-trail__icon { align-self: center; display: inline-flex; margin-right: 4px; opacity: 0.7; }
+.session-trail__link, .session-trail__current, .session-trail__gone { padding: 0 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; }
+.session-trail__link { max-width: 190px; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+.session-trail__current { font-weight: 600; }
+.session-trail__gone { font-style: italic; opacity: 0.8; }
+.session-trail__sep { padding: 0 2px; opacity: 0.55; }
+.session-trail__fold { font: inherit; line-height: 16px; padding: 0 6px; border: 1px solid currentColor; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; opacity: 0.85; }
+.hero-dark .session-trail { color: color-mix(in srgb, var(--color-text) 74%, transparent); }
+.hero-dark .session-trail__link { color: color-mix(in srgb, var(--color-text) 86%, transparent); }
+.hero-dark .session-trail__current { color: var(--color-text); }
+/* On a place's map foot the path is the foot's first line. */
+.place-cover__trail .session-trail { margin-bottom: 4px; }
+/* The case bar keeps the path on its "Research case" line, and its actions sit at
+   the bottom beside the title rather than centred. */
+.research-ws__eyebrow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.research-ws__eyebrow > :first-child { flex-shrink: 0; }
+.research-ws__eyebrow .session-trail { min-width: 0; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.research-ws__eyebrow .session-trail::before { content: '·'; margin-right: 8px; opacity: 0.5; }
+.research-ws__eyebrow .session-trail { display: flex; align-items: baseline; }
+.research-ws__band:has(.session-trail) .cover-band__actions { align-self: flex-end; }
+/* Phone (#26, locked P1): a 44px row under the top bar; tap for "Your path". */
+.phone-trail { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px 0 10px; border: 0; border-bottom: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-secondary); font-size: var(--text-base); text-align: left; cursor: pointer; }
+.phone-trail__back { width: 18px; height: 18px; flex-shrink: 0; color: var(--color-link); }
+.phone-trail__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-link); font-weight: 500; }
+.phone-trail__count { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-card); color: var(--color-text-muted); font-size: var(--text-meta); }
+.phone-trail-sheet { margin: 0; padding: 0; list-style: none; }
+.phone-trail-sheet li + li { border-top: 1px solid var(--color-border-light); }
+.phone-trail-sheet__row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; color: var(--color-text); text-decoration: none; }
+.phone-trail-sheet__icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: var(--color-surface-2); color: var(--color-text-muted); }
+.phone-trail-sheet__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.phone-trail-sheet__type { display: block; font-size: var(--text-meta); color: var(--color-text-muted); }
+.phone-trail-sheet .is-current .phone-trail-sheet__name { font-weight: 600; }
+.phone-trail-sheet .is-gone .phone-trail-sheet__name { font-style: italic; color: var(--color-text-muted); }
+.phone-trail-sheet__here { flex-shrink: 0; font-size: var(--text-meta); color: var(--color-text-muted); }
 .cover-portrait {
   margin-top: calc(var(--cover-portrait-w) * -0.325);
   --cover-portrait-r: 6px;

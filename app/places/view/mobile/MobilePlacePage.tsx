@@ -56,8 +56,10 @@ export type PlaceRole = 'viewer' | 'contributor' | 'editor';
 
 const short = (name: string) => name.split(',')[0]?.trim() || name;
 
-export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, startRename, onRenameStarted }: {
+export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, startRename, onRenameStarted, trailRow }: {
     detail: PlaceDetail;
+    /** The session trail's row (#26, P1), under the hero. */
+    trailRow?: React.ReactNode;
     placeName: string;
     treeId: number | null;
     role: PlaceRole;
@@ -230,6 +232,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                     </p>
                 </div>
             </header>
+            {trailRow}
 
             <div ref={barRef} aria-hidden={!barShown} inert={!barShown}
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',

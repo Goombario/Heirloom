@@ -55,6 +55,8 @@ export type MobilePersonPageProps = Omit<PaneContext, 'family' | 'onShowTab' | '
     | 'journey' | 'onShowJourney' | 'onBiography' | 'onName' | 'onNote'> & {
     /** Coordinates of the places they've been, keyed by place text (the Journey). */
     placeCoords: Record<string, { lat: number; lng: number }>;
+    /** The session trail's row (#26, P1), under the hero. */
+    trailRow?: React.ReactNode;
     onMediaChanged: () => void;
     /** Reload the person and their citations after a write (and after its Undo). */
     onChanged: () => Promise<void> | void;
@@ -353,6 +355,7 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
                         className="absolute inset-0 z-[1] w-full cursor-pointer bg-transparent focus-ring-inset" />
                 )}
             </header>
+            {props.trailRow}
 
             <div ref={barRef} data-mp-bar aria-hidden={!barShown} inert={!barShown}
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',

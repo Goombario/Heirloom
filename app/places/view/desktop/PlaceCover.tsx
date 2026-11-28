@@ -97,7 +97,9 @@ function Stats({ people, records, within, years }: { people: number; records: nu
  * pin ringed and dashed, with the name, the "Part of" chain and the counts over
  * its foot. With no pin anywhere up the chain, a short flat navy band instead.
  */
-export function PlaceCover({ detail, placeName, map, people, records, years, menu, ringed, canEdit, onPutOnMap, dragBar }: {
+export function PlaceCover({ trail, detail, placeName, map, people, records, years, menu, ringed, canEdit, onPutOnMap, dragBar }: {
+    /** The session trail (#26): pinned in the band, or the map foot's first line. */
+    trail?: React.ReactNode;
     detail: PlaceDetail;
     placeName: string;
     map: CoverMap;
@@ -127,6 +129,7 @@ export function PlaceCover({ detail, placeName, map, people, records, years, men
         return (
             <CoverBand
                 variant="flat"
+                trail={trail}
                 title={<span className="line-clamp-3" title={placeName}>{short}</span>}
                 meta={(
                     <span className="grid gap-1">
@@ -176,6 +179,7 @@ export function PlaceCover({ detail, placeName, map, people, records, years, men
             {dragBar && <div className="place-cover__drag">{dragBar}</div>}
             <div className="hero-dark place-cover__foot">
                 <div className="min-w-0 grid gap-1">
+                    {trail != null && <div className="place-cover__trail min-w-0">{trail}</div>}
                     <p className="eyebrow m-0 text-[color:var(--color-text-muted)]">{t('cover_eyebrow')}</p>
                     <div className="flex items-start gap-3 min-w-0">
                         <h1 className="title-record m-0 min-w-0 line-clamp-3 text-[color:var(--color-text)] [overflow-wrap:anywhere]" title={placeName}>{short}</h1>

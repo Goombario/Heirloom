@@ -1516,7 +1516,11 @@
     "accessibility_title": "Accessibilité",
     "status_symbols_label": "Afficher les symboles de statut",
     "status_symbols_desc": "Ajoute les signes généalogiques au point de statut : † pour décédé et ? pour inconnu, afin que le statut ne repose pas uniquement sur la couleur.",
-    "nav_updates": "Mises à jour"
+    "nav_updates": "Mises à jour",
+    "nav_browsing": "Navigation",
+    "browsing_title": "Navigation",
+    "trail_label": "Afficher votre parcours dans les fiches",
+    "trail_desc": "Une ligne au-dessus du nom d’une fiche liste les personnes, familles, lieux et dossiers atteints en suivant des liens dans cet onglet, pour revenir à n’importe lequel."
   },
   "editPerson": {
     "add_heading": "Ajouter une personne",
@@ -5962,5 +5966,17 @@
     "check_label": "Rechercher les mises à jour",
     "check_help": "Une fois par jour, Heirloom demande à github.com la version la plus récente. Rien sur vous ni sur vos arbres n’est envoyé.",
     "check_now": "Vérifier maintenant"
+  },
+  "sessionTrail": {
+    "label": "Votre parcours",
+    "show_earlier": "Afficher {count, plural, one {# étape précédente} other {# étapes précédentes}}",
+    "deleted": "Supprimé",
+    "steps": "{count, plural, one {# étape} other {# étapes}}",
+    "phone_row_label": "Votre parcours, {count, plural, one {# étape} other {# étapes}}. Précédent : {name}",
+    "here": "Ici",
+    "type_person": "Personne",
+    "type_family": "Famille",
+    "type_place": "Lieu",
+    "type_case": "Dossier de recherche"
   }
 }

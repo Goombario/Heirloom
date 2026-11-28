@@ -48,6 +48,8 @@ export type MobileFamilyPageProps = Omit<FamilyPaneContext, 'notes' | 'media' | 
     citeSheets: CiteSheetsSlot;
     /** Reload the family and its citations after a write (and after its Undo). */
     onChanged: () => Promise<void> | void;
+    /** The session trail's row (#26, P1), under the hero. */
+    trailRow?: React.ReactNode;
 };
 
 /** Width of an element, kept current. */
@@ -339,6 +341,7 @@ export function MobileFamilyPage(props: MobileFamilyPageProps) {
                     <h1 className="m-0 serif font-semibold text-white mp-hero-name text-balance">{name}</h1>
                 </div>
             </header>
+            {props.trailRow}
 
             <div ref={barRef} data-mp-bar aria-hidden={!barShown} inert={!barShown}
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',

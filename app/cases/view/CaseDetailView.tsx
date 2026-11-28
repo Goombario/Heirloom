@@ -18,6 +18,7 @@ import { PhoneCaseSkeleton } from './phone/PhoneCaseSkeleton';
 import { PhoneWorkspace } from './phone/PhoneWorkspace';
 import { useJournalCitationPicks } from './useJournalCitationPicks';
 import { ResearchWorkspace } from './desktop/ResearchWorkspace';
+import { useSessionTrail } from '@/app/components/trail/useSessionTrail';
 import { StartCase } from './desktop/StartCase';
 
 export default function CaseDetailClient({ forceDraft = false }: { forceDraft?: boolean }) {
@@ -50,6 +51,9 @@ export default function CaseDetailClient({ forceDraft = false }: { forceDraft?: 
         return numbers;
     }, [cd.citationPreview]);
 
+    // The session trail (#26): a saved case joins it once loaded.
+    const trail = useSessionTrail(caseData && !cd.isDraft ? { type: 'case', key: String(caseData.Id), label: caseData.Title || t('untitled') } : null);
+
     if (phoneDraft) return null;
 
     if (loading) {
@@ -78,10 +82,10 @@ export default function CaseDetailClient({ forceDraft = false }: { forceDraft?: 
 
     return (
         <>
-            {isMobile ? <PhoneWorkspace cd={cd} />
+            {isMobile ? <PhoneWorkspace cd={cd} trail={trail} />
                 // A new case starts from its kind of question; a saved one opens the research workspace (#58).
                 : cd.isDraft ? <StartCase treeId={activeTreeId} />
-                    : <ResearchWorkspace cd={cd} />}
+                    : <ResearchWorkspace cd={cd} trail={trail} />}
 
             {/* Add media: upload, and the case's people's media (#926, #1204). */}
             {showUploadModal && (

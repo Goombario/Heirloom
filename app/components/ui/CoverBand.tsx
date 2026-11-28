@@ -38,6 +38,11 @@ export interface CoverBandProps {
   portrait?: React.ReactNode;
   /** `cover` only: the lead text beside the portrait (`LeadText`). */
   lead?: React.ReactNode;
+  /**
+   * The session trail (#26), pinned in the band's top padding over the title's
+   * column. The band grows only while the trail renders something.
+   */
+  trail?: React.ReactNode;
   className?: string;
 }
 
@@ -64,6 +69,7 @@ export function CoverBand({
   titleAside,
   portrait,
   lead,
+  trail,
   className,
 }: CoverBandProps) {
   const hasPortrait = variant === 'cover' && portrait != null;
@@ -71,6 +77,7 @@ export function CoverBand({
   return (
     <header className={cx('cover', `cover--${variant}`, hasPortrait && 'cover--portrait', className)}>
       <div className={cx('hero-dark cover-band', `cover-band--${variant}`)}>
+        {trail != null && <div className="cover-band__trail">{trail}</div>}
         <div className="cover-band__text">
           {eyebrow && <div className="eyebrow cover-band__eyebrow">{eyebrow}</div>}
           {titleAside ? (

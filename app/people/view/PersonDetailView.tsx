@@ -36,6 +36,8 @@ import MediaLightbox from '@/app/components/lightbox/MediaLightbox';
 import { useChange } from './mobile/useChange';
 import { timelineFacts as ownTimelineFacts } from './mobile/model';
 import { PersonCover } from './desktop/PersonCover';
+import { PhoneTrailRow, SessionTrail } from '@/app/components/trail/SessionTrail';
+import { useSessionTrail } from '@/app/components/trail/useSessionTrail';
 import { FamilyRail } from './desktop/FamilyRail';
 import { EditPersonDialog } from './desktop/EditPersonDialog';
 import { SourcesSection } from './desktop/SourcesSection';
@@ -233,6 +235,8 @@ export default function PersonDetailsClient() {
             reportError(e);
         }
     }, [person, activeTreeId, router, reportError]);
+    // The session trail (#26): this person joins it once loaded.
+    const trail = useSessionTrail(person ? { type: 'person', key: String(person.Id), label: fullName(person, tc('unknown')) } : null);
 
     if (!person) {
         // Full record not ready yet. While loading, prefer an instant hero painted
@@ -376,6 +380,7 @@ export default function PersonDetailsClient() {
     };
     const phonePage = (
         <MobilePersonPage
+            trailRow={<PhoneTrailRow trail={trail} />}
             person={person}
             media={media}
             variants={variants}
@@ -445,6 +450,7 @@ export default function PersonDetailsClient() {
                 )}
 
                 <PersonCover
+                    trail={<SessionTrail trail={trail} />}
                     person={person}
                     variants={loadedVariants}
                     media={media}

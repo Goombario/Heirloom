@@ -33,6 +33,8 @@ import { FamilySummaryView } from './FamilySummaryView';
 import { FamilyTypeDialog } from './desktop/FamilyTypeDialog';
 import { useFamilyWrites } from './desktop/familyWrites';
 import { coupleName } from './mobile/model';
+import { PhoneTrailRow, SessionTrail } from '@/app/components/trail/SessionTrail';
+import { useSessionTrail } from '@/app/components/trail/useSessionTrail';
 import { hasRecordedDeath, partnerName, sortChildrenByBirth, partnershipKindKey, partnershipYears, earlierDeathPartner, endFromEvents } from './derive';
 import { FamilyTimeline } from './sections';
 import { useReturnFocus, useReturnFocusTo } from '@/app/hooks/useReturnFocus';
@@ -102,6 +104,8 @@ export default function FamilyDetailsClient() {
     });
     // "Record a divorce or separation" opens Add event set to Divorce (#119, G7).
     const [newEventType, setNewEventType] = useState<string | undefined>(undefined);
+    // The session trail (#26): this family joins it once loaded.
+    const trail = useSessionTrail(details ? { type: 'family', key: String(familyNum), label: coupleName(details.husband ?? null, details.wife ?? null) || tPhone('family') } : null);
 
     if (!details) {
         // Full record not ready yet. While loading, prefer an instant hero painted
@@ -264,6 +268,7 @@ export default function FamilyDetailsClient() {
         : []));
     const phonePage = (
         <MobileFamilyPage
+            trailRow={<PhoneTrailRow trail={trail} />}
             data={{ family, partner1: partner1 ?? null, partner2: partner2 ?? null, children, events: details.events ?? [], childAdoptions: details.childAdoptions ?? [] }}
             others={others}
             facts={familyCitationFacts}
@@ -298,6 +303,7 @@ export default function FamilyDetailsClient() {
                 {/* The v1.1 board (#119, B without a family photo): the band with the
                     split partner portrait and About this family beside it. */}
                 <FamilyCover
+                    trail={<SessionTrail trail={trail} />}
                     familyId={family.Id}
                     type={familyType}
                     partner1={partner1 ?? null}

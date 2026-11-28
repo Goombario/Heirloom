@@ -11,6 +11,8 @@ import { getDataClient } from '@/lib/data';
 import type { CaseClaim, CaseRequest, Media } from '@/lib/db/schema';
 import type { CaseFindingInput, CaseRequestInput, CloseCaseInput, UpdateCaseInput } from '@/lib/data/types';
 import type { CaseDetailState } from '../useCaseDetail';
+import type { TrailStep } from '@/lib/trail/sessionTrail';
+import { SessionTrail } from '@/app/components/trail/SessionTrail';
 import { LeadsRail } from './LeadsRail';
 import { LeadView } from './LeadView';
 import { LeadDialog } from './LeadDialog';
@@ -44,7 +46,7 @@ type Panel = { kind: 'find'; leadId: number; start: FindStart } | { kind: 'recor
  * close and the ⋯ menu; the leads rail; the open lead; and the journal beside it.
  * The phone keeps its own case page.
  */
-export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
+export function ResearchWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?: TrailStep[] }) {
     const t = useTranslations('caseResearch');
     const tCases = useTranslations('cases');
     const format = useFormatter();
@@ -144,10 +146,11 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
         <PageShell variant="workspace" className="research-ws flex flex-col" style={{ height: 'calc(100dvh - var(--nav-h))' }}>
             {/* The board's workspace bar: full width, the status and opening date inline
                 beside the actions, then three full-height panes split by hairlines. */}
+            {/* The session trail (#26) rides on the band's "Research case" line. */}
             <div className="research-ws__band">
                 <CoverBand
                     variant="short"
-                    eyebrow={t('eyebrow')}
+                    eyebrow={<span className="research-ws__eyebrow"><span>{t('eyebrow')}</span><SessionTrail trail={trail} /></span>}
                     title={caseData.Title || tCases('untitled')}
                     titleSize="record"
                     actions={(
