@@ -3342,3 +3342,6 @@ th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table_
 
 /* #289: a View only tree's eye on the tree switcher is amber, the loudest of the access icons. */
 .tree-switcher__view-eye { color: #FDBA74; }
+
+/* #257: a person card's menu on the tree, and its Add a relative submenu. */
+.tree-person-menu { padding: 6px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-card); box-shadow: var(--shadow-lg); }

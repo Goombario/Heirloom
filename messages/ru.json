@@ -6005,5 +6005,22 @@
     "no_space_body": "Ничего не изменено. Освободите место на этом устройстве и попробуйте снова.",
     "try_again": "Попробовать снова",
     "updated": "Обновлено"
+  },
+  "treePersonMenu": {
+    "menu_label": "Действия для {name}",
+    "open_page": "Открыть страницу человека",
+    "focus_here": "Фокус сюда",
+    "relate": "Как {name} связан(а) с…",
+    "quick_edit": "Быстрая правка",
+    "add_relative": "Добавить родственника",
+    "role_parent": "Родитель",
+    "role_partner": "Партнёр",
+    "role_child": "Ребёнок",
+    "role_sibling": "Брат или сестра",
+    "copy_link": "Копировать ссылку",
+    "key_enter": "Enter",
+    "key_shift_click": "⇧ клик",
+    "link_copied": "Ссылка скопирована",
+    "link_copy_failed": "Не удалось скопировать ссылку"
   }
 }

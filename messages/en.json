@@ -6005,5 +6005,22 @@
     "no_space_body": "Nothing has been changed. Free some space on this device, then try again.",
     "try_again": "Try again",
     "updated": "Updated"
+  },
+  "treePersonMenu": {
+    "menu_label": "Actions for {name}",
+    "open_page": "Open person page",
+    "focus_here": "Focus here",
+    "relate": "How is {name} related to…",
+    "quick_edit": "Quick edit",
+    "add_relative": "Add a relative",
+    "role_parent": "Parent",
+    "role_partner": "Partner",
+    "role_child": "Child",
+    "role_sibling": "Brother or sister",
+    "copy_link": "Copy link",
+    "key_enter": "Enter",
+    "key_shift_click": "⇧ click",
+    "link_copied": "Link copied",
+    "link_copy_failed": "Couldn’t copy the link"
   }
 }

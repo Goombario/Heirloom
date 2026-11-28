@@ -3,12 +3,13 @@
 import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import type { ReactFlowInstance } from 'reactflow';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import PersonSidebar from '@/app/components/tree/PersonSidebar';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useLoadPhase } from '@/app/components/useLoadPhase';
-import { Button, Card, InlineDataError, PageShell } from '@/app/components/ui';
+import { Button, Card, InlineDataError, PageShell, showErrorToast, showSuccessToast } from '@/app/components/ui';
 import { Plus } from '@/lib/icons';
 import { useTreeData } from './useTreeData';
 import { useTreeSearch } from './useTreeSearch';
@@ -19,7 +20,10 @@ import { useIsMobile } from '@/app/hooks/useIsMobile';
 import type { TreeDisplayProps } from './TreeDisplayControls';
 import { TreeOverlays } from './TreeOverlays';
 import type { TreeRootFace } from './TreeControlBar';
-import type { TreeNode } from '@/app/components/tree/types';
+import type { TreeLifespan, TreeNode } from '@/app/components/tree/types';
+import type { PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
+import { TreePersonMenu, type TreePersonMenuActions } from './TreePersonMenu';
+import { addRelativeHref } from '@/app/people/view/addRoleParam';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
 import { useTreeRelate } from './useTreeRelate';
@@ -85,6 +89,32 @@ function TreePageContent() {
     if (!guardNavigation()) return;
     handlePersonClick(personId);
   }, [guardNavigation, handlePersonClick, relating, isMobile]);
+  // A person card's menu (#257): right-click, the context-menu key, or a long press.
+  const router = useRouter();
+  const tMenu = useTranslations('treePersonMenu');
+  const canEdit = activePermission != null && activePermission !== 'view';
+  const [menu, setMenu] = useState<PersonMenuRequest | null>(null);
+  const [focusNameKey, setFocusNameKey] = useState(0);
+  const menuPerson = menu ? findPersonFace(treeData?.tree, menu.personId) : null;
+  const menuActions = (id: number): TreePersonMenuActions => ({
+    open: () => { if (guardNavigation()) router.push(`/people/view?id=${id}`); },
+    focus: () => { guardedPersonSelect(id); },
+    relate: isMobile ? undefined : () => relating.startPicking(id),
+    quickEdit: canEdit ? () => {
+      if (!guardNavigation()) return;
+      if (selectedPersonId !== id) handlePersonClick(id);
+      setFocusNameKey((n) => n + 1);
+    } : undefined,
+    addRelative: canEdit ? (role) => { if (guardNavigation()) router.push(addRelativeHref(id, role)); } : undefined,
+    copyLink: () => {
+      const url = `${window.location.origin}/people/view?id=${id}`;
+      if (!navigator.clipboard) { showErrorToast(tMenu('link_copy_failed')); return; }
+      void navigator.clipboard.writeText(url).then(
+        () => showSuccessToast(tMenu('link_copied')),
+        () => showErrorToast(tMenu('link_copy_failed')),
+      );
+    },
+  });
   const search = useTreeSearch(treeData?.allPeople, guardedPersonSelect);
   const { setShowDropdown } = search;
   const {
@@ -192,6 +222,7 @@ function TreePageContent() {
               onFocusPerson={guardedPersonSelect}
               onDataChanged={handleSidebarDataChanged}
               onRelate={relating.startPicking}
+              focusNameKey={focusNameKey}
             />
           )}
 
@@ -242,6 +273,7 @@ function TreePageContent() {
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}
               onPersonDoubleClick={guardedPersonDoubleClick}
+              onPersonMenu={setMenu}
               onAddParent={canAddParent ? onAddParent : undefined}
               onPaneClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
               sidebarSelectedId={selectedPersonId}
@@ -260,6 +292,16 @@ function TreePageContent() {
               fitViewVersion={fitViewVersion}
               isExporting={isExporting}
             />
+            {menu && menuPerson && (
+              <TreePersonMenu
+                key={`${menu.personId}-${menu.x}-${menu.y}`}
+                request={menu}
+                name={menuPerson.name}
+                lifespan={menuPerson.lifespan}
+                actions={menuActions(menu.personId)}
+                onClose={() => setMenu(null)}
+              />
+            )}
             {gapPick && (
               <GapParentFinder
                 key={`${gapPick.gap.childId}-${gapPick.gap.slot}`}
@@ -289,6 +331,19 @@ function TreePageContent() {
       <TreeOverlays isSavingTree={isSavingTree} isExporting={isExporting} />
     </PageShell>
   );
+}
+
+/** A drawn person's name and dates, for the head of their menu (#257). */
+function findPersonFace(node: TreeNode | null | undefined, id: number): { name: string; lifespan?: TreeLifespan } | null {
+  if (!node) return null;
+  const stack: TreeNode[] = [node];
+  while (stack.length > 0) {
+    const n = stack.pop() as TreeNode;
+    if (n.id === id) return { name: n.name, lifespan: n.lifespan };
+    for (const sp of n.spouses ?? []) if (sp.id === id) return { name: sp.name, lifespan: sp.lifespan };
+    if (n.children) stack.push(...n.children);
+  }
+  return null;
 }
 
 /** The root person's face for the control bar: the tree root, or the first match below it. */

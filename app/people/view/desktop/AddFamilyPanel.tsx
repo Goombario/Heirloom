@@ -28,8 +28,10 @@ const NEW = 'new';
  * "Create …"), then one panel says what will happen and asks the one thing that
  * matters for the role. Add writes the phone's link plan (`linkPlan`), with Undo.
  */
-export function AddFamilyPanel({ person, treeId, canUndo, run, onClose }: {
+export function AddFamilyPanel({ person, treeId, canUndo, run, onClose, startRole }: {
   person: PersonWithRelations;
+  /** Opened from the tree's person menu (#257): that role's finder, already open. */
+  startRole?: FamilyRole;
   treeId: number | null;
   canUndo: boolean;
   run: RunChange;
@@ -85,7 +87,7 @@ export function AddFamilyPanel({ person, treeId, canUndo, run, onClose }: {
       <div className="inline-panel flex flex-col gap-3" role="group" aria-label={t('add_family')}>
         <p className="m-0 text-sm text-text-secondary">{t('who_adding', { name })}</p>
         <div className="flex flex-wrap gap-2">
-          {FAMILY_ROLES.map((role) => {
+          {FAMILY_ROLES.filter((role) => !startRole || role === startRole).map((role) => {
             // The finder heads these "Suggested"; each row's dates say the rest.
             const s = suggestRelatives(role, person, candidates, 5);
             return (
@@ -97,6 +99,7 @@ export function AddFamilyPanel({ person, treeId, canUndo, run, onClose }: {
                 suggestions={s.people.map((p) => ({ person: p }))}
                 // The rail sits at the page's right edge: open leftwards.
                 align="end"
+                defaultOpen={role === startRole}
                 onCreate={createFrom(role)}
                 onPick={(p) => begin(role, { kind: 'existing', person: p })}
                 trigger={(props) => (

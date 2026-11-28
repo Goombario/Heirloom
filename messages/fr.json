@@ -6005,5 +6005,22 @@
     "no_space_body": "Rien n’a été modifié. Libérez de l’espace sur cet appareil, puis réessayez.",
     "try_again": "Réessayer",
     "updated": "Mis à jour"
+  },
+  "treePersonMenu": {
+    "menu_label": "Actions pour {name}",
+    "open_page": "Ouvrir la page de la personne",
+    "focus_here": "Centrer ici",
+    "relate": "Quel est le lien de {name} avec…",
+    "quick_edit": "Modification rapide",
+    "add_relative": "Ajouter un proche",
+    "role_parent": "Parent",
+    "role_partner": "Partenaire",
+    "role_child": "Enfant",
+    "role_sibling": "Frère ou sœur",
+    "copy_link": "Copier le lien",
+    "key_enter": "Entrée",
+    "key_shift_click": "⇧ clic",
+    "link_copied": "Lien copié",
+    "link_copy_failed": "Impossible de copier le lien"
   }
 }

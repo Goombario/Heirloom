@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { addRoleOnLoad, clearAddParam } from '../addRoleParam';
 import { useTranslations } from 'next-intl';
 import { openAppMenu } from '@/app/components/nav/appEvents';
 import type { PersonWithRelations, PersonGalleryMedia } from '@/lib/db/schema';
@@ -146,7 +147,12 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
     useHeroHeader();
     const [editOpen, setEditOpen] = useState(false);
     const [eventFlow, setEventFlow] = useState<EventFlow | null>(null);
-    const [familyFlow, setFamilyFlow] = useState<AddFamilyFlow | null>(null);
+    // The tree's person menu opens the page with Add a relative at a role (#257).
+    const [familyFlow, setFamilyFlowState] = useState<AddFamilyFlow | null>(() => {
+        const startRole = role !== 'viewer' ? addRoleOnLoad() : null;
+        return startRole ? { role: startRole } : null;
+    });
+    const setFamilyFlow = (next: AddFamilyFlow | null) => { if (!next) clearAddParam(); setFamilyFlowState(next); };
     const [statusAsk, setStatusAsk] = useState<Exclude<LivingChoice, 'deceased'> | null>(null);
     const [statusBusy, setStatusBusy] = useState(false);
     const [flash, setFlash] = useState<string | null>(null);

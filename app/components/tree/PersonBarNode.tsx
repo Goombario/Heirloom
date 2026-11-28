@@ -76,6 +76,7 @@ const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
       <RelateBadge relate={data.relate} />
       <div
+        data-person-id={personId || undefined}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         className={`bg-card rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow overflow-hidden border border-border gap-2 px-2.5 ${
