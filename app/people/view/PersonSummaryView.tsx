@@ -32,7 +32,7 @@ export function PersonSummaryView({ summary, treeId }: { summary: PersonSummary;
                 titleSize="hero"
                 meta={<Lifespan variant="full" birth={summary.BirthDate} death={summary.DeathDate} birthPlace={summary.BirthPlace} deathPlace={summary.DeathPlace} />}
                 portrait={(
-                    <span className={cx('relative grid place-items-center rounded-card overflow-hidden', avatarClass(summary.Sex))}>
+                    <span className={cx('relative grid place-items-center overflow-hidden', avatarClass(summary.Sex))}>
                         <span aria-hidden="true" className="serif text-4xl text-[color:var(--color-on-media)] opacity-70">{getInitials(summary.FirstName, summary.LastName)}</span>
                         {summary.PrimaryMediaId && treeId !== null && (
                             <span className="absolute inset-0">

@@ -82,7 +82,7 @@ export function FamilyCover({ familyId, type, partner1, partner2, began, ended, 
       portrait={photo ? (
         // Board "Main": one photo fills the 4:3 frame. Choosing or changing it is the
         // lightbox's "Set as family photo", in the Media section below.
-        <span className="block rounded-card overflow-hidden">
+        <span className="block overflow-hidden">
           <ProfileImage mediaId={photo.Id} treeId={treeId} alt={t('family_photo_alt', { family: title })}
             focalX={photo.FocalX ?? 50} focalY={photo.FocalY ?? 50} focalRadius={photo.FocalRadius ?? null}
             containerWidth={320} containerHeight={240} fillParent thumbSize={2048} circular={false} loading="eager" />
