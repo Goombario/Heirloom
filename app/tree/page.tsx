@@ -63,6 +63,11 @@ function TreePageContent() {
     selectPerson(personId);
     return true;
   }, [guardNavigation, selectPerson]);
+  // A canvas double-click re-roots in the view you are already in (#308).
+  const guardedPersonDoubleClick = useCallback((personId: number) => {
+    if (!guardNavigation()) return;
+    selectPerson(personId, { keepMode: true });
+  }, [guardNavigation, selectPerson]);
   // "How are they related?" (#256): Shift-click, or the panel's button then a click.
   // Desktop only: the phone tree has no panel button and no Shift key.
   const { activeTreeId } = useTree();
@@ -228,7 +233,7 @@ function TreePageContent() {
               focusTrees={displayFocusTrees}
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}
-              onPersonDoubleClick={guardedPersonSelect}
+              onPersonDoubleClick={guardedPersonDoubleClick}
               onPaneClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
               sidebarSelectedId={selectedPersonId}
               colorblindMode={colorblindMode}

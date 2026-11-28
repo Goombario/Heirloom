@@ -37,3 +37,16 @@ export function bestModeFor(info: { hasAncestors?: boolean; hasDescendants?: boo
     const canAnc = info?.hasAncestors ?? false;
     return canAnc ? 'focus' : 'descendants';
 }
+
+/**
+ * The view for re-rooting on a person from the canvas (double-click, #308):
+ * stay in the current view when the person can fill it, so browsing up an
+ * ancestors chart stays an ancestors chart. Someone with no parents can't fill
+ * ancestors, nor someone with no children descendants; they fall back to
+ * {@link bestModeFor}. Focus already is the best view whenever it can draw.
+ */
+export function keepModeFor(current: TreeMode, info: { hasAncestors?: boolean; hasDescendants?: boolean } | undefined): TreeMode {
+    if (current === 'ancestors' && info?.hasAncestors) return 'ancestors';
+    if (current === 'descendants' && info?.hasDescendants) return 'descendants';
+    return bestModeFor(info);
+}
