@@ -78,11 +78,11 @@ A production server with no members and no bootstrap address lets nobody in.
 ### Three ways to get the server
 
 - **The release image** (simplest): every release publishes `ghcr.io/goombario/heirloom`,
-  tagged with its version (`1.2.0`), its minor line (`1.2`) and `latest`. Test builds are
-  tagged `1.2.0-rc.1` and never become `latest`. Nothing to build, and no fork.
+  tagged with its version (`1.3.0`), its minor line (`1.3`) and `latest`. Test builds are
+  tagged `1.3.0-rc.1` and never become `latest`. Nothing to build, and no fork.
 - **A fork you build yourself**: for changes of your own. Railway or Docker builds it from the
   `Dockerfile`. Point `SOURCE_URL` at your fork so the About page links your code.
-- **A Railway template**: one click on Railway, once one is published. Until then, use the
+- **A Railway template**: one click on Railway, once one is published (#297). Until then, use the
   image on Railway as below.
 
 The image carries no secrets and no settings: everything below comes from its environment
@@ -92,8 +92,8 @@ variables. It is built for `linux/amd64`.
 
 1. Create a Railway project and add the **PostgreSQL** service. Railway provides its
    `DATABASE_URL`; reference it from the app service as `${{Postgres.DATABASE_URL}}`.
-2. Add the app service. Either **Docker Image** with `ghcr.io/goombario/heirloom:1.2`
-   (Railway can update it as new `1.2.x` images appear, under the service's settings), or
+2. Add the app service. Either **Docker Image** with `ghcr.io/goombario/heirloom:1.3`
+   (Railway can update it as new `1.3.x` images appear, under the service's settings), or
    **GitHub Repo** with your fork, which Railway builds with the `Dockerfile`. A public repository
    you don't have contributor access to can't auto-deploy on Railway, so use the image rather
    than pointing at the upstream repository.
@@ -151,7 +151,7 @@ unprivileged user.
 - **Tools → Import/export** exports the tree as GEDCOM with its media, which any genealogy
   program can read. It is a good second copy, not a replacement for a database backup.
 - To upgrade, pull the new image (or the new code) and redeploy. Pinning a minor line such as
-  `1.2` takes its fixes without jumping to the next release on its own. Take a backup first: schema upgrades run on
+  `1.3` takes its fixes without jumping to the next release on its own. Take a backup first: schema upgrades run on
   start and are not reversed by rolling back the code.
 
 ## Static site
