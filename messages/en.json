@@ -5274,6 +5274,7 @@
     "finder_none": "No one in this tree matches “{query}”",
     "finder_add_n": "Add {count, plural, one {# person} other {# people}}",
     "finder_cancel": "Cancel",
+    "finder_hint": "Type at least two letters of a name to search this tree.",
     "range_of": "{from}–{to} of {total}",
     "more_events": "{count, plural, one {# more event} other {# more events}}",
     "show_fewer": "Show fewer",

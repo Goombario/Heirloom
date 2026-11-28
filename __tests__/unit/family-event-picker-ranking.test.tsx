@@ -89,6 +89,9 @@ vi.mock('@/app/components/ui', () => ({
     DetailRail: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     DetailBody: ({ children, rail }: { children: React.ReactNode; rail?: React.ReactNode }) => <div>{children}{rail}</div>,
     InlineDataError: () => null,
+    FormDialog: () => null,
+    FieldLabel: () => null,
+    SegmentedControl: () => null,
     SectionHeader: ({ title, action }: { title: string; action?: React.ReactNode }) => <div>{title}{action}</div>,
 }));
 vi.mock('@/app/components/data-checks/marks', () => ({ useDataCheckMarks: () => ({ open: [], byFact: new Map(), text: {} }) }));

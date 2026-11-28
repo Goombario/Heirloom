@@ -23,6 +23,7 @@ vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activeTreeId: 1
 
 import { FamilyCover } from '@/app/families/view/desktop/FamilyCover';
 import { FamilyRail } from '@/app/families/view/desktop/FamilyRail';
+import { FamilyTypeDialog } from '@/app/families/view/desktop/FamilyTypeDialog';
 
 const person = (Id: number, FirstName: string, LastName: string, Sex: string, BirthDate: string | null, extra: Partial<PartnerPerson> = {}) =>
   ({ Id, FirstName, LastName, Sex, BirthDate, DeathDate: null, ...extra }) as unknown as PartnerPerson;
@@ -185,5 +186,27 @@ describe('desktop family rail (#119)', () => {
       [{ kind: 'new', draft: { firstName: 'Erik', lastName: 'Lindqvist', sex: null, birthDate: null } }],
       { partner1: 'Birth', partner2: 'Birth' },
     ));
+  });
+});
+
+describe('Edit family dialog (#311)', () => {
+  it('opens as a titled dialog, saves a changed type and closes', async () => {
+    const onSave = vi.fn(async () => true);
+    const onClose = vi.fn();
+    wrap(<FamilyTypeDialog open type="Marriage" onSave={onSave} onClose={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: 'Edit family' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Civil union' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalledWith('Civil union');
+  });
+
+  it('closes without writing when the type is unchanged', () => {
+    const onSave = vi.fn(async () => true);
+    const onClose = vi.fn();
+    wrap(<FamilyTypeDialog open type="Marriage" onSave={onSave} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
   });
 });

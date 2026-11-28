@@ -5274,6 +5274,7 @@
     "finder_none": "В этом древе нет совпадений с «{query}»",
     "finder_add_n": "Добавить {count, plural, one {# человека} few {# человек} many {# человек} other {# человека}}",
     "finder_cancel": "Отмена",
+    "finder_hint": "Введите хотя бы две буквы имени, чтобы искать в этом древе.",
     "range_of": "{from}–{to} из {total}",
     "more_events": "{count, plural, one {ещё # событие} few {ещё # события} many {ещё # событий} other {ещё # события}}",
     "show_fewer": "Показать меньше",

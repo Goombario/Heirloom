@@ -285,6 +285,9 @@ export function PersonFinder(props: Single | Multi) {
               );
             })}
           </div>
+          {typed.length < 2 && options.length === 0 && (
+            <div className="px-3.5 pb-2.5 text-sm text-text-muted">{t('finder_hint')}</div>
+          )}
           {typed.length >= 2 && status === 'searching' && results == null && (
             <div className="px-3.5 pb-2.5 text-sm text-text-muted" role="status">{t('finder_searching')}</div>
           )}
@@ -303,7 +306,8 @@ export function PersonFinder(props: Single | Multi) {
                 disabled={picked.length === 0}
                 onClick={() => { props.onPickMany(picked); close(true); }}
               >
-                {props.addManyLabel ? props.addManyLabel(picked.length) : t('finder_add_n', { count: picked.length })}
+                {/* Nothing ticked yet: the finder's own title ("Add child"), not "Add 0 children" (#311). */}
+                {picked.length === 0 ? title : props.addManyLabel ? props.addManyLabel(picked.length) : t('finder_add_n', { count: picked.length })}
               </Button>
             </div>
           )}

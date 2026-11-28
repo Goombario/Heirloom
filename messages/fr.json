@@ -5274,6 +5274,7 @@
     "finder_none": "Personne dans cet arbre ne correspond à « {query} »",
     "finder_add_n": "Ajouter {count, plural, one {# personne} other {# personnes}}",
     "finder_cancel": "Annuler",
+    "finder_hint": "Tapez au moins deux lettres d’un nom pour chercher dans cet arbre.",
     "range_of": "{from}–{to} sur {total}",
     "more_events": "{count, plural, one {# autre événement} other {# autres événements}}",
     "show_fewer": "Afficher moins",

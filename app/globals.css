@@ -3223,7 +3223,6 @@ button.split-portrait__half--unknown { cursor: pointer; }
 .split-portrait__add { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--font-sans); }
 button.split-portrait__half--unknown .split-portrait__add { flex-direction: column; gap: 8px; }
 .split-portrait__disc { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 9999px; border: 1px dashed currentColor; }
-.family-editor { margin-top: 24px; }
 /* Rail person rows: the hover actions float over the row's right end instead of
    reserving their width, so long names fit the 280px rail as on the boards. */
 .rail-block .person-row { position: relative; }

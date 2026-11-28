@@ -92,8 +92,10 @@ describe('PersonFinder (#55)', () => {
     wrap(<PersonFinder multiple title="Add children" treeId={null} search={search} onPickMany={onPickMany}
       suggestions={people.slice(0, 2).map((person) => ({ person }))} trigger={trigger('Add children')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add children' }));
-    const add = screen.getByRole('button', { name: 'Add 0 people' });
+    // Nothing ticked: the add button reads the finder's title, disabled (#311).
+    const add = screen.getAllByRole('button', { name: 'Add children' }).at(-1)!;
     expect(add).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Add 0/ })).toBeNull();
     fireEvent.click(screen.getByRole('option', { name: /Maja Berg/ }));
     fireEvent.click(screen.getByRole('option', { name: /Nils Berg/ }));
     expect(screen.getByRole('option', { name: /Maja Berg/ })).toHaveAttribute('aria-selected', 'true');
