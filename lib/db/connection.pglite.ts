@@ -7,6 +7,7 @@ import { BACKUP_CONTAINER_MAGIC, encodeContainer, decodeContainer, type MediaRec
 import { convertLegacyDatadir, idbPgMajor, LEGACY_PG_MAJOR, tarPgMajor } from './legacy-datadir';
 import { RestoreRefusedError } from './restore-errors';
 import { refreshPlannerStatsIfStale } from './planner-stats';
+import { getUpgradeStatus, setUpgradeStatus, UpgradeNoSpaceError } from './upgrade-status';
 import { DURABLE_FLUSH_CHANNEL } from './durable-sync';
 import { directQueryClient, type DirectQueryClient } from './direct-query';
 import {
@@ -204,7 +205,7 @@ async function ensureSchemaOnLeader(db: PGliteInterface): Promise<void> {
     try {
       await ensureSchema({
         query: ((text: string, params?: unknown[]) => watch.run(() => db.query(text, params))) as PGliteInterface['query'],
-      });
+      }, () => { if (getUpgradeStatus().state !== 'updating') setUpgradeStatus({ state: 'updating' }); });
       return;
     } catch (err) {
       if (!watch.interrupted && !(err instanceof LeaderChangedError)) throw err;
@@ -241,9 +242,14 @@ async function upgradeLegacyDatabase(): Promise<void> {
     // Again under the lock: another tab may have upgraded it meanwhile.
     const dir = await live();
     if (!dir) return;
-    if (!(await hasRoomForUpgrade())) throw new Error('Not enough storage to upgrade the local database; free some space and reload');
+    if (!(await hasRoomForUpgrade())) {
+      setUpgradeStatus({ state: 'no-space' });
+      throw new UpgradeNoSpaceError();
+    }
     console.info('Upgrading the local database for this version of Heirloom…');
-    const datadir = await convertLegacyDatadir({ dataDir: dir });
+    // The page's update card (#283) shows these steps: read, convert, write back.
+    const datadir = await convertLegacyDatadir({ dataDir: dir }, (step) => setUpgradeStatus({ state: 'updating', step }));
+    setUpgradeStatus({ state: 'updating', step: 3 });
     await restoreIntoOtherDataDir(await otherDirSteps(), dir, datadir);
   };
   const locks = webLocks();
@@ -257,6 +263,7 @@ async function upgradeLegacyDatabase(): Promise<void> {
   // A tab still on the old build has the database open; it would keep writing to
   // the old copy, so wait for it to close.
   console.warn('Waiting for other Heirloom tabs to close before upgrading the local database…');
+  setUpgradeStatus({ state: 'waiting' });
   await locks.request(TAB_LOCK, { mode: 'exclusive' }, run);
 }
 
@@ -285,9 +292,13 @@ function getDb(): Promise<PGliteInterface> {
       const db = await createDb();
       await ensureSchemaOnLeader(db);
       if (!injectedDb) scheduleStaleStatsRefresh();
+      const was = getUpgradeStatus().state;
+      if (was === 'updating' || was === 'waiting') setUpgradeStatus({ state: 'done' });
       return db;
     })().catch((err) => {
       dbPromise = null;
+      // A failed update is reported where the data is read; the card only stays for no space.
+      if (getUpgradeStatus().state !== 'no-space') setUpgradeStatus({ state: 'idle' });
       throw err;
     });
   }

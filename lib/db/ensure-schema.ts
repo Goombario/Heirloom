@@ -14,8 +14,11 @@ import { initializeSchema, SCHEMA_VERSION } from './init-schema';
  *      version bump) the statements run inside a single BEGIN..COMMIT, so the
  *      VFS flushes to IndexedDB once at COMMIT instead of ~80 times. This keeps
  *      normal user-write durability unchanged (only this batch is wrapped).
+ *
+ * `onUpdate` is called before an existing database's older schema is brought
+ * up to date (not on a first setup), so the page can say so.
  */
-export async function ensureSchema(db: Pick<PGliteInterface, 'query'>): Promise<void> {
+export async function ensureSchema(db: Pick<PGliteInterface, 'query'>, onUpdate?: () => void): Promise<void> {
   // `to_regclass` returns NULL (it does NOT throw) when "_SchemaMeta" is absent,
   // so a first-ever load falls through to init WITHOUT PGlite logging a
   // "relation does not exist" error to the console. On the warm path both reads
@@ -26,6 +29,8 @@ export async function ensureSchema(db: Pick<PGliteInterface, 'query'>): Promise<
   if (reg.rows[0]?.ok) {
     const v = await db.query<{ v: number }>(`SELECT MAX("Version") AS v FROM "_SchemaMeta"`);
     if ((v.rows[0]?.v ?? -1) >= SCHEMA_VERSION) return;
+    // A database from an older build: the page says it is updating (#283).
+    onUpdate?.();
   }
 
   await db.query('BEGIN');

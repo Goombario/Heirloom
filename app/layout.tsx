@@ -10,6 +10,7 @@ import { TreeProvider } from "./contexts/TreeContext";
 import GlobalSearch from "./components/GlobalSearch";
 import KeyboardShortcuts from "./components/keyboard/KeyboardShortcuts";
 import LocalFirstRunNotice from "./components/LocalFirstRunNotice";
+import DatabaseUpdateCard from "./components/DatabaseUpdateCard";
 import WhatsNewOnUpdate from "./components/whats-new/WhatsNewOnUpdate";
 import { UpdateProvider } from "./components/updates/UpdateProvider";
 import BackupNudge from "./components/backup/BackupNudge";
@@ -158,6 +159,7 @@ export default function RootLayout({
                 {/* New person / New family over any page (it reads the URL, hence Suspense). */}
                 <Suspense fallback={null}><QuickAddHost /></Suspense>
                 <LocalFirstRunNotice />
+                <DatabaseUpdateCard />
                 <WhatsNewOnUpdate />
                 <AppToaster />
                 <BackgroundJobsTab />

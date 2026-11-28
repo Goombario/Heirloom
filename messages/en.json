@@ -5994,5 +5994,16 @@
     "type_family": "Family",
     "type_place": "Place",
     "type_case": "Research case"
+  },
+  "dbUpdate": {
+    "updating_title": "Updating your tree for this version of Heirloom",
+    "updating_body": "This can take a minute on a large tree. Please keep Heirloom open until it finishes.",
+    "step": "Step {step} of {total}",
+    "waiting_title": "Close other Heirloom tabs to finish updating",
+    "waiting_body": "The update then starts by itself.",
+    "no_space_title": "Not enough space to update your tree",
+    "no_space_body": "Nothing has been changed. Free some space on this device, then try again.",
+    "try_again": "Try again",
+    "updated": "Updated"
   }
 }

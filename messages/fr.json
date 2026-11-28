@@ -5994,5 +5994,16 @@
     "type_family": "Famille",
     "type_place": "Lieu",
     "type_case": "Dossier de recherche"
+  },
+  "dbUpdate": {
+    "updating_title": "Mise à jour de votre arbre pour cette version d’Heirloom",
+    "updating_body": "Cela peut prendre une minute pour un grand arbre. Gardez Heirloom ouvert jusqu’à la fin.",
+    "step": "Étape {step} sur {total}",
+    "waiting_title": "Fermez les autres onglets Heirloom pour terminer la mise à jour",
+    "waiting_body": "La mise à jour démarrera ensuite d’elle-même.",
+    "no_space_title": "Pas assez d’espace pour mettre à jour votre arbre",
+    "no_space_body": "Rien n’a été modifié. Libérez de l’espace sur cet appareil, puis réessayez.",
+    "try_again": "Réessayer",
+    "updated": "Mis à jour"
   }
 }

@@ -125,7 +125,8 @@ async function rowCounts(db: Db): Promise<Map<string, number>> {
  * place so the database isn't held in memory twice. Throws, changing nothing,
  * if the converted copy doesn't hold the same rows in every table.
  */
-export async function convertLegacyDatadir(legacy: Blob | { dataDir: string }): Promise<Blob> {
+export async function convertLegacyDatadir(legacy: Blob | { dataDir: string }, onStep?: (step: 1 | 2) => void): Promise<Blob> {
+  onStep?.(1);
   const { PGlite: LegacyPGlite } = await import('pglite-pg17');
   const { PGlite } = await import('@electric-sql/pglite');
   const { pgDump } = await import('@electric-sql/pglite-tools/pg_dump');
@@ -141,6 +142,7 @@ export async function convertLegacyDatadir(legacy: Blob | { dataDir: string }): 
     // Photo bytes stay out of the SQL text, where they would be hex and twice the size.
     const args = hasBlobs ? ['--exclude-table-data="MediaBlob"'] : [];
     const sql = await (await pgDump({ pg: old as never, args })).text();
+    onStep?.(2);
     next = await PGlite.create();
     await next.exec(sql);
     await next.exec('SET search_path TO public;');
