@@ -20,12 +20,15 @@ export function yearsLabel(from: number | null | undefined, to: number | null | 
     return null;
 }
 
+/** The rail's parts, which the icon strip below 1200 wide opens one at a time (#313). */
+export type RailPart = 'leads' | 'case' | 'about' | 'sources';
+
 /**
  * The workspace's left rail (#58, K1b): the leads as bordered buttons (status dot,
  * name, status; the open one filled navy) with + New lead by the heading; the
  * case's own pages; and About this case, a quiet panel with its edit pencil.
  */
-export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, canEdit, closed = false, onOpen, onNewLead, onEditAbout, onAddPhotos, onOpenPhoto, onCite, onOpenCitation }: {
+export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, canEdit, closed = false, part, onOpen, onNewLead, onEditAbout, onAddPhotos, onOpenPhoto, onCite, onOpenCitation }: {
     caseData: CaseWithRelations;
     treeId: number | null;
     summaries: LeadSummary[];
@@ -34,6 +37,8 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
     canEdit: boolean;
     /** A closed case leads with its answer, and takes no new leads. */
     closed?: boolean;
+    /** One part only, for the narrow workspace's icon-strip panels (#313); all of them when left out. */
+    part?: RailPart;
     onOpen: (view: WorkspaceView) => void;
     onNewLead: () => void;
     onEditAbout: () => void;
@@ -45,10 +50,11 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
 }) {
     const t = useTranslations('caseResearch');
     const years = yearsLabel(caseData.FromYear, caseData.ToYear);
+    const show = (p: RailPart) => part == null || part === p;
 
     return (
         <nav aria-label={t('rail_label')} className="grid gap-6 content-start">
-            <section aria-labelledby="leads-title" className="grid gap-2">
+            {show('leads') && <section aria-labelledby="leads-title" className="grid gap-2">
                 <div className="flex items-center justify-between gap-2">
                     <h2 id="leads-title" className="eyebrow m-0">
                         {t('leads')} <span className="font-mono font-normal tracking-normal">{summaries.length}</span>
@@ -75,9 +81,9 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
                         );
                     })}
                 </ol>
-            </section>
+            </section>}
 
-            <section aria-labelledby="case-pages-title" className="grid gap-2">
+            {show('case') && <section aria-labelledby="case-pages-title" className="grid gap-2">
                 <h2 id="case-pages-title" className="eyebrow m-0">{t('case_section')}</h2>
                 {closed && (
                     <RailButton current={view?.kind === 'answer'} onClick={() => onOpen({ kind: 'answer' })} plain>
@@ -88,9 +94,11 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
                     <span className="text-sm font-medium min-w-0 flex-1">{t('all_evidence')}</span>
                     <span className={cx('font-mono text-meta', view?.kind === 'evidence' ? 'lead-rail-current__sub' : 'text-text-muted')}>{evidenceCount}</span>
                 </RailButton>
-            </section>
+            </section>}
 
-            <section aria-labelledby="about-title" className="grid gap-4 rounded-card bg-surface-2 p-4">
+            {/* About this case is a section under a hairline, not a sunken card (#313, S1). */}
+            {(show('about') || show('sources')) && <section aria-labelledby="about-title" className={cx('grid gap-4', !part && 'border-t border-border pt-5')}>
+                {show('about') && <>
                 <div className="flex items-center justify-between gap-2">
                     <h2 id="about-title" className="eyebrow m-0">{t('about_case')}</h2>
                     {canEdit && (
@@ -144,9 +152,11 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
                         {canEdit && <button type="button" onClick={onAddPhotos} className="bg-transparent border-0 p-0 text-meta text-link hover:underline cursor-pointer focus-ring rounded-sm">{t('add')}</button>}
                     </div>
                 </div>
-                {(caseData.citations.length > 0 || canEdit) && (
+                </>}
+                {show('sources') && part === 'sources' && <h2 id="about-title" className="eyebrow m-0">{t('case_sources')}</h2>}
+                {show('sources') && (caseData.citations.length > 0 || canEdit) && (
                     <div className="grid gap-2">
-                        <h3 className="eyebrow m-0 text-text-muted">{t('case_sources')}</h3>
+                        {part !== 'sources' && <h3 className="eyebrow m-0 text-text-muted">{t('case_sources')}</h3>}
                         {caseData.citations.length > 0 && (
                             <ul className="m-0 p-0 list-none grid gap-1">
                                 {caseData.citations.map((c) => (
@@ -166,13 +176,13 @@ export function LeadsRail({ caseData, treeId, summaries, view, evidenceCount, ca
                         </div>
                     </div>
                 )}
-                {(caseData.Tags?.length ?? 0) > 0 && (
+                {show('about') && (caseData.Tags?.length ?? 0) > 0 && (
                     <div className="grid gap-2">
                         <h3 className="eyebrow m-0 text-text-muted">{t('tags')}</h3>
                         <p className="m-0 text-sm text-text-secondary break-words">{caseData.Tags?.join(', ')}</p>
                     </div>
                 )}
-            </section>
+            </section>}
         </nav>
     );
 }

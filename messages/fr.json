@@ -4227,7 +4227,10 @@
     "tab_answer": "Réponse",
     "tabs_label": "Sections du dossier",
     "lead_n_of": "Piste <b>{n}</b> sur <b>{total}</b> · {status}",
-    "for_lead": "Pour : {lead}"
+    "for_lead": "Pour : {lead}",
+    "strip_evidence": "Preuves du dossier",
+    "collapse_journal": "Replier le journal",
+    "expand_journal": "Ouvrir le journal, {count, plural, one {# entrée} other {# entrées}}"
   },
   "citationFile": {
     "label": "Fichier",

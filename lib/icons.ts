@@ -111,6 +111,10 @@ export {
   Type,            // Rename a place (phone place page)
   Clock,           // Options: time zone (phone row)
   Route,           // Tree: how is this person related to… (#256)
+  ListChecks,      // Case workspace strip: Leads (#313)
+  Layers,          // Case workspace strip: Case evidence (#313)
+  NotebookPen,     // Case workspace: the collapsed journal (#313)
+  PanelRightClose, // Case workspace: collapse the journal (#313)
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

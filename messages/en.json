@@ -4227,7 +4227,10 @@
     "tab_answer": "Answer",
     "tabs_label": "Case sections",
     "lead_n_of": "Lead <b>{n}</b> of <b>{total}</b> · {status}",
-    "for_lead": "For: {lead}"
+    "for_lead": "For: {lead}",
+    "strip_evidence": "Case evidence",
+    "collapse_journal": "Collapse the journal",
+    "expand_journal": "Open the journal, {count, plural, one {# entry} other {# entries}}"
   },
   "citationFile": {
     "label": "File",

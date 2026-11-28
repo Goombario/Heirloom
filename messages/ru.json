@@ -4227,7 +4227,10 @@
     "tab_answer": "Ответ",
     "tabs_label": "Разделы исследования",
     "lead_n_of": "Зацепка <b>{n}</b> из <b>{total}</b> · {status}",
-    "for_lead": "Для: {lead}"
+    "for_lead": "Для: {lead}",
+    "strip_evidence": "Доказательства дела",
+    "collapse_journal": "Свернуть журнал",
+    "expand_journal": "Открыть журнал, {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}"
   },
   "citationFile": {
     "label": "Файл",
