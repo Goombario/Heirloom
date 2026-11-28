@@ -58,7 +58,7 @@ private repository that receives released tags, the same route as the hosted ser
 
    > **Node version.** The root `.node-version` file pins the Node LTS major (**26**) for
    > Cloudflare's build, and every GitHub workflow reads the same file. It must stay ≥ the
-   > `engines.node` floor in `package.json`: `.npmrc` sets `engine-strict=true`, so an
+   > `engines.node` floor in `package.json` (also 26 since 1.3.1, #303): `.npmrc` sets `engine-strict=true`, so an
    > older Node fails `npm install` before `build:static` runs. If the floor is bumped,
    > bump `.node-version` in the same change, and move the `Dockerfile` base image with it.
 
