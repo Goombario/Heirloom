@@ -469,7 +469,9 @@
     "hint_import_export": "Файлы GEDCOM, таблицы, резервные копии",
     "hint_audit": "Все изменения и их отмена",
     "hint_data_checks": "Даты, которые не сходятся",
-    "data_checks_count": "{count, plural, one {# дата для проверки} few {# даты для проверки} many {# дат для проверки} other {# даты для проверки}}"
+    "data_checks_count": "{count, plural, one {# дата для проверки} few {# даты для проверки} many {# дат для проверки} other {# даты для проверки}}",
+    "shared_tree_label": "Древо: {owner} · {access}",
+    "shared_tree_eyebrow": "Древо: {owner}"
   },
   "userMenu": {
     "options": "Настройки",
@@ -1824,8 +1826,6 @@
     "partner_not_recorded": "Партнёр не указан"
   },
   "sharedBanner": {
-    "viewing_prefix": "Вы просматриваете семейное дерево",
-    "viewing_suffix": " ({permission})",
     "unknown_owner": "другого пользователя",
     "edit_access": "Доступ для редактирования",
     "contribute_access": "Доступ для внесения вклада",

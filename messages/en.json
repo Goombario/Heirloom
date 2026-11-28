@@ -469,7 +469,9 @@
     "hint_import_export": "GEDCOM files, spreadsheets, backups",
     "hint_audit": "Every change, and undoing one",
     "hint_data_checks": "Dates that don’t add up",
-    "data_checks_count": "{count, plural, one {# date to check} other {# dates to check}}"
+    "data_checks_count": "{count, plural, one {# date to check} other {# dates to check}}",
+    "shared_tree_label": "{owner}'s tree · {access}",
+    "shared_tree_eyebrow": "{owner}'s tree"
   },
   "userMenu": {
     "options": "Options",
@@ -1824,8 +1826,6 @@
     "partner_not_recorded": "Partner not recorded"
   },
   "sharedBanner": {
-    "viewing_prefix": "You're viewing",
-    "viewing_suffix": "'s family tree ({permission})",
     "unknown_owner": "another user",
     "edit_access": "Edit access",
     "contribute_access": "Contribute access",

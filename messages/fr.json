@@ -469,7 +469,9 @@
     "hint_import_export": "Fichiers GEDCOM, tableurs, sauvegardes",
     "hint_audit": "Chaque modification, et comment l’annuler",
     "hint_data_checks": "Les dates qui ne concordent pas",
-    "data_checks_count": "{count, plural, one {# date à vérifier} other {# dates à vérifier}}"
+    "data_checks_count": "{count, plural, one {# date à vérifier} other {# dates à vérifier}}",
+    "shared_tree_label": "Arbre de {owner} · {access}",
+    "shared_tree_eyebrow": "Arbre de {owner}"
   },
   "userMenu": {
     "options": "Options",
@@ -1824,8 +1826,6 @@
     "partner_not_recorded": "Partenaire non renseigné"
   },
   "sharedBanner": {
-    "viewing_prefix": "Vous consultez l'arbre généalogique de",
-    "viewing_suffix": " ({permission})",
     "unknown_owner": "un autre utilisateur",
     "edit_access": "Accès en modification",
     "contribute_access": "Accès en contribution",

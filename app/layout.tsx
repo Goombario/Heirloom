@@ -7,7 +7,6 @@ import { AuthProvider } from "./components/AuthProvider";
 import SignInGate from "./components/SignInGate";
 import { LanguageProvider } from "./components/LanguageProvider";
 import { TreeProvider } from "./contexts/TreeContext";
-import SharedTreeBanner from "./components/SharedTreeBanner";
 import GlobalSearch from "./components/GlobalSearch";
 import KeyboardShortcuts from "./components/keyboard/KeyboardShortcuts";
 import LocalFirstRunNotice from "./components/LocalFirstRunNotice";
@@ -143,7 +142,6 @@ export default function RootLayout({
                         sibling of .app-shell it rendered below every page's content,
                         at the bottom of the document. */}
                     <BackupNudge />
-                    <SharedTreeBanner />
                     {/* The phone reminder goes under each page's own header (#1130). */}
                     <PageNoticeProvider value={<BackupNudge placement="page" />}>
                       {children}

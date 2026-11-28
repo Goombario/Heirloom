@@ -3339,3 +3339,6 @@ th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table_
 .journey-sketch__stop { fill: var(--color-card); stroke: var(--color-primary); }
 .journey-sketch__end { fill: var(--color-primary); stroke: var(--color-card); }
 .journey-sketch__label { font: 500 10px var(--font-sans); fill: var(--color-text-secondary); paint-order: stroke; stroke: var(--color-map-land); stroke-width: 3px; stroke-linejoin: round; }
+
+/* #289: a View only tree's eye on the tree switcher is amber, the loudest of the access icons. */
+.tree-switcher__view-eye { color: #FDBA74; }
