@@ -1,4 +1,4 @@
-# 0056 — A patch release never changes the database schema
+# 0057 — A patch release never changes the database schema
 
 **Date:** 2026-11-29 · **Context:** #297, #811 · **Status:** Proposed · **Area:** releases / database
 

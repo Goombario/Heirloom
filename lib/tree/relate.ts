@@ -38,6 +38,8 @@ export type RelateRole = 'first' | 'second' | 'on' | 'dim';
 
 /** The people a card stands for; a line between two cards joins any of them. */
 function peopleOf(n: FlowNode): number[] {
+    // A marriage join (#304) stands for the couple its children's lines leave.
+    if (n.data.joinOf) return [...n.data.joinOf];
     const ids = [n.data.person.id];
     // A partner card's lines to children come from the couple, so they count for both.
     if (n.data.isSpouse && n.data.parentPersonId != null) ids.push(n.data.parentPersonId);
@@ -64,7 +66,8 @@ export function relateRoles(
         id === pair.first ? 'first' : id === pair.second ? 'second' : onPath.has(id) ? 'on' : hasPath ? 'dim' : null;
     // A repeat card points at the full card, which carries the role.
     for (const n of nodes) {
-        if (n.type === 'pedigreeGap' || n.type === 'pedigreeGapBar' || n.data.repeatOf) {
+        if (n.data.marriageJoin) continue; // draws nothing
+        if (n.data.placeholder || n.data.repeatOf) {
             if (hasPath) node.set(n.id, 'dim');
             continue;
         }

@@ -214,12 +214,11 @@ describeIf('API /api/people', () => {
 
   describe('GET /api/people — citation / fact counts', () => {
     // Safety net for the correlated-subquery → pre-aggregated-CTE rewrite of
-    // getAllPeople. These fields (CitationCount / TotalFacts / SourcedFacts) are
+    // getAllPeople. These fields (TotalFacts / SourcedFacts) are
     // computed entirely in SQL, so they exercise the exact NULL-handling and
     // boolean-filter semantics the CTE rewrite must preserve byte-for-byte.
     type FactPerson = {
       FirstName: string;
-      CitationCount: number;
       TotalFacts: number;
       SourcedFacts: number;
     };
@@ -256,12 +255,12 @@ describeIf('API /api/people', () => {
       expect(res.status).toBe(201);
     }
 
-    it('computes CitationCount / TotalFacts / SourcedFacts to match hand-computed values', async () => {
+    it('computes TotalFacts / SourcedFacts to match hand-computed values', async () => {
       const sourceId = await createSource();
       const secondSourceId = await createSource();
 
       // Person A ("Rich"): a birth date, a death date, and two life events.
-      //   - Two 'People' citations   → CitationCount = 2 (COUNT, not EXISTS)
+      //   - Two 'People' citations: not a fact, so they change neither count
       //   - One 'PersonBirth' citation → birth fact is sourced
       //   - NO 'PersonDeath' citation  → death fact counts toward Total but NOT Sourced
       //   - Two events, one (eventA) with TWO 'Events' citations from different
@@ -289,7 +288,6 @@ describeIf('API /api/people', () => {
       // Hand-computed for Rich:
       //   TotalFacts   = birth(1) + death(1) + events(2)            = 4
       //   SourcedFacts = birthSourced(1) + deathSourced(0) + eventsSourced(1) = 2
-      //   CitationCount = 2 (two 'People' citations)
       //   NOTE: eventA's second citation must NOT change TotalFacts/SourcedFacts —
       //   the event is still counted once, not twice.
 
@@ -306,7 +304,8 @@ describeIf('API /api/people', () => {
       expect(rich).toBeDefined();
       expect(bare).toBeDefined();
 
-      expect(rich.CitationCount).toBe(2);
+      // The list no longer sends a per-person citation count (#7): nothing showed it.
+      expect(rich).not.toHaveProperty('CitationCount');
       // Fan-out guard: eventA has TWO 'Events' citations, but TotalFacts/
       // SourcedFacts must still equal 4/2 (not 5/3) — if event_agg's
       // `DISTINCT` sub-join were removed, eventA would join twice and inflate
@@ -314,7 +313,6 @@ describeIf('API /api/people', () => {
       expect(rich.TotalFacts).toBe(4);
       expect(rich.SourcedFacts).toBe(2);
 
-      expect(bare.CitationCount).toBe(0);
       expect(bare.TotalFacts).toBe(0);
       expect(bare.SourcedFacts).toBe(0);
     });

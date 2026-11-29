@@ -3,13 +3,10 @@
 import React from 'react';
 import { EdgeProps } from 'reactflow';
 import { BranchEdgeData } from './types';
+import { SPOUSE_LANE_STEP } from '@/lib/tree/geometry';
 
-/**
- * Vertical spacing between spouse connector lanes (px).
- * Cards are PERSON_CARD_HEIGHT (145px) tall; a 14px step keeps lanes within
- * bounds for up to ~5 spouses (see lib/tree/geometry.ts).
- */
-const LANE_STEP = 14;
+/** Spacing between spouse connector lanes; marriage joins (#304) sit on them. */
+const LANE_STEP = SPOUSE_LANE_STEP;
 
 /**
  * Custom edge for horizontal spouse connectors.

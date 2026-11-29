@@ -1,6 +1,7 @@
 import type { PersonResult } from '@/lib/db/schema';
 import type { ChildRelationshipType } from '@/lib/child-relationship';
 import { sortableYear } from '@/lib/date-utils';
+import { hasNamedParent } from '@/lib/utils/names';
 import type { PickedPerson } from '@/app/components/PersonPickerSheet';
 
 /*
@@ -65,8 +66,10 @@ export function inBirthOrder<T extends Staged>(children: T[]): T[] {
 export interface PoolPerson extends PersonResult {
     DeathPlace?: string | null;
     ParentFamilyId?: number | null;
-    FatherName?: string | null;
-    MotherName?: string | null;
+    FatherFirstName?: string | null;
+    FatherLastName?: string | null;
+    MotherFirstName?: string | null;
+    MotherLastName?: string | null;
     /** Families this person is a partner in. */
     PartnershipCount?: number;
 }
@@ -95,7 +98,7 @@ export function likelyChildren<T extends PoolPerson>(partners: StagedFace[], poo
     if (!window || surnames.size === 0) return [];
     const skip = new Set(exclude);
     return pool
-        .filter((p) => !skip.has(p.Id) && p.ParentFamilyId == null && !p.FatherName && !p.MotherName && surnames.has(norm(p.LastName)))
+        .filter((p) => !skip.has(p.Id) && p.ParentFamilyId == null && !hasNamedParent(p) && surnames.has(norm(p.LastName)))
         .filter((p) => {
             const y = sortableYear(p.BirthDate);
             return y != null && y >= window.from && y <= window.to;

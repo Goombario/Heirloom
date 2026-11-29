@@ -8,7 +8,7 @@ import type { Note } from '@/lib/data/types';
 import { CHILD_RELATIONSHIP_TYPE_VALUES } from '@/lib/child-relationship';
 import { getDataClient } from '@/lib/data';
 import { formatYearOrEmpty } from '@/lib/date-utils';
-import { displayFullName } from '@/lib/utils/names';
+import { displayFullName, listParentNames } from '@/lib/utils/names';
 import { FamilySearch } from '@/app/components/FamilySearch';
 import { PersonPickerSheet, type PickedPerson } from '@/app/components/PersonPickerSheet';
 import { useCachedResource } from '@/app/components/useCachedResource';
@@ -413,7 +413,7 @@ function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, o
         const candidates: PersonResult[] = suggestChildren(data, pool.data?.people ?? []).map((p) => ({
             Id: p.Id, FirstName: p.FirstName, LastName: p.LastName, Sex: p.Sex, BirthDate: p.BirthDate, DeathDate: p.DeathDate,
             PrimaryMediaId: p.PrimaryMediaId, FocalX: p.FocalX, FocalY: p.FocalY, FocalRadius: p.FocalRadius,
-            ParentName1: p.FatherName ?? null, ParentName2: p.MotherName ?? null,
+            ParentName1: listParentNames(p).father, ParentName2: listParentNames(p).mother,
         }));
         const surname = (data.partner1 ?? data.partner2)?.LastName ?? undefined;
         return (

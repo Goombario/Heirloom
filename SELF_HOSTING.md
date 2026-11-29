@@ -82,13 +82,32 @@ A production server with no members and no bootstrap address lets nobody in.
   tagged `1.3.0-rc.1` and never become `latest`. Nothing to build, and no fork.
 - **A fork you build yourself**: for changes of your own. Railway or Docker builds it from the
   `Dockerfile`. Point `SOURCE_URL` at your fork so the About page links your code.
-- **A Railway template**: one click on Railway, once one is published (#297). Until then, use the
-  image on Railway as below.
+- **The [Railway template](https://railway.com/deploy/heirloom)**: one click on Railway. It runs
+  the release image with a PostgreSQL service and a `/data` volume; you fill in the Google client
+  and your own address. See [Option A](#option-a-railway).
 
 The image carries no secrets and no settings: everything below comes from its environment
 variables. It is built for `linux/amd64`.
 
 ### Option A: Railway
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/heirloom)
+
+**With the template.** Click the button, then fill in `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and
+`AUTH_BOOTSTRAP_EMAIL` (see [Google OAuth client](#google-oauth-client)); everything else is set
+for you, including a generated `AUTH_SECRET` and `NEXTAUTH_URL` from the service's Railway domain.
+After the first deploy, add that domain to the Google client (its origin and
+`https://<domain>/api/auth/callback/google`), then sign in with the bootstrap address.
+
+- **New releases:** the template pins the image to the current release line (`1.3`), so a
+  redeploy takes that line's fixes. To have them applied without redeploying by hand, turn on
+  automatic image updates in the Heirloom service's settings, with a maintenance window. Railway's
+  template update feature does not cover image-based services. To move to the
+  next line, back up first, then change the tag (for example to `1.4`) under the service's Source.
+- **Your own copy:** to run changes of your own, fork this repository and switch the Heirloom
+  service's source from the image to your fork. Postgres and the `/data` volume stay as they are.
+
+**By hand.** The template does the following, if you would rather set it up yourself:
 
 1. Create a Railway project and add the **PostgreSQL** service. Railway provides its
    `DATABASE_URL`; reference it from the app service as `${{Postgres.DATABASE_URL}}`.

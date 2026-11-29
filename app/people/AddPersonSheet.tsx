@@ -9,7 +9,7 @@ import { getDataClient } from '@/lib/data';
 import { FACT_TABLES, type FactTableValue } from '@/lib/db/fact-tables';
 import { formatYearOrEmpty, sortableYear } from '@/lib/date-utils';
 import { getInitials } from '@/lib/utils/initials';
-import { displayFullName } from '@/lib/utils/names';
+import { displayFullName, listParentNames } from '@/lib/utils/names';
 import { ArrowUpRight, ChevronRight, Plus, Search, Trash2 } from '@/lib/icons';
 import DateInput from '@/app/components/DateInput';
 import LocationField from '@/app/components/LocationField';
@@ -713,7 +713,7 @@ function ChildrenStep({ open, onClose, fm, treeId, given }: { open: boolean; onC
     const candidates: PersonResult[] = (pool.data?.people ?? []).map((p) => ({
         Id: p.Id, FirstName: p.FirstName, LastName: p.LastName, Sex: p.Sex, BirthDate: p.BirthDate, DeathDate: p.DeathDate,
         PrimaryMediaId: p.PrimaryMediaId, FocalX: p.FocalX, FocalY: p.FocalY, FocalRadius: p.FocalRadius,
-        ParentName1: p.FatherName ?? null, ParentName2: p.MotherName ?? null,
+        ParentName1: listParentNames(p).father, ParentName2: listParentNames(p).mother,
     }));
     // The partner's children (by their parent's name in the list), then the same surname
     // born 16 to 50 years after this person.

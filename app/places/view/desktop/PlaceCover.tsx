@@ -9,6 +9,7 @@ import { CoverBand, RecordMenu, buttonClass, cx, type RecordMenuItem } from '@/a
 import { MapIcon } from '@/lib/icons';
 import { placeHref } from '@/lib/places/place-key';
 import type { PlaceDetail } from '@/lib/data/types';
+import { sortYearLabel } from '@/lib/date-utils';
 
 /** Chains longer than this fold their middle into "…" (#56). */
 const CHAIN_FOLD = 3;
@@ -61,7 +62,7 @@ function Counts({ people, records, within, years }: { people: number; records: n
         t('cover_people', { count: people }),
         t('cover_records', { count: records }),
         ...(within > 0 ? [t('cover_within', { count: within })] : []),
-        ...(years ? [<span key="y" className="date-mono">{years.first === years.last ? years.first : `${years.first}–${years.last}`}</span>] : []),
+        ...(years ? [<span key="y" className="date-mono">{years.first === years.last ? sortYearLabel(years.first) : `${sortYearLabel(years.first)}–${sortYearLabel(years.last)}`}</span>] : []),
     ];
     return (
         <p className="m-0 text-sm text-[color:var(--color-text-secondary)] tabular-nums">
@@ -77,7 +78,7 @@ function Stats({ people, records, within, years }: { people: number; records: nu
         { key: 'p', n: people, label: t('stat_people', { count: people }) },
         { key: 'r', n: records, label: t('stat_records', { count: records }) },
         ...(within > 0 ? [{ key: 'w', n: within, label: t('stat_within', { count: within }) }] : []),
-        ...(years ? [{ key: 'y', n: years.first === years.last ? String(years.first) : `${years.first} – ${years.last}`, label: t('stat_years'), date: true }] : []),
+        ...(years ? [{ key: 'y', n: years.first === years.last ? sortYearLabel(years.first) : `${sortYearLabel(years.first)} – ${sortYearLabel(years.last)}`, label: t('stat_years'), date: true }] : []),
     ];
     return (
         <dl className="place-cover__stats">

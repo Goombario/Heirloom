@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Handle, Position, type NodeProps } from 'reactflow';
 import type { FlowNodeData } from './types';
-import { BAR_CARD_HEIGHT, BAR_CARD_WIDTH, PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
+import { BAR_CARD_HEIGHT, BAR_CARD_WIDTH, PARENT_STUB_LENGTH, PARENT_STUB_WIDTH, PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
 
 /**
  * An empty slot in the Even ancestors chart (#250): an unknown parent of a known
@@ -58,3 +58,48 @@ const PedigreeGapNode: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
 };
 
 export default memo(PedigreeGapNode);
+
+/**
+ * A missing parent in the Compact ancestors chart (#307): a short dashed stub
+ * from the card toward where the parent would be, ending in a small ring; the
+ * father's a quarter of the way along the card, the mother's three quarters.
+ * For editors the ring is a button that grows into a round + on hover or focus
+ * (always on touch screens) and adds that parent, like an Even slot (#305). For
+ * viewers it is decoration, hidden from screen readers.
+ */
+const ParentStubNodeInner: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
+    const t = useTranslations('treeView');
+    const bar = type === 'parentStubBar';
+    const style = bar
+        ? { width: PARENT_STUB_LENGTH, height: PARENT_STUB_WIDTH }
+        : { width: PARENT_STUB_WIDTH, height: PARENT_STUB_LENGTH };
+    const cls = `tree-parent-stub${bar ? ' tree-parent-stub--bar' : ''}`;
+    const gap = data.gapOf;
+    const onAdd = data.onAddParent;
+    if (!gap || !onAdd) {
+        return (
+            <div aria-hidden="true" className={cls} style={style}>
+                <span className="tree-parent-stub__line" />
+                <span className="tree-parent-stub__mark" />
+            </div>
+        );
+    }
+    const label = t('add_parent_for', { side: gap.slot === 0 ? 'father' : 'mother', name: gap.childName || t('this_person') });
+    return (
+        <div className={cls} style={style}>
+            <span aria-hidden="true" className="tree-parent-stub__line" />
+            <button
+                type="button"
+                className="tree-parent-stub__mark tree-parent-stub__mark--add nodrag nopan focus-ring"
+                aria-label={label}
+                onClick={(e) => { e.stopPropagation(); onAdd(gap, e.currentTarget); }}
+                onDoubleClick={(e) => e.stopPropagation()}
+            >
+                <Plus className="tree-parent-stub__plus" aria-hidden="true" />
+                <span aria-hidden="true" className="tree-parent-stub__tip">{label}</span>
+            </button>
+        </div>
+    );
+};
+
+export const ParentStubNode = memo(ParentStubNodeInner);

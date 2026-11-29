@@ -73,9 +73,12 @@ function breaches(out: LayoutOutput, horizontal: boolean, name: (id: number) => 
     if (!byId.has(e.source)) found.push(`edge ${label(e.id)} source missing`);
     if (!byId.has(e.target)) found.push(`edge ${label(e.id)} target missing`);
   }
-  for (let i = 0; i < out.nodes.length; i++) for (let j = i + 1; j < out.nodes.length; j++) {
-    const a = out.nodes[i].position, b = out.nodes[j].position;
-    if (Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h) found.push(`overlap ${label(out.nodes[i].id)} / ${label(out.nodes[j].id)}`);
+  // Cards only: a marriage join (#304) is a point on a marriage line, and a
+  // missing-parent stub (#307) a mark in the generation gap; neither is a card.
+  const cards = out.nodes.filter((n) => n.type !== 'marriageJoin' && !n.data.stub);
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    const a = cards[i].position, b = cards[j].position;
+    if (Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h) found.push(`overlap ${label(cards[i].id)} / ${label(cards[j].id)}`);
   }
   for (const e of out.edges.filter((x) => x.type === 'spouse')) {
     const s = byId.get(e.source), t = byId.get(e.target);
@@ -85,7 +88,7 @@ function breaches(out: LayoutOutput, horizontal: boolean, name: (id: number) => 
   // card a repeat that points at a full card of the same person (#13). (A spouse
   // beside each of two partners is a full card beside each.)
   const mains = new Map<number, typeof out.nodes>();
-  for (const n of out.nodes) if (!n.data.isSpouse) mains.set(n.data.person.id, [...(mains.get(n.data.person.id) ?? []), n]);
+  for (const n of cards) if (!n.data.isSpouse) mains.set(n.data.person.id, [...(mains.get(n.data.person.id) ?? []), n]);
   for (const [pid, list] of mains) {
     const full = list.filter((n) => !n.data.repeatOf);
     if (full.length > 1) found.push(`${name(pid)} has ${full.length} full main cards`);
@@ -130,12 +133,15 @@ describe('tree edge invariants in unusual family shapes (#13)', () => {
     const desc = fromPa.layouts['descendants/vertical'];
     expect(desc.nodes.filter((n) => n.data.person.id === ids.W).map((n) => n.data.repeatOf)).toEqual([undefined, undefined]);
     // Each brother's line to W goes to the card beside him, and each child comes
-    // down from its own mother's card.
+    // down from its own parents' marriage join, between him and that card (#304).
     const spouseEdge = (b: number) => desc.edges.find((e) => e.type === 'spouse' && e.source === `person-${b}`)!;
     expect(spouseEdge(ids.B1).target).not.toBe(spouseEdge(ids.B2).target);
     const into = (c: number) => desc.edges.find((e) => e.target === `person-${c}`)!;
-    expect(into(ids.C1).source).toBe(spouseEdge(ids.B1).target);
-    expect(into(ids.C2).source).toBe(spouseEdge(ids.B2).target);
+    const joinOf = (id: string) => desc.nodes.find((n) => n.id === id)?.data.joinOf;
+    expect(into(ids.C1).source).toBe(`person-${ids.B1}-join1`);
+    expect(joinOf(into(ids.C1).source)).toEqual([ids.B1, ids.W]);
+    expect(into(ids.C2).source).toBe(`person-${ids.B2}-join1`);
+    expect(joinOf(into(ids.C2).source)).toEqual([ids.B2, ids.W]);
     expect((await check(ids, 'C2')).problems).toEqual([]);
   });
 

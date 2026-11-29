@@ -10,7 +10,7 @@ import { useLoadPhase } from '@/app/components/useLoadPhase';
 import type { MediaWithPerson } from '@/lib/db/schema';
 import { AlertTriangle, Check } from '@/lib/icons';
 import { formatMediaBytes } from '@/lib/media/format-bytes';
-import { sortableYear } from '@/lib/date-utils';
+import { sortableYear, sortYearLabel } from '@/lib/date-utils';
 import { isPdfMedia } from '@/lib/media/allowed-extensions';
 import { PHOTO_GRID_COLUMNS_CLASS, PHOTO_GRID_GAP_PX } from './photo-grid-layout';
 
@@ -278,7 +278,7 @@ export default function PhotosGrid({
             <div className="mt-1.5 px-px" data-testid={`photo-caption-${m.Id}`}>
               {m.Title && <div className="line-clamp-2 text-sm leading-snug text-text">{m.Title}</div>}
               <div className="mt-0.5 text-xs tabular-nums text-text-muted">
-                {year != null && <>{year} · </>}
+                {year != null && <>{sortYearLabel(year)} · </>}
                 {isDocument ? (
                   <>
                     {tDocuments('pdf')}

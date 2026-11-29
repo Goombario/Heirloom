@@ -2,6 +2,7 @@ import type { FamilyType, GedcomEvent } from '@/lib/db/schema';
 import { FACT_TABLES, type FactTableValue } from '@/lib/db/fact-tables';
 import { formatYearOrEmpty, sortableYear } from '@/lib/date-utils';
 import { isChildRelationshipType, type ChildRelationshipType } from '@/lib/child-relationship';
+import { hasNamedParent } from '@/lib/utils/names';
 import type { PartnerPerson } from '../useFamilyDetail';
 import { derivedEndPrecedesStart, earlierDeathPartner, endEventOf, endReasonOf, hasRecordedDeath, partnerShortName } from '../derive';
 
@@ -208,7 +209,7 @@ export function isEndType(type: string): type is EndType {
  * partner's surname and were born while the partners could have had children.
  * With no birth or start year to go on, the surname alone narrows.
  */
-export function suggestChildren<T extends { Id: number; LastName: string | null; BirthDate: string | null; FatherName?: string | null; MotherName?: string | null }>(
+export function suggestChildren<T extends { Id: number; LastName: string | null; BirthDate: string | null; FatherFirstName?: string | null; FatherLastName?: string | null; MotherFirstName?: string | null; MotherLastName?: string | null }>(
     f: PhoneFamily, pool: T[], limit = 6,
 ): T[] {
     const norm = (s: string | null | undefined) => (s ?? '').trim().toLocaleLowerCase();
@@ -220,7 +221,7 @@ export function suggestChildren<T extends { Id: number; LastName: string | null;
     const from = births.length ? Math.max(...births) + 14 : start != null ? start - 5 : null;
     const to = births.length ? Math.min(...births) + 55 : start != null ? start + 30 : null;
     return pool
-        .filter((p) => !skip.has(p.Id) && !p.FatherName && !p.MotherName && surnames.has(norm(p.LastName)))
+        .filter((p) => !skip.has(p.Id) && !hasNamedParent(p) && surnames.has(norm(p.LastName)))
         .filter((p) => {
             if (from == null || to == null) return true;
             const y = sortableYear(p.BirthDate);

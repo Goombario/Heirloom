@@ -3039,6 +3039,24 @@ html.dark .research-ws__side { background: transparent; }
 .tree-pedigree-gap__plus { width: 22px; height: 22px; opacity: 0; transition: opacity 120ms; }
 .tree-pedigree-gap--add:hover .tree-pedigree-gap__plus, .tree-pedigree-gap--add:focus-visible .tree-pedigree-gap__plus { opacity: 1; }
 @media (hover: none) { .tree-pedigree-gap__plus { opacity: 0.6; } }
+/* #307: a missing parent in Compact ancestors. A dashed stub from the card ends
+   in a small ring 11px from its far end; for editors the ring grows into a round
+   + on hover and focus (always on touch), with the parent named in a tip. */
+.tree-parent-stub { position: relative; pointer-events: none; }
+.tree-parent-stub__line { position: absolute; left: calc(50% - 0.75px); top: 15px; bottom: 0; border-left: 1.5px dashed var(--color-text-muted); }
+.tree-parent-stub--bar .tree-parent-stub__line { left: 0; right: 15px; top: calc(50% - 0.75px); bottom: auto; border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
+.tree-parent-stub__mark { position: absolute; left: 50%; top: 11px; transform: translate(-50%, -50%); box-sizing: border-box; width: 8px; height: 8px; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1.5px solid var(--color-text-muted); background: var(--color-surface); color: var(--color-text); font: inherit; transition: width 120ms, height 120ms; }
+.tree-parent-stub--bar .tree-parent-stub__mark { left: calc(100% - 11px); top: 50%; }
+.tree-parent-stub__mark--add { cursor: pointer; pointer-events: auto; }
+.tree-parent-stub__mark--add:hover, .tree-parent-stub__mark--add:focus-visible { width: 22px; height: 22px; border-color: var(--color-text); background: var(--color-card); box-shadow: 0 1px 3px rgba(31, 41, 55, 0.18); }
+.tree-parent-stub__plus { width: 12px; height: 12px; opacity: 0; flex-shrink: 0; }
+.tree-parent-stub__mark--add:hover .tree-parent-stub__plus, .tree-parent-stub__mark--add:focus-visible .tree-parent-stub__plus { opacity: 1; }
+.tree-parent-stub__tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px 9px; border-radius: 6px; background: var(--color-hero-bg); color: #fff; font-size: 11px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 4px 10px rgba(31, 41, 55, 0.25); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.tree-parent-stub__mark--add:hover .tree-parent-stub__tip, .tree-parent-stub__mark--add:focus-visible .tree-parent-stub__tip { opacity: 1; }
+@media (hover: none) {
+  .tree-parent-stub__mark--add { width: 22px; height: 22px; background: var(--color-card); }
+  .tree-parent-stub__plus { opacity: 1; }
+}
 /* A repeat card (#13): the person is drawn in full elsewhere in this tree. The
    contents fade, the card keeps a dashed outline, and a pill above it pans there. */
 .tree-card--repeat { box-shadow: none; outline: 2px dashed var(--color-text-muted); outline-offset: 3px; }
