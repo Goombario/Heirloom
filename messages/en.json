@@ -3233,7 +3233,16 @@
     "relate_show_whole": "Show the whole path",
     "relate_pick": "Click someone to see how they’re related to {name}",
     "relate_cancel": "Cancel (Esc)",
-    "relate_shift_hint": "Shift is held: click a second person. Esc clears."
+    "relate_shift_hint": "Shift is held: click a second person. Esc clears.",
+    "add_relative_for": "Add a relative for {name}",
+    "relative_role": "Relationship",
+    "relative_family": "Family",
+    "family_with": "With {names}",
+    "family_no_other_parent": "No other parent",
+    "names_pair": "{a} and {b}",
+    "add_role_for": "{role, select, parent {Add a parent for {name}} partner {Add a partner for {name}} child {Add a child for {name}} other {Add a brother or sister for {name}}}",
+    "relation_of": "{role, select, parent {Parent of {names}} partner {Partner of {names}} child {Child of {names}} other {Brother or sister of {names}}}",
+    "role_sibling_short": "Sibling"
   },
   "personDetail": {
     "family_eyebrow": "{surname} family",
@@ -5495,7 +5504,8 @@
     "find_partner": "Find a partner",
     "find_partner_hint": "A spouse or partner of {name}",
     "more_on_page": "Children, notes and the cause of death are added on their page after saving.",
-    "cite_short": "Cite"
+    "cite_short": "Cite",
+    "relationship": "Relationship"
   },
   "newFamilyDialog": {
     "save_open": "Save and open",

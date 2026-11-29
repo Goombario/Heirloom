@@ -49,6 +49,10 @@ interface Common {
   defaultOpen?: boolean;
   /** Called whenever the popover closes: a pick, Create, Esc, or a press outside. */
   onClose?: () => void;
+  /** Controls above the search box: the tree's relative finder puts its role and family there (#336). */
+  header?: React.ReactNode;
+  /** Laid out in the flow, full width, instead of a popover: the phone's bottom sheet (#336). */
+  inline?: boolean;
 }
 
 type Single = Common & { multiple?: false; onPick: (person: PersonResult) => void };
@@ -79,7 +83,7 @@ const nameOf = (p: PersonResult) => displayFullName(p) || '';
  * and Partner unknown (the family page) and Add family (the person page).
  */
 export function PersonFinder(props: Single | Multi) {
-  const { trigger, title, treeId, excludeIds, suggestions = [], onCreate, search, align = 'start', className, defaultOpen = false, onClose } = props;
+  const { trigger, title, treeId, excludeIds, suggestions = [], onCreate, search, align = 'start', className, defaultOpen = false, onClose, header, inline = false } = props;
   const t = useTranslations('detailKit');
   const noAutofill = useNoAutofill();
   const [open, setOpen] = useState(defaultOpen);
@@ -136,13 +140,21 @@ export function PersonFinder(props: Single | Multi) {
     return () => { live = false; clearTimeout(timer); };
   }, [query, open]);
 
-  // An outside press closes without moving focus.
+  // An outside press closes without moving focus (a popover only).
   useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => { if (!wrapRef.current?.contains(e.target as Node)) close(false); };
+    if (!open || inline) return;
+    // A list that a control in the header opened is portalled out, but still inside.
+    const inside = (n: Node) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return false;
+      if (wrap.contains(n)) return true;
+      const list = n instanceof Element ? n.closest('[role="listbox"][id]') : null;
+      return list != null && wrap.querySelector(`[aria-controls="${CSS.escape(list.id)}"]`) != null;
+    };
+    const onDown = (e: PointerEvent) => { if (!inside(e.target as Node)) close(false); };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
-  }, [open, close]);
+  }, [open, close, inline]);
 
   useEffect(() => {
     if (!open) return;
@@ -196,7 +208,7 @@ export function PersonFinder(props: Single | Multi) {
   const showingSuggestions = typed.length < 2 && suggestions.length > 0;
 
   return (
-    <div ref={wrapRef} className={cx('relative', className)} onBlur={open ? onBlur : undefined}>
+    <div ref={wrapRef} className={cx('relative', className)} onBlur={open && !inline ? onBlur : undefined}>
       {trigger({
         ref: triggerRef,
         onClick: () => (open ? close(false) : setOpen(true)),
@@ -210,11 +222,14 @@ export function PersonFinder(props: Single | Multi) {
           role="dialog"
           aria-label={title}
           onKeyDown={onKeyDown}
-          className={cx(
-            'person-finder absolute top-full z-50 mt-1.5 w-[360px] max-w-[calc(100vw-32px)] rounded-card border border-border bg-card shadow-[var(--shadow-lg)] text-left',
-            align === 'end' ? 'right-0' : 'left-0',
-          )}
+          className={inline
+            ? 'person-finder relative w-full text-left'
+            : cx(
+              'person-finder absolute top-full z-50 mt-1.5 w-[360px] max-w-[calc(100vw-32px)] rounded-card border border-border bg-card shadow-[var(--shadow-lg)] text-left',
+              align === 'end' ? 'right-0' : 'left-0',
+            )}
         >
+          {header}
           <div className="flex items-center gap-2 border-b border-border-light px-3 py-2">
             <Search className="w-4 h-4 shrink-0 text-text-muted" aria-hidden="true" />
             <input

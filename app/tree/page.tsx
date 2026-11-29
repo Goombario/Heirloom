@@ -23,13 +23,13 @@ import type { TreeRootFace } from './TreeControlBar';
 import { findDrawnPerson } from './tree-page-helpers';
 import type { PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
 import { TreePersonMenu, type TreePersonMenuActions } from './TreePersonMenu';
-import { addRelativeHref } from '@/app/people/view/addRoleParam';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
 import { useTreeRelate } from './useTreeRelate';
 import { TreeRelateCard, TreeRelateHint } from './TreeRelateCard';
 import { drawnPeople } from '@/lib/tree/relate';
 import { GapParentFinder, type GapPick } from './GapParentFinder';
+import { RelativeFinder, type RelativePick } from './RelativeFinder';
 
 const TreeVisualization = dynamic(() => import('@/app/components/tree/TreeVisualization'), {
   ssr: false,
@@ -94,6 +94,8 @@ function TreePageContent() {
   const tMenu = useTranslations('treePersonMenu');
   const canEdit = activePermission != null && activePermission !== 'view';
   const [menu, setMenu] = useState<PersonMenuRequest | null>(null);
+  const [relativePick, setRelativePick] = useState<RelativePick | null>(null);
+  const closeRelative = useCallback(() => setRelativePick(null), []);
   const [focusNameKey, setFocusNameKey] = useState(0);
   // Focus view's tree is only the paternal chain, so the people search every drawn tree.
   const ft = treeData?.focusTrees;
@@ -108,7 +110,8 @@ function TreePageContent() {
       if (selectedPersonId !== id) handlePersonClick(id);
       setFocusNameKey((n) => n + 1);
     } : undefined,
-    addRelative: canEdit ? (role) => { if (guardNavigation()) router.push(addRelativeHref(id, role)); } : undefined,
+    // The finder opens at the card, so the reader stays on the tree (#336).
+    addRelative: canEdit && menu ? (role) => { if (guardNavigation()) setRelativePick({ personId: id, role, anchor: menu.card }); } : undefined,
     copyLink: () => {
       const url = `${window.location.origin}/people/view?id=${id}`;
       if (!navigator.clipboard) { showErrorToast(tMenu('link_copy_failed')); return; }
@@ -317,6 +320,16 @@ function TreePageContent() {
                 canUndo={activePermission === 'owner' || activePermission === 'edit'}
                 onChanged={handleSidebarDataChanged}
                 onClose={() => setGapPick(null)}
+              />
+            )}
+            {relativePick && (
+              <RelativeFinder
+                key={`${relativePick.personId}-${relativePick.role}`}
+                pick={relativePick}
+                treeId={activeTreeId}
+                canUndo={activePermission === 'owner' || activePermission === 'edit'}
+                onChanged={handleSidebarDataChanged}
+                onClose={closeRelative}
               />
             )}
             {!isMobile && (

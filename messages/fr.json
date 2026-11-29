@@ -3233,7 +3233,16 @@
     "relate_show_whole": "Afficher tout le chemin",
     "relate_pick": "Cliquez sur une personne pour voir son lien avec {name}",
     "relate_cancel": "Annuler (Échap)",
-    "relate_shift_hint": "Maj est enfoncée : cliquez sur une deuxième personne. Échap efface."
+    "relate_shift_hint": "Maj est enfoncée : cliquez sur une deuxième personne. Échap efface.",
+    "add_relative_for": "Ajouter un proche pour {name}",
+    "relative_role": "Lien",
+    "relative_family": "Famille",
+    "family_with": "Avec {names}",
+    "family_no_other_parent": "Pas d’autre parent",
+    "names_pair": "{a} et {b}",
+    "add_role_for": "{role, select, parent {Ajouter un parent pour {name}} partner {Ajouter un conjoint pour {name}} child {Ajouter un enfant pour {name}} other {Ajouter un frère ou une sœur pour {name}}}",
+    "relation_of": "{role, select, parent {Parent de {names}} partner {Conjoint de {names}} child {Enfant de {names}} other {Frère ou sœur de {names}}}",
+    "role_sibling_short": "Frère/sœur"
   },
   "personDetail": {
     "family_eyebrow": "Famille {surname}",
@@ -5495,7 +5504,8 @@
     "find_partner": "Trouver un conjoint",
     "find_partner_hint": "Un conjoint ou partenaire de {name}",
     "more_on_page": "Les enfants, les notes et la cause du décès s’ajoutent sur sa page après l’enregistrement.",
-    "cite_short": "Citer"
+    "cite_short": "Citer",
+    "relationship": "Lien de parenté"
   },
   "newFamilyDialog": {
     "save_open": "Enregistrer et ouvrir",

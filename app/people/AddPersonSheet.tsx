@@ -24,6 +24,7 @@ import { useCachedResource } from '@/app/components/useCachedResource';
 import { Banner, FilterChip, Lifespan, MobileRow, SegmentedControl, citeClass, cx, fieldClass } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
 import { peopleListKey } from './peopleListKey';
+import type { RelativeLink } from './AddPersonDialog';
 
 /*
  * Add person on the phone (#1065): a full-height sheet over the people list, from the
@@ -47,7 +48,7 @@ const FIELD = cx(fieldClass(), 'min-h-11');
 
 type Status = '' | '0' | '1';
 
-export function AddPersonSheet({ open, onClose, treeId }: { open: boolean; onClose: () => void; treeId: number | null }) {
+export function AddPersonSheet({ open, onClose, treeId, relative }: { open: boolean; onClose: () => void; treeId: number | null; relative?: RelativeLink }) {
     // A fresh form each time it opens. The last one stays mounted while the sheet
     // animates away, then goes, so its unsaved-changes guard goes with it.
     const [opened, setOpened] = useState(0);
@@ -63,15 +64,18 @@ export function AddPersonSheet({ open, onClose, treeId }: { open: boolean; onClo
         return () => window.clearTimeout(timer);
     }, [open, mounted]);
     if (!mounted) return null;
-    return <AddPersonBody key={opened} open={open} onClose={onClose} treeId={treeId} />;
+    return <AddPersonBody key={opened} open={open} onClose={onClose} treeId={treeId} relative={relative} />;
 }
 
 /** Which picker or step sheet is on top of the form. */
 type Sub = null | 'name' | 'parents' | 'partner' | 'children';
 
-function AddPersonBody({ open, onClose, treeId }: { open: boolean; onClose: () => void; treeId: number | null }) {
+function AddPersonBody({ open, onClose, treeId, relative }: { open: boolean; onClose: () => void; treeId: number | null; relative?: RelativeLink }) {
     const t = useTranslations('mobileAddPerson');
-    const fm = usePersonForm({ mode: 'new' });
+    const td = useTranslations('addPersonDialog');
+    const fm = usePersonForm(relative
+        ? { mode: 'new', initialName: relative.initialName, onCreated: relative.onCreated }
+        : { mode: 'new' });
     const { form, setField } = fm;
     const ids = useId();
     const [sub, setSub] = useState<Sub>(null);
@@ -126,7 +130,7 @@ function AddPersonBody({ open, onClose, treeId }: { open: boolean; onClose: () =
         <Sheet
             open={open}
             onClose={onClose}
-            title={t('title')}
+            title={relative?.title ?? t('title')}
             size="full"
             dirty={fm.isDirty}
             onSave={save}
@@ -214,7 +218,9 @@ function AddPersonBody({ open, onClose, treeId }: { open: boolean; onClose: () =
                 )}
 
                 {/* ── Family ── */}
-                <FamilyGroup fm={fm} treeId={treeId} given={given} ids={ids} onOpen={setSub} />
+                {relative
+                    ? <Group title={td('relationship')}><p className="m-0 text-base text-text">{relative.relation}</p></Group>
+                    : <FamilyGroup fm={fm} treeId={treeId} given={given} ids={ids} onOpen={setSub} />}
 
                 {/* ── Notes ── */}
                 {showNote || fm.noteDraft ? (

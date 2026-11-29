@@ -3233,7 +3233,16 @@
     "relate_show_whole": "Показать весь путь",
     "relate_pick": "Нажмите на человека, чтобы увидеть его родство с {name}",
     "relate_cancel": "Отмена (Esc)",
-    "relate_shift_hint": "Shift зажат: нажмите на второго человека. Esc сбрасывает."
+    "relate_shift_hint": "Shift зажат: нажмите на второго человека. Esc сбрасывает.",
+    "add_relative_for": "Добавить родственника: {name}",
+    "relative_role": "Родство",
+    "relative_family": "Семья",
+    "family_with": "С {names}",
+    "family_no_other_parent": "Без второго родителя",
+    "names_pair": "{a} и {b}",
+    "add_role_for": "{role, select, parent {Добавить родителя: {name}} partner {Добавить партнёра: {name}} child {Добавить ребёнка: {name}} other {Добавить брата или сестру: {name}}}",
+    "relation_of": "{role, select, parent {Родитель: {names}} partner {Партнёр: {names}} child {Ребёнок: {names}} other {Брат или сестра: {names}}}",
+    "role_sibling_short": "Брат/сестра"
   },
   "personDetail": {
     "family_eyebrow": "Семья {surname}",
@@ -5495,7 +5504,8 @@
     "find_partner": "Найти супруга",
     "find_partner_hint": "Супруг или партнёр: {name}",
     "more_on_page": "Детей, заметки и причину смерти можно добавить на странице человека после сохранения.",
-    "cite_short": "Источник"
+    "cite_short": "Источник",
+    "relationship": "Родство"
   },
   "newFamilyDialog": {
     "save_open": "Сохранить и открыть",
