@@ -29,7 +29,9 @@ are committed under `baseline/` — diff them across runs to catch regressions.
   ```bash
   docker exec heirloom-test-db psql -U postgres -c "CREATE DATABASE genealogy_perf"
   ```
-- A large GEDCOM to seed from (2k+ people recommended).
+- A large GEDCOM to seed from (2k+ people recommended). The committed baseline uses a
+  synthetic one anyone can rebuild: `node scripts/perf/synthetic-gedcom.mjs 2500 /tmp/perf-2500.ged`
+  (made-up names and places, same file for the same arguments).
 
 Two env vars drive every step:
 
@@ -96,6 +98,7 @@ scripts/perf/
   config.mjs             routes, endpoints, iteration counts, thresholds
   lib/stats.mjs          percentiles, summaries, result envelope writer
   seed.mjs               load a GEDCOM into the perf DB (seed only, not timed)
+  synthetic-gedcom.mjs   write the synthetic GEDCOM the baseline is recorded on
   bench-api.mjs          API latency bench
   bench-tree-layout.ts   pure d3 layout-compute bench
   bench-local-upload.mjs local-build photo upload bench (#1259)

@@ -25,7 +25,7 @@ import { ExploreDetailSkeleton } from './ExploreSkeleton';
 import { warmThumbnails } from '@/lib/media/warmThumbnails';
 import { ActionLink, SectionHeader, cx } from '@/app/components/ui';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from '@/lib/icons';
-import { sortableYear } from '@/lib/date-utils';
+import { sortableYear, sortYearLabel } from '@/lib/date-utils';
 import type { PlaceDetail } from '@/lib/data/types';
 import { placeHref } from '@/lib/places/place-key';
 import { yearStats } from '@/app/places/view/mobile/placeStats';
@@ -150,7 +150,7 @@ export function ExploreDetail({ placeName, placeId, treeId, onPickPlace, onColla
   const summary = [
     detail ? t('people_linked', { count: linkedPeopleCount }) : null,
     detail ? t('records_total', { count: totalCount }) : null,
-    years ? (years.first === years.last ? String(years.first) : `${years.first}–${years.last}`) : null,
+    years ? (years.first === years.last ? sortYearLabel(years.first) : `${sortYearLabel(years.first)}–${sortYearLabel(years.last)}`) : null,
   ].filter(Boolean).join(' · ');
 
   return (

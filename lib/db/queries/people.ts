@@ -89,13 +89,10 @@ export interface PersonWithParentFamily extends Omit<Person, 'RawGedcom'> {
     FocalY?: number;
     FocalRadius?: number | null;
     ParentFamilyId?: number | null;
-    FatherName?: string | null;
     FatherFirstName?: string | null;
     FatherLastName?: string | null;
-    MotherName?: string | null;
     MotherFirstName?: string | null;
     MotherLastName?: string | null;
-    CitationCount?: number;
     /** Count of citable facts: birth, death, and each life event. */
     TotalFacts?: number;
     /** Of those facts, how many have at least one citation. */
@@ -135,11 +132,10 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
          ),
          citation_agg AS (
              SELECT c."FactId" AS person_id,
-                    COUNT(*) FILTER (WHERE c."FactTable" = 'People')::int AS citation_count,
                     COUNT(*) FILTER (WHERE c."FactTable" = 'PersonBirth') > 0 AS has_birth_citation,
                     COUNT(*) FILTER (WHERE c."FactTable" = 'PersonDeath') > 0 AS has_death_citation
                FROM "Citation" c
-              WHERE c."TreeId" = $1 AND c."FactTable" IN ('People', 'PersonBirth', 'PersonDeath')
+              WHERE c."TreeId" = $1 AND c."FactTable" IN ('PersonBirth', 'PersonDeath')
               GROUP BY c."FactId"
          ),
          event_agg AS (
@@ -161,11 +157,8 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
             (SELECT string_agg(nv."Name", ' ') FROM "NameVariant" nv WHERE nv."PersonId" = p."Id") AS "AllNames",
             m."Id" AS "PrimaryMediaId", m."FocalX", m."FocalY", m."FocalRadius",
             pf."Id" AS "ParentFamilyId",
-            CASE WHEN ph."Id" IS NOT NULL THEN TRIM(COALESCE(${effectiveFirstName('ph')}, '') || ' ' || COALESCE(ph."LastName", '')) ELSE NULL END AS "FatherName",
             ${effectiveFirstName('ph')} AS "FatherFirstName", ph."LastName" AS "FatherLastName",
-            CASE WHEN pw."Id" IS NOT NULL THEN TRIM(COALESCE(${effectiveFirstName('pw')}, '') || ' ' || COALESCE(pw."LastName", '')) ELSE NULL END AS "MotherName",
             ${effectiveFirstName('pw')} AS "MotherFirstName", pw."LastName" AS "MotherLastName",
-            COALESCE(ca.citation_count, 0) AS "CitationCount",
             -- Total citable facts: birth, death, and each life event (see hasBirthFactSql).
             (CASE WHEN ${hasBirthFactSql('p')} THEN 1 ELSE 0 END
              + CASE WHEN ${hasDeathFactSql('p')} THEN 1 ELSE 0 END

@@ -24,7 +24,7 @@ export interface DbExecutor {
  * `__tests__/unit/schema-version-guard.test.ts` fingerprints the function below
  * and fails if it changes, to stop a schema edit shipping without a bump here.
  */
-export const SCHEMA_VERSION = 77;
+export const SCHEMA_VERSION = 78;
 
 /** FTM's typed `_FREL` / `_MREL` values as a case-insensitive regex alternation. */
 const MAPPED_FTM_VALUES = Object.keys(FTM_VALUE_TO_CHILD_RELATIONSHIP)
@@ -2237,29 +2237,84 @@ export async function initializeSchema(pool: DbExecutor): Promise<void> {
   // plain SQL function needs no procedural-language extension. IMMUTABLE because
   // the result depends on nothing but the argument.
   //
-  // Branches, in the same order as splitDateQualifier (lib/date-qualifiers.ts:36):
-  //   1. "(...)"          → NULL. Prose has no year; parentheses are authoritative
-  //                         and tested BEFORE the prefix table, so "(abt 1850)" is
-  //                         a phrase, not an ABT date.
-  //   2. "BET x AND y"    → the year of x only. This is the one qualifier whose
-  //                         first bound is not simply "the rest of the string", so
-  //                         "BET the fire AND 1855" must be NULL rather than 1855.
-  //   3. anything else    → the first 4-digit run. Every other qualifier keyword
-  //                         (ABT/EST/CAL/BEF/AFT/INT/FROM/TO) is digit-free, so the
-  //                         first run of the remainder IS the first run of the whole.
+  // v78 (#315): the year is read as cards show it, so B.C. and years under four
+  // digits sort instead of falling last. "PlainSortYear" mirrors
+  // plainDateSortYear() in lib/date-intervals.ts: an era date (`500 BC`,
+  // `44 B.C.`, `9 AD`) or a plain ISO / GEDCOM date (`870`, `26 AUG 1819`,
+  // `13 JAN 1712/13`) gives its year, B.C. as an astronomical year (1 - y);
+  // anything else falls back to the first 4-digit run (`0000` reads as none). Only those whole-value
+  // patterns read a 1-3 digit year, so a day number is never taken for one.
   await pool.query(`
-    CREATE OR REPLACE FUNCTION "SortableYear"(d text) RETURNS int
+    CREATE OR REPLACE FUNCTION "PlainSortYear"(s text) RETURNS int
+    LANGUAGE sql IMMUTABLE RETURNS NULL ON NULL INPUT AS $fn$
+      SELECT COALESCE(
+        CASE WHEN b.tok::int >= 1 THEN CASE WHEN b.bc THEN 1 - b.tok::int ELSE b.tok::int END END,
+        NULLIF((regexp_match(b.t, '\\d{4}'))[1]::int, 0))
+      FROM (
+        SELECT a.t,
+          CASE WHEN a.era IS NOT NULL
+               THEN (regexp_match(a.era[1], '^(?:(?:\\d{1,2}\\s+)?[A-Za-z]{3}\\s+)?(\\d{1,4})(?:/\\d{1,4})?$'))[1]
+               ELSE COALESCE(
+                 (regexp_match(a.t, '^(\\d{1,4})(?:-\\d{2}(?:-\\d{2})?)?$'))[1],
+                 (regexp_match(a.t, '^(?:(?:\\d{1,2}\\s+)?[A-Za-z]{3}\\s+)?(\\d{1,4})(?:/\\d{1,4})?$'))[1])
+          END AS tok,
+          COALESCE(upper(left(a.era[2], 1)) = 'B', false) AS bc
+        FROM (SELECT btrim(s) AS t,
+                     regexp_match(btrim(s), '^(.*\\S)\\s+(B\\.?C\\.?(?:E\\.?)?|A\\.?D\\.?)$', 'i') AS era) a
+      ) b
+    $fn$;
+  `);
+
+  // "SortableYearFull" picks the part of a stored date to read, in the same
+  // order as splitDateQualifier (lib/date-qualifiers.ts):
+  //   1. "(...)"            → NULL. Prose has no year; parentheses are authoritative
+  //                           and tested BEFORE the prefix table, so "(abt 1850)" is
+  //                           a phrase, not an ABT date.
+  //   2. "BET x AND y"      → x, when AND has words on both sides; "BET the fire
+  //                           AND 1855" reads "the fire", so NULL rather than 1855.
+  //   3. "FROM x TO y"      → x; "FROM x", "TO x" and ABT/EST/CAL/BEF/AFT/INT x → x.
+  //   4. anything else      → the whole value.
+  // Keywords match case-insensitively on whitespace-separated words, as there.
+  // The trim set is JavaScript's trim(), so a tab or no-break space around a
+  // value reads the same in both languages.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION "SortableYearFull"(d text) RETURNS int
     LANGUAGE sql IMMUTABLE RETURNS NULL ON NULL INPUT AS $fn$
       SELECT CASE
-        WHEN btrim(d) = '' THEN NULL
-        WHEN length(btrim(d)) >= 2
-             AND left(btrim(d), 1) = '('
-             AND right(btrim(d), 1) = ')' THEN NULL
-        WHEN upper(btrim(d)) ~ '^BET\\s+.+\\s+AND\\s+.+$' THEN
-          (regexp_match(
-             substring(upper(btrim(d)) from '^BET\\s+(.+?)\\s+AND\\s+.+$'),
-             '\\d{4}'))[1]::int
-        ELSE (regexp_match(btrim(d), '\\d{4}'))[1]::int
+        WHEN a.t = '' THEN NULL
+        WHEN length(a.t) >= 2 AND left(a.t, 1) = '(' AND right(a.t, 1) = ')' THEN NULL
+        ELSE "PlainSortYear"(CASE
+          WHEN a.n < 2 THEN a.t
+          WHEN a.u[1] = 'BET' AND a.and_j > 2 AND a.and_j < a.n THEN array_to_string(a.toks[2:a.and_j - 1], ' ')
+          WHEN a.u[1] = 'FROM' AND a.to_j > 2 AND a.to_j < a.n THEN array_to_string(a.toks[2:a.to_j - 1], ' ')
+          WHEN a.u[1] IN ('FROM', 'TO', 'ABT', 'EST', 'CAL', 'BEF', 'AFT', 'INT') THEN array_to_string(a.toks[2:a.n], ' ')
+          ELSE a.t
+        END)
+      END
+      FROM (SELECT x.t, x.toks, x.u, cardinality(x.toks) AS n,
+                   array_position(x.u, 'AND') AS and_j, array_position(x.u, 'TO') AS to_j
+            FROM (SELECT y.t, regexp_split_to_array(y.t, '\\s+') AS toks,
+                         regexp_split_to_array(upper(y.t), '\\s+') AS u
+                  FROM (SELECT btrim(d, E' \\t\\n\\r\\f\\v\\u00A0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF') AS t) y) x) a
+    $fn$;
+  `);
+
+  // "SortableYear" answers the common shapes in one inlinable expression and
+  // hands the rest to "SortableYearFull" (#315 review: the full parse alone made
+  // the home page's year span several seconds slower on a 10k-person tree). The
+  // fast shape is an optional keyword, a 4-digit year with an optional day and
+  // month and an optional short dual year, then nothing or AND/TO and more:
+  // `1850`, `26 AUG 1819`, `ABT 1850`, `BET 1850 AND 1860`, `FROM 1712/13 TO
+  // 1720`. Its first 4-digit run is the year the full parse would read. It is
+  // deliberately not STRICT, so Postgres can inline it; NULL falls through to
+  // the full function, which is.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION "SortableYear"(d text) RETURNS int
+    LANGUAGE sql IMMUTABLE AS $fn$
+      SELECT CASE
+        WHEN d ~* '^\\s*(?:(?:ABT|EST|CAL|BEF|AFT|INT|FROM|TO|BET)\\s+)?(?:\\d{1,2}\\s+[A-Z]{3}\\s+)?[1-9]\\d{3}(?:/\\d{1,2})?(?:\\s*$|\\s+(?:AND|TO)\\s+\\S)'
+          THEN (regexp_match(d, '\\d{4}'))[1]::int
+        ELSE "SortableYearFull"(d)
       END
     $fn$;
   `);

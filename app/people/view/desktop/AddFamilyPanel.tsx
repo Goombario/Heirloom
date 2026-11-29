@@ -6,7 +6,7 @@ import type { Person, PersonResult, PersonWithRelations } from '@/lib/db/schema'
 import type { ChildRelationshipType } from '@/lib/data/types';
 import { getDataClient } from '@/lib/data';
 import { formatYearOrEmpty } from '@/lib/date-utils';
-import { displayFullName } from '@/lib/utils/names';
+import { displayFullName, listParentNames } from '@/lib/utils/names';
 import DateInput from '@/app/components/DateInput';
 import type { PickedPerson } from '@/app/components/PersonPickerSheet';
 import { useCachedResource } from '@/app/components/useCachedResource';
@@ -55,7 +55,7 @@ export function AddFamilyPanel({ person, treeId, canUndo, run, onClose, startRol
   const candidates: PersonResult[] = (pool.data?.people ?? []).map((p) => ({
     Id: p.Id, FirstName: p.FirstName, LastName: p.LastName, Sex: p.Sex, BirthDate: p.BirthDate, DeathDate: p.DeathDate,
     PrimaryMediaId: p.PrimaryMediaId, FocalX: p.FocalX, FocalY: p.FocalY, FocalRadius: p.FocalRadius,
-    ParentName1: p.FatherName ?? null, ParentName2: p.MotherName ?? null,
+    ParentName1: listParentNames(p).father, ParentName2: listParentNames(p).mother,
   }));
 
   const begin = (role: FamilyRole, picked: PickedPerson) => {

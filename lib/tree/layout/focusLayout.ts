@@ -65,6 +65,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
     shift: { targetX: CENTER_X, targetY: FOCUS_Y },
     lineageOrder: isStageD ? 'last' : 'first',
     geometry,
+    cardDepth: dims.height,
   });
 
   if (!isStageD) {
@@ -110,6 +111,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
         mirrorX: true,
         focusPersonId: focusId,
         geometry,
+        cardDepth: dims.height,
         shift: { targetX: leftAnchorX, targetY: leftAnchorY, anchorPersonId: leftParentId },
       })
     : { nodes: [] as FlowNode[], edges: [] as FlowEdge[] };
@@ -139,6 +141,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
         cluster: 'right',
         focusPersonId: focusId,
         geometry,
+        cardDepth: dims.height,
         shift: { targetX: rightAnchorX, targetY: rightAnchorY, anchorPersonId: rightParentId },
       })
     : { nodes: [] as FlowNode[], edges: [] as FlowEdge[] };

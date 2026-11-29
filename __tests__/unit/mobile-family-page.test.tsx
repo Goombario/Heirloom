@@ -164,11 +164,11 @@ describe('phone family page model (#1062)', () => {
 
   it('suggests parentless people with a partner’s surname born while they could have children', () => {
     const pool = [
-      { Id: 7, LastName: 'Halvorsen', BirthDate: '1897', FatherName: null, MotherName: null },
-      { Id: 8, LastName: 'Halvorsen', BirthDate: '1950', FatherName: null, MotherName: null },
-      { Id: 9, LastName: 'Halvorsen', BirthDate: '1899', FatherName: 'Per', MotherName: null },
-      { Id: 3, LastName: 'Halvorsen', BirthDate: '1894', FatherName: null, MotherName: null },
-      { Id: 10, LastName: 'Berg', BirthDate: '1897', FatherName: null, MotherName: null },
+      { Id: 7, LastName: 'Halvorsen', BirthDate: '1897', FatherFirstName: null, MotherFirstName: null },
+      { Id: 8, LastName: 'Halvorsen', BirthDate: '1950', FatherFirstName: null, MotherFirstName: null },
+      { Id: 9, LastName: 'Halvorsen', BirthDate: '1899', FatherFirstName: 'Per', MotherFirstName: null },
+      { Id: 3, LastName: 'Halvorsen', BirthDate: '1894', FatherFirstName: null, MotherFirstName: null },
+      { Id: 10, LastName: 'Berg', BirthDate: '1897', FatherFirstName: null, MotherFirstName: null },
     ];
     expect(suggestChildren(fam(), pool).map((x) => x.Id)).toEqual([7]);
   });

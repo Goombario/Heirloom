@@ -48,6 +48,7 @@ export function computeStandardLayout(
     // Each of the start person's partners sits beside their own children (#249).
     rootRoom: mode === 'descendants',
     arrangement,
+    cardDepth: horizontal ? BAR_CARD_WIDTH : personCardHeight(tall),
   });
 
   // Ancestor mode: place the root person's siblings at the same generation,

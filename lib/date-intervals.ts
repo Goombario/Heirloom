@@ -103,15 +103,8 @@ function gedcomYear(token: string): number | null {
     return dual[2].length <= later.length && later.endsWith(dual[2]) ? Number(later) : null;
 }
 
-/**
- * The year a plain stored date (no qualifier) shows on cards and in lists, or
- * null when it has none (#38): `500 BC`, `44 B.C.` → `44 BC`, `9 AD` → `9`,
- * `870`, `26 AUG 1819` → `1819`. A dual year shows its first year
- * (`13 JAN 1712/13` → `1712`, the usual convention), unlike {@link dateInterval},
- * which reads the later one. Shares {@link ERA} with the data checks so display
- * and checks read the same dates.
- */
-export function plainDateYearLabel(raw: string): string | null {
+/** A plain stored date's year token and era, or null when it isn't one (#38, #315). */
+function plainYear(raw: string): { y: number; bc: boolean } | null {
     let s = raw.trim();
     const era = s.match(ERA);
     if (era) s = era[1];
@@ -121,8 +114,31 @@ export function plainDateYearLabel(raw: string): string | null {
     const token = iso?.[1] ?? ged?.[1];
     if (token === undefined) return null;
     const y = Number(token);
-    if (y < 1) return null;
-    return bc ? `${y} BC` : String(y);
+    return y < 1 ? null : { y, bc };
+}
+
+/**
+ * The year a plain stored date (no qualifier) shows on cards and in lists, or
+ * null when it has none (#38): `500 BC`, `44 B.C.` → `44 BC`, `9 AD` → `9`,
+ * `870`, `26 AUG 1819` → `1819`. A dual year shows its first year
+ * (`13 JAN 1712/13` → `1712`, the usual convention), unlike {@link dateInterval},
+ * which reads the later one. Shares {@link ERA} with the data checks so display
+ * and checks read the same dates.
+ */
+export function plainDateYearLabel(raw: string): string | null {
+    const p = plainYear(raw);
+    return p ? (p.bc ? `${p.y} BC` : String(p.y)) : null;
+}
+
+/**
+ * The year a plain stored date sorts by, or null when it has none (#315): the
+ * year {@link plainDateYearLabel} shows, with B.C. as an astronomical year
+ * (1 B.C. = 0, 500 B.C. = -499), as {@link dateInterval} counts them.
+ * `"SortableYear"` in SQL (lib/db/init-schema.ts) mirrors it.
+ */
+export function plainDateSortYear(raw: string): number | null {
+    const p = plainYear(raw);
+    return p ? (p.bc ? 1 - p.y : p.y) : null;
 }
 
 /** A plain stored date (no qualifier) → its interval, or null when unreadable. */

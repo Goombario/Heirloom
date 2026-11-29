@@ -1,183 +1,183 @@
 {
   "kind": "perf-summary",
   "meta": {
-    "commit": "cbcb7f5",
-    "node": "v24.13.0",
+    "commit": "ebffadb",
+    "node": "v26.13.1",
     "baseUrl": "http://localhost:3000"
   },
-  "timestamp": "2026-07-17T16:49:47.416Z",
+  "timestamp": "2026-11-29T15:11:39.805Z",
   "benches": {
     "apiLatency": {
       "kind": "api-latency",
       "meta": {
-        "commit": "cbcb7f5",
-        "node": "v24.13.0",
+        "commit": "ebffadb",
+        "node": "v26.13.1",
         "baseUrl": "http://localhost:3000",
         "samples": 30,
         "warmup": 3
       },
-      "timestamp": "2026-07-17T16:49:47.416Z",
+      "timestamp": "2026-11-29T15:11:39.805Z",
       "results": [
         {
           "key": "tree:descendants",
           "path": "/api/tree?mode=descendants",
           "status": 200,
-          "bytesKB": 387.49,
-          "cold_ms": 76.74,
+          "bytesKB": 488.28,
+          "cold_ms": 426.03,
           "warm": {
             "n": 30,
-            "min": 28.74,
-            "p50": 33.88,
-            "p95": 47.1,
-            "p99": 48.55,
-            "max": 48.55,
-            "mean": 35.21
+            "min": 205.31,
+            "p50": 275.89,
+            "p95": 385.9,
+            "p99": 399.61,
+            "max": 399.61,
+            "mean": 282.08
           },
-          "coldWarmDelta_ms": 42.86,
+          "coldWarmDelta_ms": 150.14,
           "flags": []
         },
         {
           "key": "tree:ancestors",
           "path": "/api/tree?mode=ancestors",
           "status": 200,
-          "bytesKB": 355.61,
-          "cold_ms": 29.26,
+          "bytesKB": 485.08,
+          "cold_ms": 314.19,
           "warm": {
             "n": 30,
-            "min": 26.15,
-            "p50": 32.8,
-            "p95": 43.67,
-            "p99": 43.69,
-            "max": 43.69,
-            "mean": 34.68
+            "min": 220.4,
+            "p50": 257.93,
+            "p95": 386.03,
+            "p99": 391.39,
+            "max": 391.39,
+            "mean": 275.41
           },
-          "coldWarmDelta_ms": -3.54,
+          "coldWarmDelta_ms": 56.26,
           "flags": []
         },
         {
           "key": "tree:focus",
           "path": "/api/tree?mode=focus",
           "status": 200,
-          "bytesKB": 419.64,
-          "cold_ms": 29.84,
+          "bytesKB": 491.88,
+          "cold_ms": 369.79,
           "warm": {
             "n": 30,
-            "min": 28.31,
-            "p50": 33.64,
-            "p95": 48.09,
-            "p99": 56.87,
-            "max": 56.87,
-            "mean": 36.08
+            "min": 226.95,
+            "p50": 272.69,
+            "p95": 389.15,
+            "p99": 401.94,
+            "max": 401.94,
+            "mean": 290.66
           },
-          "coldWarmDelta_ms": -3.8,
+          "coldWarmDelta_ms": 97.1,
           "flags": []
         },
         {
           "key": "people:list",
           "path": "/api/people",
           "status": 200,
-          "bytesKB": 1420.13,
-          "cold_ms": 197.12,
+          "bytesKB": 1473.82,
+          "cold_ms": 78.24,
           "warm": {
             "n": 30,
-            "min": 136.3,
-            "p50": 157.83,
-            "p95": 219.03,
-            "p99": 243.87,
-            "max": 243.87,
-            "mean": 166.01
+            "min": 58.49,
+            "p50": 70.42,
+            "p95": 82.51,
+            "p99": 90.96,
+            "max": 90.96,
+            "mean": 71.48
           },
-          "coldWarmDelta_ms": 39.29,
+          "coldWarmDelta_ms": 7.82,
           "flags": []
         },
         {
           "key": "families:list",
           "path": "/api/families",
           "status": 200,
-          "bytesKB": 621.44,
-          "cold_ms": 45.33,
+          "bytesKB": 348.37,
+          "cold_ms": 212.33,
           "warm": {
             "n": 30,
-            "min": 38.55,
-            "p50": 41.38,
-            "p95": 45.66,
-            "p99": 50.11,
-            "max": 50.11,
-            "mean": 41.63
+            "min": 158.3,
+            "p50": 186.92,
+            "p95": 229.22,
+            "p99": 250.22,
+            "max": 250.22,
+            "mean": 189.28
           },
-          "coldWarmDelta_ms": 3.95,
+          "coldWarmDelta_ms": 25.41,
           "flags": []
         },
         {
           "key": "places:list",
           "path": "/api/places",
           "status": 200,
-          "bytesKB": 411.09,
-          "cold_ms": 31.86,
+          "bytesKB": 198.16,
+          "cold_ms": 39.39,
           "warm": {
             "n": 30,
-            "min": 21.99,
-            "p50": 23.97,
-            "p95": 28.14,
-            "p99": 28.18,
-            "max": 28.18,
-            "mean": 24.41
+            "min": 18.44,
+            "p50": 24.43,
+            "p95": 30.62,
+            "p99": 36.08,
+            "max": 36.08,
+            "mean": 24.67
           },
-          "coldWarmDelta_ms": 7.89,
+          "coldWarmDelta_ms": 14.96,
           "flags": []
         },
         {
           "key": "people:search",
           "path": "/api/people/search?q=john",
           "status": 200,
-          "bytesKB": 2.09,
-          "cold_ms": 10.04,
+          "bytesKB": 3.28,
+          "cold_ms": 17.76,
           "warm": {
             "n": 30,
-            "min": 6.96,
-            "p50": 7.46,
-            "p95": 9.3,
-            "p99": 9.71,
-            "max": 9.71,
-            "mean": 7.74
+            "min": 10.06,
+            "p50": 13.54,
+            "p95": 17.37,
+            "p99": 20.95,
+            "max": 20.95,
+            "mean": 13.83
           },
-          "coldWarmDelta_ms": 2.58,
+          "coldWarmDelta_ms": 4.22,
           "flags": []
         },
         {
           "key": "families:search",
           "path": "/api/families/search?q=smith",
           "status": 200,
-          "bytesKB": 6.27,
-          "cold_ms": 8.84,
+          "bytesKB": 15.45,
+          "cold_ms": 14.27,
           "warm": {
             "n": 30,
-            "min": 7.47,
-            "p50": 8.35,
-            "p95": 10.1,
-            "p99": 10.63,
-            "max": 10.63,
-            "mean": 8.58
+            "min": 8.17,
+            "p50": 10.28,
+            "p95": 11.96,
+            "p99": 12.66,
+            "max": 12.66,
+            "mean": 10.34
           },
-          "coldWarmDelta_ms": 0.49,
+          "coldWarmDelta_ms": 3.99,
           "flags": []
         },
         {
           "key": "person:detail",
-          "path": "/api/people/5",
+          "path": "/api/people/1559",
           "status": 200,
-          "bytesKB": 3.23,
-          "cold_ms": 7.94,
+          "bytesKB": 7.8,
+          "cold_ms": 13.63,
           "warm": {
             "n": 30,
-            "min": 5.45,
-            "p50": 5.9,
-            "p95": 6.66,
-            "p99": 7.38,
-            "max": 7.38,
-            "mean": 5.99
+            "min": 6.49,
+            "p50": 7.41,
+            "p95": 9.17,
+            "p99": 9.2,
+            "max": 9.2,
+            "mean": 7.53
           },
-          "coldWarmDelta_ms": 2.04,
+          "coldWarmDelta_ms": 6.22,
           "flags": []
         }
       ]
@@ -185,24 +185,24 @@
     "treeLayout": {
       "kind": "tree-layout",
       "meta": {
-        "commit": "cbcb7f5",
-        "node": "v24.13.0",
+        "commit": "ebffadb",
+        "node": "v26.13.1",
         "baseUrl": "http://localhost:3000",
         "iterations": 50
       },
-      "timestamp": "2026-07-17T16:49:47.416Z",
+      "timestamp": "2026-11-29T15:11:39.805Z",
       "results": [
         {
           "mode": "descendants",
-          "nodes": 252,
+          "nodes": 19,
           "ms": {
             "n": 50,
-            "min": 0.19,
-            "p50": 0.38,
-            "p95": 1.98,
-            "p99": 2.63,
-            "max": 2.63,
-            "mean": 0.53
+            "min": 0.09,
+            "p50": 0.25,
+            "p95": 0.57,
+            "p99": 2.14,
+            "max": 2.14,
+            "mean": 0.32
           },
           "flags": []
         },
@@ -212,25 +212,25 @@
           "ms": {
             "n": 50,
             "min": 0.01,
-            "p50": 0.01,
-            "p95": 0.01,
-            "p99": 0.04,
-            "max": 0.04,
-            "mean": 0.01
+            "p50": 0.02,
+            "p95": 0.04,
+            "p99": 0.08,
+            "max": 0.08,
+            "mean": 0.02
           },
           "flags": []
         },
         {
           "mode": "focus",
-          "nodes": 252,
+          "nodes": 19,
           "ms": {
             "n": 50,
-            "min": 0.23,
-            "p50": 0.41,
-            "p95": 0.69,
-            "p99": 3.7,
-            "max": 3.7,
-            "mean": 0.53
+            "min": 0.17,
+            "p50": 0.27,
+            "p95": 0.43,
+            "p99": 1.73,
+            "max": 1.73,
+            "mean": 0.31
           },
           "flags": []
         }
@@ -239,12 +239,12 @@
     "mediaUpload": {
       "kind": "media-upload",
       "meta": {
-        "commit": "cbcb7f5",
-        "node": "v24.13.0",
+        "commit": "ebffadb",
+        "node": "v26.13.1",
         "baseUrl": "http://localhost:3000",
         "samples": 8
       },
-      "timestamp": "2026-07-17T16:49:47.416Z",
+      "timestamp": "2026-11-29T15:11:39.805Z",
       "results": [
         {
           "key": "photo~2MP",
@@ -252,12 +252,12 @@
           "status": 201,
           "ms": {
             "n": 8,
-            "min": 51.38,
-            "p50": 55.52,
-            "p95": 95.83,
-            "p99": 95.83,
-            "max": 95.83,
-            "mean": 61.61
+            "min": 103.08,
+            "p50": 117.52,
+            "p95": 193.94,
+            "p99": 193.94,
+            "max": 193.94,
+            "mean": 127.76
           }
         },
         {
@@ -266,12 +266,12 @@
           "status": 201,
           "ms": {
             "n": 8,
-            "min": 120.16,
-            "p50": 132.01,
-            "p95": 160.72,
-            "p99": 160.72,
-            "max": 160.72,
-            "mean": 136.48
+            "min": 211.93,
+            "p50": 243.93,
+            "p95": 296.27,
+            "p99": 296.27,
+            "max": 296.27,
+            "mean": 255.56
           }
         }
       ]

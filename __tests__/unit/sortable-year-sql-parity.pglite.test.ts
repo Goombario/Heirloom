@@ -28,6 +28,17 @@ const CASES: string[] = [
   '',
   '   ',
   '26 AUG 1819',
+  // #315: B.C., short years, and the date shapes around them.
+  '500 BC', '44 B.C.', 'ABT 44 BC', '9 AD', '1 BC', '500 BCE', '500 bc',
+  '870', 'ABT 950', 'BET 870 AND 880', 'FROM 44 BC TO 14 AD', 'TO 14 AD',
+  '0870', '0', '0000', 'MAR 870', '5 MAR 870', '13 JAN 1712/13', 'BEF 1712/13',
+  'INT 1850 (from a letter)', 'Spring 1850', '1850 AD', 'Spring 1850 AD',
+  'abt 1850', 'from 1850 to 1880', 'FROM 1850 TO', 'BET 1850 AND',
+  '12 1850', '5 5 1850', 'BC', '  500 BC  ',
+  // #315 review: whitespace JavaScript's trim() strips, and the fast-path shapes.
+  '\t870', '870\n', '870\r', '\tABT 870', '\u00a0870', '870 BC\u00a0', '\t(abt 1850)', '\t1850\t',
+  '1850 AND 1860', 'ABT 1850 TO 1860', 'FROM 1850 AND 1860 BC', '1850 TO 500 BC', 'ABT 1850 BC',
+  '26 aug 1819', 'BET 26 AUG 1819 AND 1820', 'FROM 1712/13 TO 1720', '00001850', '0000 BC',
 ];
 
 describe('SortableYear: SQL mirrors TypeScript', () => {
@@ -44,6 +55,12 @@ describe('SortableYear: SQL mirrors TypeScript', () => {
     const sql = (r.rows[0] as { y: number | null }).y;
     expect(sql, `SQL disagrees with sortableYear() for ${JSON.stringify(value)}`)
       .toBe(sortableYear(value));
+  });
+
+  it.each(CASES)('the fast path matches the full parse on %j', async (value) => {
+    const r = await query('SELECT "SortableYear"($1) AS fast, "SortableYearFull"($1) AS full', [value]);
+    const row = r.rows[0] as { fast: number | null; full: number | null };
+    expect(row.fast).toBe(row.full);
   });
 
   it('returns null for a NULL date', async () => {

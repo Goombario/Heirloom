@@ -33,10 +33,14 @@ import {
   MIN_BRANCH_GAP,
   BRANCH_COLORS,
   DEFAULT_LAYOUT_GEOMETRY,
+  MARRIAGE_JOIN_SIZE,
+  SPOUSE_LANE_STEP,
+  PARENT_STUB_WIDTH,
+  PARENT_STUB_LENGTH,
   type LayoutGeometry,
   type TreeArrangement,
 } from '@/lib/tree/geometry';
-import { placeBands, placePedigree, type PedigreeGap } from './evenArrangement';
+import { placeBands, placePedigree, parentSlots, type PedigreeGap } from './evenArrangement';
 import { nodeKeyToId, clusterPrefix, type FocusCluster, type NodeKey } from '@/lib/tree/keys';
 
 /** Layout metadata written onto the input nodes during a pass. */
@@ -98,6 +102,10 @@ export interface ColumnLayoutOptions {
    * focus clusters and mirrored trees. See evenArrangement.ts.
    */
   arrangement?: TreeArrangement;
+  /** A card's footprint along the generation axis before any transpose: the
+   *  portrait card's height (with a second name line), or the bar's width in
+   *  horizontal mode. Marriage joins (#304) sit at its middle. */
+  cardDepth?: number;
 }
 
 /**
@@ -169,13 +177,19 @@ export function transposeToHorizontal(
   result: LayoutResult,
   opts: { mirror: boolean },
 ): LayoutResult {
-  const nodes: FlowNode[] = result.nodes.map((n) => ({
-    ...n,
-    type: n.type === 'pedigreeGap' ? 'pedigreeGapBar' : 'personBar',
-    position: opts.mirror
-      ? { x: -(n.position.y + BAR_CARD_WIDTH), y: n.position.x }
-      : { x: n.position.y, y: n.position.x },
-  }));
+  const barType = (t: string | undefined): string =>
+    t === 'pedigreeGap' ? 'pedigreeGapBar' : t === 'parentStub' ? 'parentStubBar' : t === 'marriageJoin' ? 'marriageJoin' : 'personBar';
+  const nodes: FlowNode[] = result.nodes.map((n) => {
+    // The reflection keeps each node's own footprint along the generation axis.
+    const depth = n.type === 'marriageJoin' ? MARRIAGE_JOIN_SIZE : n.type === 'parentStub' ? PARENT_STUB_LENGTH : BAR_CARD_WIDTH;
+    return {
+      ...n,
+      type: barType(n.type),
+      position: opts.mirror
+        ? { x: -(n.position.y + depth), y: n.position.x }
+        : { x: n.position.y, y: n.position.x },
+    };
+  });
 
   const xById = new Map(nodes.map((n) => [n.id, n.position.x]));
   const edges: FlowEdge[] = result.edges.map((e) => {
@@ -219,6 +233,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     geometry = DEFAULT_LAYOUT_GEOMETRY,
     rootRoom = false,
     arrangement = 'compact',
+    cardDepth = PERSON_CARD_HEIGHT,
   } = opts;
   const prefix = clusterPrefix(cluster);
 
@@ -315,10 +330,12 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     ));
   const even = arrangement === 'even' && !mirrorX && !cluster;
   let pedigreeGaps: PedigreeGap[] = [];
+  // Compact ancestors mark an unknown parent with a stub instead (#307).
+  let parentStubs = orientation === 'up' && !mirrorX && !cluster;
   if (even && orientation === 'up') {
     // A person with two parent families can't sit in fixed slots: keep Compact.
     const gaps = placePedigree(root, geometry);
-    if (gaps) pedigreeGaps = gaps;
+    if (gaps) { pedigreeGaps = gaps; parentStubs = false; }
     else treeLayout(root);
   } else if (even) {
     placeBands(root, geometry);
@@ -342,6 +359,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     rawY: number;
     data: FlowNode['data'];
     isSpouseNode: boolean;
+    /** A marriage join (#304); else a card. */
+    join?: true;
   }
   const rawNodes: RawNode[] = [];
   const edges: FlowEdge[] = [];
@@ -388,6 +407,13 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   // (`-again<n>`) and rewrites the edges.
   type Hier = typeof root;
   const pending = new Map<string, { key: NodeKey; stub: boolean }>();
+  // Separate cards (#304): a marriage's children drop from an unmarked join on
+  // its own line, in the gap just before that partner's card. Joins are named
+  // from the person's card; the across-position is set once cards are mirrored
+  // (see below), from the cards either side.
+  const joinOf = new Map<string, { main: string; n: number }>();
+  const marriageJoins = new Map<Hier, (string | undefined)[]>();
+  const placeJoin: { join: RawNode; before: RawNode; partner: RawNode }[] = [];
   const mainTmp = new Map<Hier, string>();
   const spouseTmp = new Map<Hier, string[]>();
   const provisional = (key: NodeKey, stub: boolean): string => {
@@ -395,6 +421,12 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     pending.set(id, { key, stub });
     return id;
   };
+
+  // Compact ancestors (#307): each card with an unknown parent, inside the chart's
+  // depth and never on a repeat, as with the Even slots.
+  let deepest = 0;
+  if (parentStubs) root.each((n) => { deepest = Math.max(deepest, n.depth); });
+  const stubFor: { card: RawNode; childId: number; slot: 0 | 1 }[] = [];
 
   root.each((node) => {
     const personData = node.data;
@@ -421,10 +453,17 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
       },
       isSpouseNode: false,
     });
+    if (parentStubs && node.depth < deepest && !personData.repeat) {
+      const card = rawNodes[rawNodes.length - 1];
+      parentSlots(node)?.forEach((p, j) => { if (!p) stubFor.push({ card, childId: personData.id, slot: j as 0 | 1 }); });
+    }
 
     // Spouse cards + connectors
     if (personData.spouses && personData.spouses.length > 0) {
       const totalSpouses = personData.spouses.length;
+      const ownJoins: (string | undefined)[] = [];
+      const mainCard = rawNodes[rawNodes.length - 1];
+      const partnerCards: RawNode[] = [];
       personData.spouses.forEach((sp, idx) => {
         // Pre-mirror frame: spouses extend left in mirrored trees so the
         // X-flip lands them to the right of their main card, same as normal.
@@ -447,6 +486,27 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           },
           isSpouseNode: true,
         });
+        const partnerCard = rawNodes[rawNodes.length - 1];
+        partnerCards.push(partnerCard);
+
+        // A join for each marriage with a child shown here (#304, downward
+        // trees). It sits on this marriage's lane.
+        if (orientation === 'down' && (node.children ?? []).some((c) => c.data.otherParentId === sp.id)) {
+          const id = `join-${pending.size}-${joinOf.size}`;
+          joinOf.set(id, { main: mainId, n: idx + 1 });
+          const lane = (idx - (totalSpouses - 1) / 2) * SPOUSE_LANE_STEP;
+          const join: RawNode = {
+            id,
+            rawX: spouseX,
+            rawY: rawY + cardDepth / 2 + lane - MARRIAGE_JOIN_SIZE / 2,
+            data: { person: { id: 0, name: '', photoMediaId: null, spouses: [] }, joinOf: [personData.id, sp.id], marriageJoin: true },
+            isSpouseNode: false,
+            join: true,
+          };
+          rawNodes.push(join);
+          placeJoin.push({ join, before: idx === 0 ? mainCard : partnerCards[idx - 1], partner: partnerCard });
+          ownJoins[idx] = id;
+        }
 
         // Connector color: multi-childbearing-spouse nodes color each lane by
         // spouse; otherwise plain, even on a branch-coloured child (#1180): the
@@ -472,6 +532,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           targetHandle: 'left',
         });
       });
+      if (ownJoins.length > 0) marriageJoins.set(node, ownJoins);
     }
 
     // Parent → child edge
@@ -485,22 +546,25 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
       let sourceId = mainTmp.get(node.parent)!;
       let shapeIndex = 0;
 
-      if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
+      // From a marriage join, the distance to the parents' row edge (#304).
+      let joinDepth: number | undefined;
+
+      if (orientation === 'down' && parentData.spouses?.length) {
+        // Separate cards (#304): the line drops from the marriage's join, between
+        // the two parents. A child with one known parent keeps the parent's card.
+        const spouseIdx = childData.otherParentId ? parentData.spouses.findIndex((s) => s.id === childData.otherParentId) : -1;
+        const join = spouseIdx !== -1 ? marriageJoins.get(node.parent)?.[spouseIdx] : undefined;
+        if (join) {
+          sourceId = join;
+          shapeIndex = spouseIdx;
+          joinDepth = cardDepth / 2 - (spouseIdx - (parentData.spouses.length - 1) / 2) * SPOUSE_LANE_STEP;
+        }
+      } else if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
         // Multi-spouse: connect from the specific spouse so branches read apart.
         const spouseIdx = parentData.spouses.findIndex((s) => s.id === childData.otherParentId);
         if (spouseIdx !== -1) {
           sourceId = parentSpouseIds[spouseIdx];
           shapeIndex = spouseIdx;
-        }
-      } else if (orientation === 'down' && !parentMultiSpouse && parentCB.length === 1) {
-        // Single child-bearing spouse: flow from the female partner. Use the
-        // child-bearing list to skip non-child-bearing spouses, then look up
-        // her real index so the node ID suffix is correct.
-        const sp = parentCB[0];
-        const spIdx = parentData.spouses?.findIndex((s) => s.id === sp.id) ?? -1;
-        if (parentData.sex !== 'F' && sp.sex === 'F') {
-          sourceId = parentSpouseIds[spIdx >= 0 ? spIdx : 0];
-          shapeIndex = 0;
         }
       }
 
@@ -510,7 +574,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         target: mainId,
         type: parentMultiSpouse ? 'branch' : 'smoothstep',
         style: { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
-        ...(parentMultiSpouse ? { data: { shapeIndex } } : {}),
+        ...(parentMultiSpouse || joinDepth !== undefined
+          ? { data: { ...(parentMultiSpouse ? { shapeIndex } : {}), ...(joinDepth !== undefined ? { joinDepth } : {}) } }
+          : {}),
         sourceHandle: orientation === 'up' ? 'top' : 'bottom',
         targetHandle: orientation === 'up' ? 'bottom-target' : 'top-target',
       });
@@ -537,6 +603,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     finalId.set(id, nodeKeyToId({ ...p.key, again: n }));
     repeatOf.set(id, full);
   }
+  for (const [id, j] of joinOf) finalId.set(id, `${finalId.get(j.main)}-join${j.n}`);
   for (const n of rawNodes) {
     const full = repeatOf.get(n.id);
     if (full) n.data = { ...n.data, repeatOf: finalId.get(full)!, isSelected: false };
@@ -561,7 +628,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   // Gaps are never placed behind a repeat, so the child's full card is the one.
   const fullCardOf = new Map<number, { id: string; name: string }>();
   for (const n of rawNodes) {
-    if (n.isSpouseNode || n.data.repeatOf) continue;
+    if (n.isSpouseNode || n.join || n.data.repeatOf) continue;
     const person = n.data.person as { id: number; name: string };
     if (!fullCardOf.has(person.id)) fullCardOf.set(person.id, { id: n.id, name: person.name });
   }
@@ -595,11 +662,37 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     }
   }
 
+  // ── Missing-parent stubs (#307) ───────────────────────────────────────────
+  // A short dashed stub and ring in the generation gap above the card (father's
+  // a quarter in, mother's three quarters in), taking no layout room. Clicking
+  // it adds that parent, as an Even slot does (#305).
+  for (const s of stubFor) {
+    const person = s.card.data.person as { name: string };
+    rawNodes.push({
+      id: `${prefix}stub-${s.childId}-${s.slot}`,
+      rawX: s.card.rawX + geometry.spreadExtent * (s.slot === 0 ? 0.25 : 0.75) - PARENT_STUB_WIDTH / 2,
+      rawY: s.card.rawY - PARENT_STUB_LENGTH,
+      data: {
+        person: { id: 0, name: '', photoMediaId: null, spouses: [] },
+        placeholder: true,
+        stub: true,
+        gapOf: { childId: s.childId, slot: s.slot, childName: person.name },
+      },
+      isSpouseNode: false,
+    });
+  }
+
   // ── Mirror X (paternal/left focus tree) ───────────────────────────────────
   if (mirrorX) {
     for (const n of rawNodes) {
       n.rawX = mirrorLeftEdge(n.rawX);
     }
+  }
+  // Partner cards always sit right of the card before them on canvas, so a
+  // marriage join (#304) centres in the gap between that card and the partner
+  // (wider than a partner gap when root room spreads the partners out).
+  for (const { join, before, partner } of placeJoin) {
+    join.rawX = (before.rawX + geometry.spreadExtent + partner.rawX) / 2 - MARRIAGE_JOIN_SIZE / 2;
   }
 
   // ── Shift so the anchor person lands at (targetX, targetY) ────────────────
@@ -616,10 +709,10 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
   const nodes: FlowNode[] = rawNodes.map((n) => ({
     id: n.id,
-    type: n.data.placeholder ? 'pedigreeGap' : 'person',
+    type: n.data.placeholder ? (n.data.stub ? 'parentStub' : 'pedigreeGap') : n.join ? 'marriageJoin' : 'person',
     position: { x: n.rawX + shiftX, y: n.rawY + shiftY },
     data: n.data,
-    ...(n.data.placeholder ? { selectable: false, focusable: false, draggable: false } : {}),
+    ...(n.data.placeholder || n.join ? { selectable: false, focusable: false, draggable: false } : {}),
   }));
 
   return { nodes, edges };

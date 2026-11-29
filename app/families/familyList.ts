@@ -1,5 +1,5 @@
 import { compareText } from '@/lib/collation';
-import { formatYearOrEmpty, sortableYear } from '@/lib/date-utils';
+import { formatYearOrEmpty, sortYearLabel, sortableYear } from '@/lib/date-utils';
 import { foldForSearch } from '@/lib/utils/search-fold';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
 import { shortNameFromDisplay } from './view/derive';
@@ -81,7 +81,7 @@ export function familyDurationYears(
     const startYear = formatYearOrEmpty(family.MarriageDate);
     const startNum = sortableYear(family.MarriageDate);
     const derivedEnd = derivedEndYear(family);
-    const endYear = formatYearOrEmpty(family.EndedDate) || (derivedEnd !== null ? String(derivedEnd) : null);
+    const endYear = formatYearOrEmpty(family.EndedDate) || (derivedEnd !== null ? sortYearLabel(derivedEnd) : null);
 
     const endNum = active ? currentYear : (sortableYear(family.EndedDate) ?? derivedEnd);
     const yearsCount = startNum !== null && endNum !== null ? endNum - startNum : null;

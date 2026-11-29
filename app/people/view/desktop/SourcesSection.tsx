@@ -7,7 +7,7 @@ import { groupCitationFactsBySource, numberSources } from '@/app/components/cita
 import type { CitationFactDescriptor } from '@/app/components/citations/types';
 import SourceModal from '@/app/library/SourceModal';
 import { sourceTypeLabel } from '@/app/library/sourceTypes';
-import { sortableYear } from '@/lib/date-utils';
+import { sortableYear, sortYearLabel } from '@/lib/date-utils';
 
 /** How many facts a row names before "and N more". */
 const NAMED = 3;
@@ -15,7 +15,7 @@ const NAMED = 3;
 /** A fact as the "Cited for" line names it: its label and year ("Census 1880"). */
 function factName(fact: CitationFactDescriptor): string {
   const year = sortableYear(fact.date ?? null);
-  return year != null ? `${fact.label} ${year}` : fact.label;
+  return year != null ? `${fact.label} ${sortYearLabel(year)}` : fact.label;
 }
 
 /**

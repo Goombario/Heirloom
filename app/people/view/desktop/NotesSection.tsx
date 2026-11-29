@@ -6,7 +6,7 @@ import { getDataClient } from '@/lib/data';
 import type { Note, NoteLinkEnd, NoteOwnerFact } from '@/lib/data/types';
 import type { PersonWithRelations } from '@/lib/db/schema';
 import { EVENT_TYPES, getEventDisplayType } from '@/lib/db/schema';
-import { sortableYear } from '@/lib/date-utils';
+import { sortableYear, sortYearLabel } from '@/lib/date-utils';
 import { ActionLink, InlinePanel, SectionAdd, SectionEmpty, SectionHeader, SelectField, cx, fieldClass } from '@/app/components/ui';
 import { biographyNote, visibleNotes } from '@/app/components/notes/OwnerNotesCard';
 import { hasBirthFact, hasDeathFact } from '../derive';
@@ -103,7 +103,7 @@ export function NotesSection({ person, treeId, canEdit, canDelete, run, refreshK
   const eventLabel = (type: string, date: string | null | undefined) => {
     const title = EVENT_TYPES[type] ? tTypes(type as Parameters<typeof tTypes>[0]) : getEventDisplayType(type);
     const year = sortableYear(date ?? null);
-    return year != null ? `${title} · ${year}` : title;
+    return year != null ? `${title} · ${sortYearLabel(year)}` : title;
   };
   const factLabel = (fact: NoteOwnerFact) => {
     if (fact === 'Birth') return eventLabel('BIRT', person.BirthDate);

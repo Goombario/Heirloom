@@ -11,7 +11,7 @@ import {
     splitDateQualifier, makeDatePhrase, stripControlCharacters,
     type DateQualifierWords,
 } from '@/lib/date-qualifiers';
-import { plainDateYearLabel } from '@/lib/date-intervals';
+import { plainDateSortYear, plainDateYearLabel } from '@/lib/date-intervals';
 
 export type DatePrecision = 'full' | 'year-month' | 'year';
 
@@ -204,10 +204,16 @@ export function formatLifespan({ birth, death, living, presentLabel }: LifespanI
     return start;
 }
 
-/** First 4-digit run in a plain stored date, or null. */
+/** First 4-digit run in a stored date, or null. */
 function bareYear(dateStr: string | null | undefined): number | null {
     const m = dateStr?.match(/\d{4}/);
-    return m ? parseInt(m[0], 10) : null;
+    const y = m ? parseInt(m[0], 10) : 0;
+    return y > 0 ? y : null; // `0000` is no year, not 1 BC
+}
+
+/** A plain date's sort year (B.C. and short years included), else its first 4-digit run. */
+function plainOrBareYear(dateStr: string): number | null {
+    return plainDateSortYear(dateStr) ?? bareYear(dateStr);
 }
 
 /**
@@ -220,16 +226,44 @@ function bareYear(dateStr: string | null | undefined): number | null {
  *   ABT/EST/CAL/BEF/AFT/INT → the stated year
  *   BET … AND … / FROM … TO … / FROM …  → the earliest bound
  *   TO …  → the end year (a bare TO has no start)
- *   (phrase) / no 4-digit run → null
+ *   (phrase) → null
+ *
+ * The year itself is read as cards show it (#315): `500 BC` sorts as the
+ * astronomical year -499, `870` and `ABT 44 BC` have years, `26 AUG 1819` is
+ * 1819, `13 JAN 1712/13` is 1712. Anything else falls back to its first 4-digit
+ * run, else null. `"SortableYear"` in SQL must agree on every value
+ * (__tests__/unit/sortable-year-sql-parity.pglite.test.ts).
  */
 export function sortableYear(date: string | null | undefined): number | null {
     if (!date || !date.trim()) return null;
     const q = splitDateQualifier(date);
     if (q) {
         if (q.prefix === 'PHRASE') return null;
-        return bareYear(q.parts[0]);
+        return plainOrBareYear(q.parts[0]);
     }
-    return bareYear(date);
+    return plainOrBareYear(date);
+}
+
+/**
+ * A {@link sortableYear} result as text: `1819`, `870`, and a B.C. year back in
+ * the card form (`-499` → `500 BC`, as {@link formatYearForDisplay} shows it).
+ */
+export function sortYearLabel(year: number): string {
+    return year < 1 ? `${1 - year} BC` : String(year);
+}
+
+/**
+ * The decade a {@link sortableYear} result falls in, for list dividers. A B.C.
+ * year counts its decade back from 1 BC (`-499`, 500 BC → the 500s BC), so
+ * 1-9 BC and A.D. 1-9 are two decades, not one "0s".
+ */
+export function sortYearDecade(year: number): { key: string; decade: number; bc: boolean } {
+    if (year < 1) {
+        const decade = Math.floor((1 - year) / 10) * 10;
+        return { key: `bc${decade}`, decade, bc: true };
+    }
+    const decade = Math.floor(year / 10) * 10;
+    return { key: String(decade), decade, bc: false };
 }
 
 /**
