@@ -37,5 +37,6 @@ changes ship only in releases people move to on purpose.
   a minor one.
 - Pinning a minor line is safe to recommend and to automate: everything a patch release brings is
   code only, so redeploys and automatic image updates can't touch stored data.
-- The static site and the desktop app upgrade local data on first load of a new release too, so the
-  rule protects their users in the same way.
+- The rule protects hosted self-hosters, who choose their line. It does little for the static site,
+  whose visitors get whatever the maintainer deploys, or for desktop users, who install a release
+  by hand; those rely on the backup prompts and the upgrade gate (#811).
