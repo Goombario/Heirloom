@@ -180,6 +180,8 @@ describe('a child with one known parent (#309 fix A)', () => {
     expect(e.style?.stroke).toBe('var(--color-tree-edge)');
     expect(e.data?.shapeIndex).toBeUndefined();
     expect((lineTo(out.edges, 'person-4').data as { shapeIndex: number }).shapeIndex).toBe(0);
+    // Drawn first, so the marriages' solid lines paint over it on the shared bus.
+    expect(out.edges.indexOf(e)).toBeLessThan(out.edges.indexOf(lineTo(out.edges, 'person-4')));
   });
 
   test('a lone parent keeps solid lines', () => {

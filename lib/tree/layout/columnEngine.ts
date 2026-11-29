@@ -724,5 +724,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     ...(n.data.placeholder || n.join ? { selectable: false, focusable: false, draggable: false } : {}),
   }));
 
-  return { nodes, edges };
+  // A one-parent child's dashed line shares the bus height with the marriages'
+  // lines; draw it first so their solid lines paint over it where they run together.
+  const oneParentFirst = [...edges.filter((e) => e.data?.oneParent), ...edges.filter((e) => !e.data?.oneParent)];
+
+  return { nodes, edges: oneParentFirst };
 }
