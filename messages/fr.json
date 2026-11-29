@@ -6022,5 +6022,31 @@
     "key_shift_click": "⇧ clic",
     "link_copied": "Lien copié",
     "link_copy_failed": "Impossible de copier le lien"
+  },
+  "dbRecovery": {
+    "reload_title": "Heirloom n’a pas pu finir de démarrer",
+    "reload_body": "Un problème a empêché votre arbre de s’ouvrir. Votre arbre n’a pas été modifié. Recharger règle généralement le problème.",
+    "still_title": "Votre arbre ne s’ouvre toujours pas",
+    "still_body": "Recharger n’a pas suffi. Vous pouvez restaurer votre arbre depuis une sauvegarde, ou effacer les données de l’arbre sur {where, select, computer {cet ordinateur} other {cet appareil}} et repartir de zéro.",
+    "damaged_title": "Les données de votre arbre sur {where, select, computer {cet ordinateur} other {cet appareil}} sont endommagées",
+    "damaged_body": "Cela peut arriver après un plantage, une coupure de courant ou un problème de stockage du navigateur. Restaurez votre arbre depuis une sauvegarde, ou repartez de zéro.",
+    "unreadable_title": "Heirloom ne peut pas lire les données de l’arbre sur {where, select, computer {cet ordinateur} other {cet appareil}}",
+    "unreadable_body": "Elles ont été enregistrées sous une forme que cette version d’Heirloom ne sait pas ouvrir. Restaurez votre arbre depuis une sauvegarde, ou repartez de zéro.",
+    "no_space_title": "Pas assez d’espace pour ouvrir votre arbre",
+    "no_space_body": "{where, select, computer {Cet ordinateur} other {Cet appareil}} n’a plus d’espace de stockage. Libérez de l’espace, puis réessayez. Votre arbre n’a pas été modifié.",
+    "reload": "Recharger",
+    "try_again": "Réessayer",
+    "restore": "Restaurer depuis une sauvegarde",
+    "restoring": "Restauration…",
+    "restore_hint": "Une sauvegarde Heirloom : un fichier .hlbak, ou la sauvegarde .zip avec les photos.",
+    "start_empty": "Repartir de zéro",
+    "erase_word": "EFFACER",
+    "erase_confirm": "Tapez {word} pour effacer les données de l’arbre sur {where, select, computer {cet ordinateur} other {cet appareil}}.",
+    "erase_button": "Effacer et repartir de zéro",
+    "cancel": "Annuler",
+    "details": "Détails de l’erreur",
+    "copy_details": "Copier les détails de l’erreur",
+    "copied": "Détails copiés",
+    "copy_failed": "Impossible de copier les détails"
   }
 }

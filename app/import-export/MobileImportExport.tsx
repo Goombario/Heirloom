@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { peekHandedImport } from './recoveryHandoff';
 import { DATA_MODE } from '@/lib/data';
 import { useBackupAge } from './desktop/lastBackup';
 import type { GedcomDryRunResponse, MediaExportPreflight, MediaImportItem, SkippedRecord, SpreadsheetDryRunResponse, SpreadsheetImportResponse, TreeCounts } from '@/lib/data/types';
@@ -94,7 +95,9 @@ export function MobileImportExport(p: MobileImportExportProps) {
     const t = useTranslations('mobileImport');
     const ti = useTranslations('importExport');
     const router = useRouter();
-    const [job, setJob] = useState<Job | null>(null);
+    // A file already picked when the page opens (a .zip handed over by the recovery
+    // screen, #294) opens the Add sheet with it.
+    const [job, setJob] = useState<Job | null>(() => (peekHandedImport() ? 'merge' : null));
     const [small, setSmall] = useState<Small | null>(null);
     const [backedUp, setBackedUp] = useState(false);
     const { mark: markBackup } = useBackupAge(p.activeTreeId);

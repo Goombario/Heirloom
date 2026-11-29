@@ -100,6 +100,9 @@ export async function tarPgMajor(blob: Blob): Promise<number | null> {
 /** The major version 0.4 writes, which this build converts. */
 export const LEGACY_PG_MAJOR = 17;
 
+/** The Postgres major version this build's engine (PGlite 0.6) writes. */
+export const CURRENT_PG_MAJOR = 19;
+
 type Db = {
   query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
   exec(sql: string): Promise<unknown>;

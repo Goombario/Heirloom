@@ -3345,3 +3345,6 @@ th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table_
 
 /* #257: a person card's menu on the tree, and its Add a relative submenu. */
 .tree-person-menu { padding: 6px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-card); box-shadow: var(--shadow-lg); }
+
+/* #294: the recovery screen covers the whole app, nav included. */
+.db-recovery { background: var(--color-surface); }

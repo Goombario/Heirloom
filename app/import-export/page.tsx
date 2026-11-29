@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { clearHandedImport, peekHandedImport } from './recoveryHandoff';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DATA_MODE, getDataClient } from '@/lib/data';
@@ -33,10 +34,15 @@ interface MediaExportPreflightState {
 }
 
 export default function ImportExportPage() {
-    const [file, setFile] = useState<File | null>(null);
+    // A .zip backup chosen on the recovery screen (#294) arrives here already picked,
+    // into a database that was just cleared, so Merge (nothing to overwrite) is set.
+    const [file, setFile] = useState<File | null>(peekHandedImport);
     // No mode is pre-selected: Overwrite is destructive, so the user has to pick one
     // before Preview or Import will run (FL-1).
-    const [mode, setMode] = useState<'overwrite' | 'merge' | null>(null);
+    const [mode, setMode] = useState<'overwrite' | 'merge' | null>(() => (peekHandedImport() ? 'merge' : null));
+    // Held until the page moves on to another file: the page can remount while the
+    // fresh database settles, and the remount picks the same file up again.
+    useEffect(() => { if (file !== peekHandedImport()) clearHandedImport(); }, [file]);
     const [loading, setLoading] = useState(false);
     const [importProgress, setImportProgress] = useState<{ current: number; total: number } | null>(null);
     const [result, setResult] = useState<GedcomImportResult | null>(null);

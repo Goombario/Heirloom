@@ -4,13 +4,15 @@ import { DatabaseInterruptedError } from '@/lib/data/errors';
 import { SCHEMA_VERSION } from './init-schema';
 import { ensureSchema } from './ensure-schema';
 import { BACKUP_CONTAINER_MAGIC, encodeContainer, decodeContainer, type MediaRecord } from './backup-container';
-import { convertLegacyDatadir, idbPgMajor, LEGACY_PG_MAJOR, tarPgMajor } from './legacy-datadir';
+import { convertLegacyDatadir, CURRENT_PG_MAJOR, idbPgMajor, LEGACY_PG_MAJOR, tarPgMajor } from './legacy-datadir';
+import { clearOpenFailure, noteOpenFailure, UnreadableDatabaseError } from './open-failure';
 import { RestoreRefusedError } from './restore-errors';
 import { refreshPlannerStatsIfStale } from './planner-stats';
 import { getUpgradeStatus, setUpgradeStatus, UpgradeNoSpaceError } from './upgrade-status';
 import { DURABLE_FLUSH_CHANNEL } from './durable-sync';
 import { directQueryClient, type DirectQueryClient } from './direct-query';
 import {
+  DATA_DIRS,
   idbDatabaseName,
   readPointer,
   resolveDataDir,
@@ -235,7 +237,10 @@ async function upgradeLegacyDatabase(): Promise<void> {
     // (reading a name that doesn't exist creates nothing).
     const { open } = resolveDataDir(readPointer(), existing);
     if (existing && !existing.has(idbDatabaseName(open))) return null;
-    return (await idbPgMajor(idbDatabaseName(open))) === LEGACY_PG_MAJOR ? open : null;
+    const major = await idbPgMajor(idbDatabaseName(open));
+    // Neither this engine's nor the one it converts: say so before trying to open it (#294).
+    if (major != null && major !== LEGACY_PG_MAJOR && major !== CURRENT_PG_MAJOR) throw new UnreadableDatabaseError(major);
+    return major === LEGACY_PG_MAJOR ? open : null;
   };
   if (!(await live())) return;
   const run = async () => {
@@ -294,15 +299,57 @@ function getDb(): Promise<PGliteInterface> {
       if (!injectedDb) scheduleStaleStatsRefresh();
       const was = getUpgradeStatus().state;
       if (was === 'updating' || was === 'waiting') setUpgradeStatus({ state: 'done' });
+      if (!injectedDb) clearOpenFailure();
       return db;
     })().catch((err) => {
       dbPromise = null;
+      // The full-page recovery screen (#294); a conversion short of space has the update card's Try again.
+      if (!injectedDb && !(err instanceof UpgradeNoSpaceError)) void reportOpenFailure(err);
       // A failed update is reported where the data is read; the card only stays for no space.
       if (getUpgradeStatus().state !== 'no-space') setUpgradeStatus({ state: 'idle' });
       throw err;
     });
   }
   return dbPromise;
+}
+
+/** Record why the open failed, with the stored engine version for the error details. */
+async function reportOpenFailure(err: unknown): Promise<void> {
+  let major: number | null = null;
+  try { major = await idbPgMajor(idbDatabaseName(readPointer())); } catch { /* unknown */ }
+  noteOpenFailure(err, major);
+}
+
+/**
+ * Clear every local database and the pointer, for the recovery screen (#294):
+ * the stuck data can't be opened, so there is nothing to keep a rollback copy
+ * of. Refused while another tab has the database open.
+ */
+export async function eraseLocalDatabase(): Promise<void> {
+  const endRestore = beginRestore();
+  try {
+    await closePool();
+    await withExclusiveDb(async () => {
+      for (const dir of DATA_DIRS) await deleteIdbDatabase(idbDatabaseName(dir));
+      writePointer(DATA_DIRS[0]);
+    });
+  } finally {
+    endRestore();
+  }
+}
+
+/**
+ * Replace the unopenable local database with a backup (#294): a `.hlbak` or a
+ * raw `.tar`, checked in memory first, so a bad file changes nothing. Then the
+ * stuck storage is cleared and the backup written in its place, with no
+ * rollback copy. The caller reloads afterwards.
+ */
+export async function recoverFromBackup(file: Blob): Promise<void> {
+  const { datadir } = await inspectBackupLogical(file);
+  await eraseLocalDatabase();
+  const { PGlite } = await import('@electric-sql/pglite');
+  const db = await PGlite.create(DATA_DIRS[0], { loadDataDir: datadir });
+  await db.close();
 }
 
 /** How long after open to check the planner's statistics, so the first page's reads go first. */

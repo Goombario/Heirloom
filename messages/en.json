@@ -6022,5 +6022,31 @@
     "key_shift_click": "⇧ click",
     "link_copied": "Link copied",
     "link_copy_failed": "Couldn’t copy the link"
+  },
+  "dbRecovery": {
+    "reload_title": "Heirloom couldn’t finish starting",
+    "reload_body": "Something stopped your tree from opening. Your tree hasn’t been changed. Reloading usually fixes this.",
+    "still_title": "Your tree still can’t open",
+    "still_body": "Reloading didn’t help. You can restore your tree from a backup, or erase the tree data on this {where, select, computer {computer} other {device}} and start empty.",
+    "damaged_title": "Your tree data on this {where, select, computer {computer} other {device}} is damaged",
+    "damaged_body": "This can happen after a crash, a power cut or a problem with the browser’s storage. Restore your tree from a backup, or start empty.",
+    "unreadable_title": "Heirloom can’t read the tree data on this {where, select, computer {computer} other {device}}",
+    "unreadable_body": "It was saved in a form this version of Heirloom can’t open. Restore your tree from a backup, or start empty.",
+    "no_space_title": "Not enough space to open your tree",
+    "no_space_body": "This {where, select, computer {computer} other {device}} is out of storage space. Free some space, then try again. Your tree hasn’t been changed.",
+    "reload": "Reload",
+    "try_again": "Try again",
+    "restore": "Restore from a backup",
+    "restoring": "Restoring…",
+    "restore_hint": "An Heirloom backup: a .hlbak file, or the .zip backup with photos.",
+    "start_empty": "Start empty",
+    "erase_word": "ERASE",
+    "erase_confirm": "Type {word} to erase the tree data on this {where, select, computer {computer} other {device}}.",
+    "erase_button": "Erase and start empty",
+    "cancel": "Cancel",
+    "details": "Error details",
+    "copy_details": "Copy error details",
+    "copied": "Error details copied",
+    "copy_failed": "Couldn’t copy the details"
   }
 }

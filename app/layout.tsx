@@ -11,6 +11,7 @@ import GlobalSearch from "./components/GlobalSearch";
 import KeyboardShortcuts from "./components/keyboard/KeyboardShortcuts";
 import LocalFirstRunNotice from "./components/LocalFirstRunNotice";
 import DatabaseUpdateCard from "./components/DatabaseUpdateCard";
+import DatabaseRecovery from "./components/DatabaseRecovery";
 import WhatsNewOnUpdate from "./components/whats-new/WhatsNewOnUpdate";
 import { UpdateProvider } from "./components/updates/UpdateProvider";
 import BackupNudge from "./components/backup/BackupNudge";
@@ -160,6 +161,7 @@ export default function RootLayout({
                 <Suspense fallback={null}><QuickAddHost /></Suspense>
                 <LocalFirstRunNotice />
                 <DatabaseUpdateCard />
+                <DatabaseRecovery />
                 <WhatsNewOnUpdate />
                 <AppToaster />
                 <BackgroundJobsTab />

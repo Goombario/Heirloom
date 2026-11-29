@@ -1,5 +1,6 @@
 'use client';
 
+import { peekHandedImport } from '../recoveryHandoff';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { MobileImportExportProps } from '../MobileImportExport';
 import { ImportHub } from './ImportHub';
@@ -66,6 +67,8 @@ export function DesktopImportExport({ recoveryRef, ...p }: DesktopImportExportPr
         const first = started.current === undefined;
         started.current = shown;
         if (first && busy) return;
+        // A .zip handed over by the recovery screen (#294) arrives already picked for Add.
+        if (shown === 'add' && p.file !== null && p.file === peekHandedImport()) return;
         if (shown === 'add' || shown === 'restore') p.onStartJob(shown === 'restore' ? 'overwrite' : 'merge');
         else if (shown === 'spreadsheet') p.xlsx.onCancel();
     });
