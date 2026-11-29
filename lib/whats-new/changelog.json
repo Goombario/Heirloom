@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.3.1",
+    "items": [
+      {
+        "en": "Right-click a person on the tree, or long-press on a phone, for a menu: open, focus, quick edit, add a relative and more.",
+        "fr": "Faites un clic droit sur une personne dans l'arbre, ou un appui long sur téléphone, pour ouvrir un menu : ouvrir, centrer, modifier rapidement, ajouter un proche, etc.",
+        "ru": "Щёлкните по человеку на древе правой кнопкой или долго нажмите на телефоне, чтобы открыть меню: открыть, сфокусировать, быстро изменить, добавить родственника и другое."
+      },
+      {
+        "en": "Missing parents show as dotted slots on the tree; click one to add that parent.",
+        "fr": "Les parents manquants apparaissent en pointillés dans l'arbre ; cliquez dessus pour ajouter ce parent.",
+        "ru": "Неизвестные родители показаны на древе пунктиром; нажмите на такое место, чтобы добавить родителя."
+      },
+      {
+        "en": "A trail at the top of person, family, place and case pages shows the path you took, so you can step back along it.",
+        "fr": "Un fil en haut des pages de personne, de famille, de lieu et de dossier montre le chemin parcouru, pour y revenir pas à pas.",
+        "ru": "Цепочка вверху страниц людей, семей, мест и дел показывает ваш путь, чтобы по нему можно было вернуться."
+      },
+      {
+        "en": "Edit a family in a dialog, with a clearer way to find and add a child.",
+        "fr": "Modifiez une famille dans une fenêtre, avec une façon plus claire de trouver et d'ajouter un enfant.",
+        "ru": "Семья редактируется в отдельном окне, а ребёнка стало проще найти и добавить."
+      },
+      {
+        "en": "GEDCOM imports show steady progress with counts, and the People list's quick search also matches parents' names.",
+        "fr": "Les imports GEDCOM affichent une progression régulière avec des compteurs, et la recherche rapide de la liste Personnes trouve aussi les noms des parents.",
+        "ru": "Импорт GEDCOM показывает плавный прогресс со счётчиками, а быстрый поиск в списке «Люди» находит и по именам родителей."
+      },
+      {
+        "en": "If the app's local database can't open, a recovery screen offers to reload, restore a backup or start empty.",
+        "fr": "Si la base de données locale ne s'ouvre pas, un écran de récupération propose de recharger, de restaurer une sauvegarde ou de repartir de zéro.",
+        "ru": "Если локальная база данных не открывается, экран восстановления предложит перезагрузить, восстановить резервную копию или начать с нуля."
+      }
+    ]
+  },
+  {
     "version": "1.3.0",
     "items": [
       {
