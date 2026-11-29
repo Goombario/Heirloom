@@ -1,3 +1,5 @@
+import type { TreeLifespan } from '@/app/components/tree/types';
+
 export type TreeMode = 'descendants' | 'ancestors' | 'focus';
 
 export interface TreePersonInfo {
@@ -49,4 +51,34 @@ export function keepModeFor(current: TreeMode, info: { hasAncestors?: boolean; h
     if (current === 'ancestors' && info?.hasAncestors) return 'ancestors';
     if (current === 'descendants' && info?.hasDescendants) return 'descendants';
     return bestModeFor(info);
+}
+
+/** A drawn person's face: what the tree payload holds for a card, spouse or sibling. */
+export interface DrawnPersonFace {
+    id: number;
+    name: string;
+    lifespan?: TreeLifespan;
+    photoMediaId: number | null;
+    focalX?: number;
+    focalY?: number;
+    focalRadius?: number | null;
+    sex?: string | null;
+}
+
+/**
+ * Finds a person anywhere the canvas draws them (#257): every tree passed (the
+ * main tree, and in focus view its left, centre and right trees), through
+ * children, spouses and ancestor-mode siblings. Focus view's `tree` is only the
+ * paternal chain, so looking there alone missed the focus person, their
+ * siblings and those siblings' children.
+ */
+export function findDrawnPerson(roots: unknown[], id: number): DrawnPersonFace | null {
+    const stack = roots.filter(Boolean) as unknown[];
+    while (stack.length > 0) {
+        const n = stack.pop() as { id?: unknown; children?: unknown[]; spouses?: unknown[]; siblings?: unknown[] } | null;
+        if (!n || typeof n !== 'object') continue;
+        if (n.id === id) return n as DrawnPersonFace;
+        for (const list of [n.children, n.spouses, n.siblings]) if (Array.isArray(list)) stack.push(...list);
+    }
+    return null;
 }

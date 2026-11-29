@@ -183,18 +183,8 @@ export interface FlowNodeData {
   gapOf?: GapTarget;
   /** Set on empty slots when the viewer can edit: opens the add-a-parent finder at the slot. */
   onAddParent?: (gap: GapTarget, anchor: HTMLElement) => void;
-  /** One couple card (#248): the person's one partner, drawn as the card's right
-   *  half (the lower row of a horizontal bar). Each half opens its own person. */
-  partner?: Spouse;
-  /** The partner half's display data, decorated like the person's own. */
-  partnerView?: PartnerView;
-  /** A numbered join between a person and one of several partners (#248): the
-   *  marriage's number. Its children's lines leave from it. */
-  joinNumber?: number;
-  /** A join's two people: the person and that marriage's partner. */
-  joinOf?: [number, number];
   /** "How are they related?" (#256): this card is person 1, person 2, on the path
-   *  between them, or faded. The partner half of a couple card has its own. */
+   *  between them, or faded. */
   relate?: 'first' | 'second' | 'on' | 'dim';
   isSelected?: boolean; // True for the root/leaf person being viewed
   isSidebarSelected?: boolean; // True for the person clicked to open sidebar
@@ -217,15 +207,6 @@ export interface FlowNodeData {
   /** DEBUG (horizontal bar review): zoom level below which the bar switches to
    *  zoomed-out mode (name-only, scaled). Default 0.6. */
   barZoomThreshold?: number;
-}
-
-/** What a couple card's partner half shows, beside the person's own fields. */
-export interface PartnerView {
-  isSidebarSelected: boolean;
-  relate?: 'first' | 'second' | 'on' | 'dim';
-  secondName?: string | null;
-  mainName?: string;
-  underText?: string | null;
 }
 
 /**

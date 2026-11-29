@@ -65,7 +65,9 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
     useEffect(() => {
         if (!focusNameKey || focusedFor.current === focusNameKey || stale || isReadOnly) return;
         focusedFor.current = focusNameKey;
-        firstNameRef.current?.focus();
+        // preventScroll: the panel is still sliding in from off screen, and a plain
+        // focus scrolls the tree's clipped container to reveal it, jerking the canvas.
+        firstNameRef.current?.focus({ preventScroll: true });
         firstNameRef.current?.select();
     }, [focusNameKey, stale, isReadOnly]);
     // Only mounted while expanded, so this is 0 until the user opens the section

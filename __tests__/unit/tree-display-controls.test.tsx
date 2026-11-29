@@ -10,7 +10,7 @@ const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), partners: 'own', onPartnersChange: vi.fn(), view: 'descendants', ...over,
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), view: 'descendants', ...over,
 });
 const renderControls = (p: TreeDisplayProps) => render(
     <NextIntlClientProvider locale="en" messages={en}><TreeDisplayControls {...p} /></NextIntlClientProvider>,
@@ -83,33 +83,17 @@ describe('TreeDisplayControls', () => {
         expect(q.onSecondNameTypeChange).toHaveBeenCalledWith(null);
     });
 
-    // #250: Compact (today) or Even, with a help line for the view; none in focus.
-    it('picks an arrangement and explains it for the view', () => {
+    // #250: Compact (today) or Even; focus has its own, and says so.
+    it('picks an arrangement, with a note only in focus', () => {
         const p = props();
         const { unmount } = renderControls(p);
         const group = screen.getByRole('radiogroup', { name: en.treeView.arrangement });
-        expect(screen.getByText(en.treeView.arrangement_help_descendants)).toBeTruthy();
+        expect(screen.queryByText(en.treeView.arrangement_focus_na)).toBeNull();
         fireEvent.click(within(group).getByRole('radio', { name: en.treeView.arrangement_even }));
         expect(p.onArrangementChange).toHaveBeenCalledWith('even');
         unmount();
-        const a = renderControls(props({ view: 'ancestors' }));
-        expect(screen.getByText(en.treeView.arrangement_help_ancestors)).toBeTruthy();
-        a.unmount();
         renderControls(props({ view: 'focus' }));
         expect(screen.getByText(en.treeView.arrangement_focus_na)).toBeTruthy();
-    });
-
-    // #248: Own cards (today) or One couple card; focus keeps its own cards.
-    it('picks how partners are drawn', () => {
-        const p = props();
-        const { unmount } = renderControls(p);
-        const group = screen.getByRole('radiogroup', { name: en.treeView.partners });
-        expect(screen.getByText(en.treeView.partners_help)).toBeTruthy();
-        fireEvent.click(within(group).getByRole('radio', { name: en.treeView.partners_couple }));
-        expect(p.onPartnersChange).toHaveBeenCalledWith('couple');
-        unmount();
-        renderControls(props({ view: 'focus' }));
-        expect(screen.getByText(en.treeView.partners_focus_na)).toBeTruthy();
     });
 
     // #249: Tight, Normal (today's gaps) and Roomy.
@@ -122,13 +106,21 @@ describe('TreeDisplayControls', () => {
         expect(p.onSpacingChange).toHaveBeenCalledWith('roomy');
     });
 
+    it('turns the empty parent slots off', () => {
+        const p = props();
+        renderControls(p);
+        const sw = screen.getByRole('switch', { name: en.treeView.show_empty_slots });
+        expect(sw.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(sw);
+        expect(p.onShowGapsChange).toHaveBeenCalledWith(false);
+    });
+
     // #12: the line under the name, Dates by default, for both orientations.
     it('picks what goes under the name', () => {
         const p = props();
         renderControls(p);
         const field = screen.getByRole('combobox', { name: en.treeView.under_name });
         expect(field.textContent).toContain(en.treeView.under_name_dates);
-        expect(screen.getByText(en.treeView.under_name_help)).toBeTruthy();
         fireEvent.click(field);
         expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
             en.treeView.under_name_dates, en.treeView.under_name_occupation, en.treeView.under_name_residence, en.treeView.under_name_birthplace,

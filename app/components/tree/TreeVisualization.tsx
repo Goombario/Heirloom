@@ -21,13 +21,12 @@ import { Search } from '@/lib/icons';
 import PersonNode from './PersonNode';
 import PedigreeGapNode from './PedigreeGapNode';
 import PersonBarNode from './PersonBarNode';
-import { CoupleNode, CoupleBarNode, PartnerJoinNode } from './CoupleNode';
 import { relateRoles, type RelatePair } from '@/lib/tree/relate';
 import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
-import type { TreeSpacing, TreeArrangement, TreePartners } from '@/lib/tree/geometry';
-import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type PartnerView, type GapTarget } from './types';
+import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
+import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget } from './types';
 import { PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, personCardHeight } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
@@ -122,33 +121,12 @@ function underNameData(
   return { underName, underText: cardFacts?.[personId]?.[underName] ?? null };
 }
 
-/** A couple card's partner half (#248): the same decoration as a card of their own. */
-function partnerViewData(
-  partnerId: number,
-  selectedId: number | null | undefined,
-  type: TreeSecondNameType | null,
-  cardNames: Record<number, TreeCardNames> | undefined,
-  underName: TreeUnderName,
-  cardFacts: Record<number, TreeCardFacts> | undefined,
-): PartnerView {
-  const names = secondNameData(partnerId, type, cardNames);
-  return {
-    isSidebarSelected: selectedId != null && partnerId === selectedId,
-    ...(names.secondNameOn ? { secondName: names.secondName } : {}),
-    ...(names.mainName ? { mainName: names.mainName } : {}),
-    ...(underName !== 'dates' ? { underText: underNameData(partnerId, underName, cardFacts).underText ?? null } : {}),
-  };
-}
-
 /**
  * Register custom node types
  */
 const nodeTypes: NodeTypes = {
   person: PersonNode,
   personBar: PersonBarNode,
-  couple: CoupleNode,
-  coupleBar: CoupleBarNode,
-  partnerJoin: PartnerJoinNode,
   pedigreeGap: PedigreeGapNode,
   pedigreeGapBar: PedigreeGapNode,
 };
@@ -190,8 +168,9 @@ interface TreeVisualizationProps {
   spacing?: TreeSpacing;
   /** The Display menu's Arrangement (#250), a layout input; Compact is today's. */
   arrangement?: TreeArrangement;
-  /** The Display menu's Partners (#248), a layout input; Own cards is today's. */
-  partners?: TreePartners;
+  /** Display › Empty parent slots: the Even ancestors chart's dashed slots for
+   *  unknown parents. Decoration only; the slots keep their space when hidden. */
+  showGaps?: boolean;
   /** "How are they related?" (#256): the two people and the path between them
    *  (empty until it is known). Decoration only; never a layout input. */
   relate?: { pair: RelatePair; path: number[] };
@@ -219,7 +198,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', partners = 'own', relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -245,7 +224,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   const secondName = secondNameType != null && (layoutModeId === 'focus' || orientation === 'vertical');
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
-    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, partners },
+    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement },
   );
 
   // React Flow state management
@@ -368,7 +347,10 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // re-runs d3.
   React.useEffect(() => {
     const selectedId = sidebarSelectedIdRef.current;
-    const nodesWithCallback = layoutNodes.map((node) => ({
+    // Display › Empty parent slots: off drops the dashed slots and their dotted lines.
+    const shownNodes = showGaps ? layoutNodes : layoutNodes.filter((n) => !n.data.placeholder);
+    const shownEdges = showGaps ? layoutEdges : layoutEdges.filter((e) => !(e.data as { missing?: boolean } | undefined)?.missing);
+    const nodesWithCallback = shownNodes.map((node) => ({
       ...node,
       data: {
         ...node.data,
@@ -381,27 +363,17 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         barZoomThreshold,
         ...secondNameData(node.data.person.id, secondName ? secondNameType : null, cardNames),
         ...underNameData(node.data.person.id, underName, cardFacts),
-        ...(node.data.partner ? { partnerView: partnerViewData(node.data.partner.id, selectedId, secondName ? secondNameType : null, cardNames, underName, cardFacts) } : {}),
       },
     }));
     // The comparison (#256): roles on the cards, the path's lines in copper.
-    const roles = relate ? relateRoles(nodesWithCallback, layoutEdges, relate.pair, relate.path) : null;
+    const roles = relate ? relateRoles(nodesWithCallback, shownEdges, relate.pair, relate.path) : null;
     setNodes(roles ? nodesWithCallback.map((node) => {
       const r = roles.node.get(node.id);
-      const pr = roles.partner.get(node.id);
-      if (!r && !pr) return node;
-      return {
-        ...node,
-        data: {
-          ...node.data,
-          ...(r ? { relate: r } : {}),
-          ...(pr && node.data.partnerView ? { partnerView: { ...node.data.partnerView, relate: pr } } : {}),
-        },
-      };
+      return r ? { ...node, data: { ...node.data, relate: r } } : node;
     }) : nodesWithCallback);
 
     // Inject colorblindMode into branch edges so the custom edge renderer can show/hide shapes
-    const edgesWithMode = layoutEdges.map((edge) => {
+    const edgesWithMode = shownEdges.map((edge) => {
       const withMode = edge.type === 'branch' ? { ...edge, data: { ...edge.data, colorblindMode } } : edge;
       const r = roles?.edge.get(edge.id);
       if (r === 'on') return { ...withMode, zIndex: 1, style: { ...withMode.style, stroke: 'var(--color-primary)', strokeWidth: 3, strokeDasharray: undefined } };
@@ -420,7 +392,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         requestAnimationFrame(() => setIsPositioned(true));
       }, 50);
     }
-  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, barZoomThreshold, fitViewVersion, fitViewWithAnchor]);
+  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor]);
 
   // Surgical selection update: flip isSidebarSelected only on the nodes whose
   // selection state actually changed (previously- and newly-selected), leaving
@@ -430,13 +402,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     setNodes((nds) =>
       nds.map((node) => {
         const selected = sidebarSelectedId != null && node.data.person.id === sidebarSelectedId;
-        const pv = node.data.partnerView;
-        const partnerSelected = sidebarSelectedId != null && node.data.partner?.id === sidebarSelectedId;
-        if (!!node.data.isSidebarSelected === selected && (!pv || pv.isSidebarSelected === partnerSelected)) return node;
-        return {
-          ...node,
-          data: { ...node.data, isSidebarSelected: selected, ...(pv ? { partnerView: { ...pv, isSidebarSelected: partnerSelected } } : {}) },
-        };
+        if (!!node.data.isSidebarSelected === selected) return node;
+        return { ...node, data: { ...node.data, isSidebarSelected: selected } };
       }),
     );
   }, [sidebarSelectedId, setNodes]);

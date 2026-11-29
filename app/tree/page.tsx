@@ -20,7 +20,7 @@ import { useIsMobile } from '@/app/hooks/useIsMobile';
 import type { TreeDisplayProps } from './TreeDisplayControls';
 import { TreeOverlays } from './TreeOverlays';
 import type { TreeRootFace } from './TreeControlBar';
-import type { TreeLifespan, TreeNode } from '@/app/components/tree/types';
+import { findDrawnPerson } from './tree-page-helpers';
 import type { PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
 import { TreePersonMenu, type TreePersonMenuActions } from './TreePersonMenu';
 import { addRelativeHref } from '@/app/people/view/addRoleParam';
@@ -95,7 +95,10 @@ function TreePageContent() {
   const canEdit = activePermission != null && activePermission !== 'view';
   const [menu, setMenu] = useState<PersonMenuRequest | null>(null);
   const [focusNameKey, setFocusNameKey] = useState(0);
-  const menuPerson = menu ? findPersonFace(treeData?.tree, menu.personId) : null;
+  // Focus view's tree is only the paternal chain, so the people search every drawn tree.
+  const ft = treeData?.focusTrees;
+  const drawnRoots = [treeData?.tree, ft?.center, ft && ft.stage === 'D' ? ft.left : null, ft && ft.stage === 'D' ? ft.right : null];
+  const menuPerson = menu ? findDrawnPerson(drawnRoots, menu.personId) : null;
   const menuActions = (id: number): TreePersonMenuActions => ({
     open: () => { if (guardNavigation()) router.push(`/people/view?id=${id}`); },
     focus: () => { guardedPersonSelect(id); },
@@ -120,7 +123,7 @@ function TreePageContent() {
   const {
     colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
     secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
-    partners, setPartners,
+    showGaps, setShowGaps,
   } = useTreeDisplayPrefs();
 
   const phase = useLoadPhase(loading);
@@ -146,7 +149,7 @@ function TreePageContent() {
   const allPeople = treeData?.allPeople;
   const nameOf = useCallback((id: number) => allPeople?.find((p) => p.id === id)?.name ?? '', [allPeople]);
   const drawn = useMemo(() => drawnPeople(displayFocusTrees ?? displayTree ?? treeData?.tree), [displayFocusTrees, displayTree, treeData]);
-  const rootFace: TreeRootFace | null = findInTree(treeData?.tree, selectedRootId);
+  const rootFace: TreeRootFace | null = selectedRootId == null ? null : findDrawnPerson(drawnRoots, selectedRootId);
   // The chrome renders before the data does, so its controls must read as
   // "not yet" rather than as "unavailable": without this, the mode buttons were
   // clickable but inert (handleModeChange needs a root), Focus View claimed
@@ -183,8 +186,8 @@ function TreePageContent() {
     onSpacingChange: setSpacing,
     arrangement,
     onArrangementChange: setArrangement,
-    partners,
-    onPartnersChange: setPartners,
+    showGaps,
+    onShowGapsChange: setShowGaps,
     view: mode,
   };
 
@@ -285,7 +288,7 @@ function TreePageContent() {
               underName={underName}
               spacing={spacing}
               arrangement={arrangement}
-              partners={partners}
+              showGaps={showGaps}
               relate={isMobile ? undefined : relating.relate}
               cardFacts={treeData.cardFacts}
               barZoomThreshold={barZoomThreshold}
@@ -300,6 +303,7 @@ function TreePageContent() {
                 lifespan={menuPerson.lifespan}
                 actions={menuActions(menu.personId)}
                 onClose={() => setMenu(null)}
+                onReopen={setMenu}
               />
             )}
             {gapPick && (
@@ -331,32 +335,6 @@ function TreePageContent() {
       <TreeOverlays isSavingTree={isSavingTree} isExporting={isExporting} />
     </PageShell>
   );
-}
-
-/** A drawn person's name and dates, for the head of their menu (#257). */
-function findPersonFace(node: TreeNode | null | undefined, id: number): { name: string; lifespan?: TreeLifespan } | null {
-  if (!node) return null;
-  const stack: TreeNode[] = [node];
-  while (stack.length > 0) {
-    const n = stack.pop() as TreeNode;
-    if (n.id === id) return { name: n.name, lifespan: n.lifespan };
-    for (const sp of n.spouses ?? []) if (sp.id === id) return { name: sp.name, lifespan: sp.lifespan };
-    if (n.children) stack.push(...n.children);
-  }
-  return null;
-}
-
-/** The root person's face for the control bar: the tree root, or the first match below it. */
-function findInTree(node: TreeNode | null | undefined, id: number | null): TreeRootFace | null {
-  if (!node || id == null) return null;
-  const stack: TreeNode[] = [node];
-  while (stack.length > 0) {
-    const n = stack.pop() as TreeNode;
-    if (n.id === id) return { photoMediaId: n.photoMediaId, focalX: n.focalX, focalY: n.focalY, focalRadius: n.focalRadius, sex: n.sex };
-    for (const sp of n.spouses ?? []) if (sp.id === id) return { photoMediaId: sp.photoMediaId, focalX: sp.focalX, focalY: sp.focalY, focalRadius: sp.focalRadius, sex: sp.sex };
-    if (n.children) stack.push(...n.children);
-  }
-  return null;
 }
 
 function TreeSuspenseFallback() {

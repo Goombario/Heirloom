@@ -194,7 +194,7 @@ function DisplayMenu({ display }: { display: TreeDisplayProps }) {
                     id={panelId}
                     role="dialog"
                     aria-label={t('display_title')}
-                    className="fixed z-50 w-72 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-[var(--shadow-lg)] text-text"
+                    className="fixed z-50 w-72 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-[var(--shadow-float)] text-text"
                     style={{ top: pos.top, right: pos.right }}
                 >
                     <TreeDisplayControls {...display} />

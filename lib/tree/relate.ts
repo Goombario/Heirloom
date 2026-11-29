@@ -38,10 +38,7 @@ export type RelateRole = 'first' | 'second' | 'on' | 'dim';
 
 /** The people a card stands for; a line between two cards joins any of them. */
 function peopleOf(n: FlowNode): number[] {
-    // A join stands for the person and the partner of its marriage.
-    if (n.data.joinOf) return [...n.data.joinOf];
     const ids = [n.data.person.id];
-    if (n.data.partner) ids.push(n.data.partner.id);
     // A partner card's lines to children come from the couple, so they count for both.
     if (n.data.isSpouse && n.data.parentPersonId != null) ids.push(n.data.parentPersonId);
     return ids;
@@ -57,29 +54,24 @@ export function relateRoles(
     edges: FlowEdge[],
     pair: RelatePair,
     path: number[],
-): { node: Map<string, RelateRole>; partner: Map<string, RelateRole>; edge: Map<string, 'on' | 'dim'> } {
+): { node: Map<string, RelateRole>; edge: Map<string, 'on' | 'dim'> } {
     const node = new Map<string, RelateRole>();
-    const partner = new Map<string, RelateRole>();
     const edge = new Map<string, 'on' | 'dim'>();
-    if (pair.first == null) return { node, partner, edge };
+    if (pair.first == null) return { node, edge };
     const onPath = new Set(path);
     const hasPath = path.length > 1;
     const role = (id: number): RelateRole | null =>
         id === pair.first ? 'first' : id === pair.second ? 'second' : onPath.has(id) ? 'on' : hasPath ? 'dim' : null;
     // A repeat card points at the full card, which carries the role.
     for (const n of nodes) {
-        if (n.type === 'pedigreeGap' || n.type === 'pedigreeGapBar' || n.type === 'partnerJoin' || n.data.repeatOf) {
-            if (hasPath && n.type !== 'partnerJoin') node.set(n.id, 'dim');
+        if (n.type === 'pedigreeGap' || n.type === 'pedigreeGapBar' || n.data.repeatOf) {
+            if (hasPath) node.set(n.id, 'dim');
             continue;
         }
         const r = role(n.data.person.id);
-        const pr = n.data.partner ? role(n.data.partner.id) : null;
-        // A couple card fades only when neither half is on the path.
-        const own = r === 'dim' && pr != null && pr !== 'dim' ? null : r;
-        if (own) node.set(n.id, own);
-        if (pr && pr !== 'dim') partner.set(n.id, pr);
+        if (r) node.set(n.id, r);
     }
-    if (!hasPath) return { node, partner, edge };
+    if (!hasPath) return { node, edge };
 
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const steps = new Set<string>();
@@ -96,7 +88,7 @@ export function relateRoles(
         const on = a.some((x) => b.some((y) => steps.has(`${x}>${y}`)));
         edge.set(e.id, on ? 'on' : 'dim');
     }
-    return { node, partner, edge };
+    return { node, edge };
 }
 
 /** Every person drawn from a tree payload: cards, partners and ancestor-mode siblings. */
