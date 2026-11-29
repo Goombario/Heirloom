@@ -11,6 +11,18 @@ import { getOpenFailure, getServerOpenFailure, subscribeOpenFailure, clearOpenFa
 import { restoreErrorKey } from '@/lib/db/restore-errors';
 import { CURRENT_PG_MAJOR } from '@/lib/db/legacy-datadir';
 import { handOffImport } from '@/app/import-export/recoveryHandoff';
+import { openGedcomZip } from '@/lib/gedcom/zip-bundle';
+
+/** True when the .zip holds a tree the import page can read; checked before anything is erased. */
+async function isTreeZip(file: File): Promise<boolean> {
+  try {
+    const { default: JSZip } = await import('jszip');
+    const opened = await openGedcomZip(await JSZip.loadAsync(file));
+    return !('error' in opened);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The full-page screen when the local database can't open (#294): it covers the
@@ -62,8 +74,14 @@ export function RecoveryScreen({ failure }: { failure: OpenFailure }) {
     try {
       const db = await import('@/lib/db/connection.pglite');
       if (file.name.toLowerCase().endsWith('.zip')) {
-        // A .zip backup is a tree export with photos: clear the storage, open a
-        // fresh database, and finish on the import page with the file already chosen.
+        // A .zip backup is a tree export with photos: check it holds a tree first,
+        // then clear the storage, open a fresh database, and finish on the import
+        // page with the file already chosen.
+        if (!(await isTreeZip(file))) {
+          setError(t('zip_invalid'));
+          setBusy(null);
+          return;
+        }
         await db.eraseLocalDatabase();
         handOffImport(file);
         clearOpenFailure();

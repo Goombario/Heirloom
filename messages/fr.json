@@ -6039,6 +6039,7 @@
     "restore": "Restaurer depuis une sauvegarde",
     "restoring": "Restauration…",
     "restore_hint": "Une sauvegarde Heirloom : un fichier .hlbak, ou la sauvegarde .zip avec les photos.",
+    "zip_invalid": "Ce .zip n’est pas une sauvegarde Heirloom contenant un arbre. Rien n’a été effacé.",
     "start_empty": "Repartir de zéro",
     "erase_word": "EFFACER",
     "erase_confirm": "Tapez {word} pour effacer les données de l’arbre sur {where, select, computer {cet ordinateur} other {cet appareil}}.",

@@ -14,6 +14,9 @@ vi.mock('@/lib/data', () => ({ DATA_MODE: 'local' }));
 vi.mock('@/lib/desktop', () => ({ isDesktopApp: () => false }));
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const zipCheck = vi.hoisted(() => ({ ok: true }));
+vi.mock('jszip', () => ({ default: { loadAsync: vi.fn(async () => ({})) } }));
+vi.mock('@/lib/gedcom/zip-bundle', () => ({ openGedcomZip: vi.fn(async () => (zipCheck.ok ? { layout: {} } : { error: 'no_ged' })) }));
 
 const wrap = (failure: OpenFailure) => render(
     <NextIntlClientProvider locale="en" messages={en}><RecoveryScreen failure={failure} /></NextIntlClientProvider>,
@@ -23,7 +26,8 @@ const fail = (kind: OpenFailure['kind']): OpenFailure => ({ kind, message: 'Erro
 describe('sorting an open failure (#294)', () => {
     it('reads damage, quota and unknown engines, and a repeat as still', () => {
         expect(classifyOpenFailure(new Error('could not read block 12 in file "base/1/2"'), false)).toBe('damaged');
-        expect(classifyOpenFailure(new Error('Internal error opening backing store for indexedDB.open.'), false)).toBe('damaged');
+        // The browser's generic IndexedDB failure is often transient: Reload first.
+        expect(classifyOpenFailure(new Error('Internal error opening backing store for indexedDB.open.'), false)).toBe('reload');
         expect(classifyOpenFailure(new DOMException('full', 'QuotaExceededError'), false)).toBe('no-space');
         expect(classifyOpenFailure(new UnreadableDatabaseError(18), true)).toBe('unreadable');
         expect(classifyOpenFailure(new Error('Failed to fetch dynamically imported module'), false)).toBe('reload');
@@ -34,8 +38,9 @@ describe('sorting an open failure (#294)', () => {
         sessionStorage.clear();
         noteOpenFailure(new Error('x'), null);
         expect(getOpenFailure()?.kind).toBe('reload');
+        // A second failure in the same page load is still the first one.
         noteOpenFailure(new Error('x'), null);
-        expect(getOpenFailure()?.kind).toBe('still');
+        expect(getOpenFailure()?.kind).toBe('reload');
         clearOpenFailure();
         expect(getOpenFailure()).toBeNull();
         noteOpenFailure(new UnreadableDatabaseError(18), null);
@@ -88,6 +93,17 @@ describe('the recovery screen (#294)', () => {
         const hlbak = new File(['x'], 'tree.hlbak');
         fireEvent.change(input, { target: { files: [hlbak] } });
         await waitFor(() => expect(db.recoverFromBackup).toHaveBeenCalledWith(hlbak));
+    });
+
+    it('erases nothing for a .zip without a tree in it', async () => {
+        zipCheck.ok = false;
+        wrap(fail('damaged'));
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(input, { target: { files: [new File(['zip'], 'photos.zip')] } });
+        expect(await screen.findByText(/isn’t an Heirloom backup/)).toBeInTheDocument();
+        expect(db.eraseLocalDatabase).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+        zipCheck.ok = true;
     });
 
     it('puts the version, engine, stored engine, screen and message in the details', () => {

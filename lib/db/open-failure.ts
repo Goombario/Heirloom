@@ -32,7 +32,10 @@ export class UnreadableDatabaseError extends Error {
 /** Set for the rest of the session once an open has failed, so a second failure says so. */
 const FAILED_KEY = 'heirloom.openFailed';
 
-const DAMAGE = /could not read block|invalid page|could not locate a valid checkpoint record|checksum|Internal error opening backing store/i;
+// Only messages from the engine itself: the browser's generic "Internal error opening
+// backing store" also comes from private windows, profile locks and disk pressure,
+// so it gets Reload first like any other unrecognised failure.
+const DAMAGE = /could not read block|invalid page|could not locate a valid checkpoint record|checksum mismatch|page verification failed/i;
 const NO_SPACE = /QuotaExceeded|quota exceeded|no space left|ENOSPC/i;
 
 function errorText(err: unknown): string {
@@ -51,6 +54,8 @@ export function classifyOpenFailure(err: unknown, failedBefore: boolean): OpenFa
 
 let failure: OpenFailure | null = null;
 const listeners = new Set<() => void>();
+/** An open already failed in this page load: later failures before a reload are the same first one. */
+let failedThisLoad = false;
 
 export function getOpenFailure(): OpenFailure | null {
   return failure;
@@ -71,7 +76,8 @@ function failedThisSession(): boolean {
 
 /** Record a failed open: which screen, the message, and the stored engine version. */
 export function noteOpenFailure(err: unknown, storedMajor: number | null): void {
-  const kind = classifyOpenFailure(err, failedThisSession());
+  const kind = classifyOpenFailure(err, failedThisSession() && !failedThisLoad);
+  failedThisLoad = true;
   try { sessionStorage.setItem(FAILED_KEY, '1'); } catch { /* no marker: the next failure reads as the first */ }
   failure = { kind, message: errorText(err), storedMajor: err instanceof UnreadableDatabaseError ? err.storedMajor : storedMajor };
   listeners.forEach((l) => l());
@@ -80,6 +86,7 @@ export function noteOpenFailure(err: unknown, storedMajor: number | null): void 
 /** The database opened (or was replaced): no screen, and the next failure is a first one again. */
 export function clearOpenFailure(): void {
   try { sessionStorage.removeItem(FAILED_KEY); } catch { /* nothing to clear */ }
+  failedThisLoad = false;
   if (failure === null) return;
   failure = null;
   listeners.forEach((l) => l());

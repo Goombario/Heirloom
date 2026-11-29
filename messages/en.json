@@ -6039,6 +6039,7 @@
     "restore": "Restore from a backup",
     "restoring": "Restoring…",
     "restore_hint": "An Heirloom backup: a .hlbak file, or the .zip backup with photos.",
+    "zip_invalid": "That .zip isn’t an Heirloom backup with a tree in it. Nothing was erased.",
     "start_empty": "Start empty",
     "erase_word": "ERASE",
     "erase_confirm": "Type {word} to erase the tree data on this {where, select, computer {computer} other {device}}.",
