@@ -246,6 +246,9 @@ export interface BranchEdgeData {
   snapTo?: number;
   /** A dotted line to an empty pedigree slot (#306): an unknown parent, not a person. */
   missing?: boolean;
+  /** A child with one known parent beside a parent drawn with a partner (#309
+   *  fix A): dashed, from the parent's own card, with no shape marker. */
+  oneParent?: true;
   /** A line from a marriage join (#304): how far the join sits inside the parents'
    *  row, so the bus to the children runs below the cards, not through them. */
   joinDepth?: number;

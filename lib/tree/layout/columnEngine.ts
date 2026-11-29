@@ -548,6 +548,10 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
       // From a marriage join, the distance to the parents' row edge (#304).
       let joinDepth: number | undefined;
+      // A child with one known parent, beside a parent drawn with a partner (#309
+      // fix A): a dashed line from the parent's own card, with no branch shape, so
+      // it can't be read as either marriage's child.
+      let oneParent = false;
 
       if (orientation === 'down' && parentData.spouses?.length) {
         // Separate cards (#304): the line drops from the marriage's join, between
@@ -558,6 +562,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           sourceId = join;
           shapeIndex = spouseIdx;
           joinDepth = cardDepth / 2 - (spouseIdx - (parentData.spouses.length - 1) / 2) * SPOUSE_LANE_STEP;
+        } else {
+          oneParent = true;
         }
       } else if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
         // Multi-spouse: connect from the specific spouse so branches read apart.
@@ -573,8 +579,11 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         source: sourceId,
         target: mainId,
         type: parentMultiSpouse ? 'branch' : 'smoothstep',
-        style: { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
-        ...(parentMultiSpouse || joinDepth !== undefined
+        style: oneParent
+          ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '6,4' }
+          : { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
+        ...(oneParent ? { data: { oneParent: true as const } }
+          : parentMultiSpouse || joinDepth !== undefined
           ? { data: { ...(parentMultiSpouse ? { shapeIndex } : {}), ...(joinDepth !== undefined ? { joinDepth } : {}) } }
           : {}),
         sourceHandle: orientation === 'up' ? 'top' : 'bottom',

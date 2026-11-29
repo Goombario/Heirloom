@@ -159,3 +159,31 @@ describe('views that keep their lines', () => {
     expect(lines.every((e) => e.source === 'person-1-join1')).toBe(true);
   });
 });
+
+describe('a child with one known parent (#309 fix A)', () => {
+  test('beside one marriage: dashed, from the parent, no branch shape', () => {
+    const out = computeStandardLayout(onePartner, 'descendants', 'vertical');
+    const e = lineTo(out.edges, 'person-5');
+    expect(e.source).toBe('person-1');
+    expect(e.style?.strokeDasharray).toBe('6,4');
+    expect(e.data?.oneParent).toBe(true);
+    expect(e.data?.shapeIndex).toBeUndefined();
+    expect(lineTo(out.edges, 'person-3').style?.strokeDasharray).toBeUndefined();
+  });
+
+  test('beside two marriages: dashed, from the parent, not the first marriage\'s shape', () => {
+    const t = p(1, { spouses: [sp(2), sp(3)], children: [p(4, { otherParentId: 2 }), p(5, { otherParentId: 3 }), p(6)] });
+    const out = computeStandardLayout(t, 'descendants', 'vertical');
+    const e = lineTo(out.edges, 'person-6');
+    expect(e.source).toBe('person-1');
+    expect(e.style?.strokeDasharray).toBe('6,4');
+    expect(e.style?.stroke).toBe('var(--color-tree-edge)');
+    expect(e.data?.shapeIndex).toBeUndefined();
+    expect((lineTo(out.edges, 'person-4').data as { shapeIndex: number }).shapeIndex).toBe(0);
+  });
+
+  test('a lone parent keeps solid lines', () => {
+    const out = computeStandardLayout(p(1, { children: [p(2)] }), 'descendants', 'vertical');
+    expect(lineTo(out.edges, 'person-2').style?.strokeDasharray).toBeUndefined();
+  });
+});
