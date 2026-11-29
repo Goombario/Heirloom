@@ -68,6 +68,9 @@ export function handleApiError(error: unknown, fallback = 'Internal server error
             ...(error.usedBytes === undefined ? {} : { usedBytes: error.usedBytes }),
             ...(error.limitBytes === undefined ? {} : { limitBytes: error.limitBytes }),
             ...(error.remainingBytes === undefined ? {} : { remainingBytes: error.remainingBytes }),
+            ...(error.ownerName === undefined ? {} : { ownerName: error.ownerName }),
+            ...(error.treeName === undefined ? {} : { treeName: error.treeName }),
+            ...(error.ownerIsYou === undefined ? {} : { ownerIsYou: error.ownerIsYou }),
         }, { status: 507 });
     }
     if (error instanceof Error && error.message.includes('Access denied')) {

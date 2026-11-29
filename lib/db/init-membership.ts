@@ -1,6 +1,13 @@
 import { getAllowedEmails, getBootstrapEmail, isHostedProduction } from '@/lib/auth/allowed-emails';
 import type { DbExecutor } from './init-schema';
 
+/** Every admin log action. Literal SQL, never user input. */
+const LOG_ACTIONS = [
+  'invited', 'accepted', 'cancelled', 'role_changed', 'revoked', 'restored', 'bootstrap', 'seeded',
+  'limit_changed', 'default_limit_changed',
+] as const;
+const LOG_ACTIONS_SQL = LOG_ACTIONS.map((a) => `'${a}'`).join(', ');
+
 /**
  * Hosted membership (#656, ADR 0029): who may sign in to a hosted instance. These
  * tables live outside `initializeSchema` on purpose: the static/PGlite build and
@@ -11,7 +18,8 @@ import type { DbExecutor } from './init-schema';
  *   verified Google sign-in binds the row to that `Users` row and Google account
  *   and makes it `active`. Revoking keeps the row so Restore access works.
  * - "MemberLog": the admin log. Never the tree audit log, never undoable.
- * - "MembershipMeta": one-off markers, such as the AUTH_ALLOWED_EMAILS seed.
+ * - "MembershipMeta": one-off markers, such as the AUTH_ALLOWED_EMAILS seed, and the
+ *   default per-person media limit an admin saved (#292).
  */
 export async function initializeMembershipSchema(db: DbExecutor): Promise<void> {
   await db.query(`
@@ -47,8 +55,7 @@ export async function initializeMembershipSchema(db: DbExecutor): Promise<void> 
   await db.query(`
     CREATE TABLE IF NOT EXISTS "MemberLog" (
       "Id" SERIAL PRIMARY KEY,
-      "Action" TEXT NOT NULL CHECK ("Action" IN
-        ('invited', 'accepted', 'cancelled', 'role_changed', 'revoked', 'restored', 'bootstrap', 'seeded')),
+      "Action" TEXT NOT NULL CHECK ("Action" IN (${LOG_ACTIONS_SQL})),
       "MemberId" INTEGER,
       "Email" TEXT,
       "Role" TEXT,
@@ -58,6 +65,27 @@ export async function initializeMembershipSchema(db: DbExecutor): Promise<void> 
     );
   `);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_memberlog_created ON "MemberLog"("CreatedAt" DESC, "Id" DESC);`);
+
+  // The per-person media limit (#292, ADR 0055): NULL "MediaLimitBytes" is the
+  // default, "MediaUnlimited" is No limit. The default itself is a MembershipMeta key.
+  await db.query(`ALTER TABLE "Members" ADD COLUMN IF NOT EXISTS "MediaLimitBytes" BIGINT CHECK ("MediaLimitBytes" > 0);`);
+  await db.query(`ALTER TABLE "Members" ADD COLUMN IF NOT EXISTS "MediaUnlimited" BOOLEAN NOT NULL DEFAULT false;`);
+  // What a limit change was changed from and to, for the admin log line.
+  await db.query(`ALTER TABLE "MemberLog" ADD COLUMN IF NOT EXISTS "Detail" JSONB;`);
+  // An instance made before the limit actions has the older list: widen it once.
+  await db.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = '"MemberLog"'::regclass AND conname = 'MemberLog_Action_check'
+           AND pg_get_constraintdef(oid) NOT LIKE '%default_limit_changed%'
+      ) THEN
+        ALTER TABLE "MemberLog" DROP CONSTRAINT "MemberLog_Action_check";
+        ALTER TABLE "MemberLog" ADD CONSTRAINT "MemberLog_Action_check" CHECK ("Action" IN (${LOG_ACTIONS_SQL}));
+      END IF;
+    END $$;
+  `);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS "MembershipMeta" (

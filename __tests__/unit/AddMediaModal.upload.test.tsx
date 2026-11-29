@@ -456,7 +456,7 @@ describe('AddMediaModal: new files', () => {
         limitBytes: 100 * 1024 * 1024,
         remainingBytes: 18 * 1024 * 1024,
         percentUsed: 82,
-        quotaMode: 'tree',
+        quotaMode: 'person',
       }}
       onClose={vi.fn()}
       onUploaded={vi.fn()}

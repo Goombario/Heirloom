@@ -4,7 +4,8 @@ import { NotFoundError } from '@/lib/data/errors';
 const mocks = vi.hoisted(() => ({
   resolveMediaUploadTargets: vi.fn(),
   createCanonicalMedia: vi.fn(),
-  getMediaStorageUsed: vi.fn(),
+  assertOwnerHasRoom: vi.fn(),
+  storageLimitErrorFor: vi.fn(),
   getMediaByUploadIntent: vi.fn(),
   getMediaImportItem: vi.fn(),
   lockMediaImportItem: vi.fn(),
@@ -19,12 +20,15 @@ const mocks = vi.hoisted(() => ({
   primeThumbnailCache: vi.fn(),
 }));
 
+vi.mock('@/lib/services/media-quota', () => ({
+  assertOwnerHasRoom: mocks.assertOwnerHasRoom,
+  storageLimitErrorFor: mocks.storageLimitErrorFor,
+}));
 vi.mock('@/lib/services/media-upload-targets', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/media-upload-targets')>()),
   resolveMediaUploadTargets: mocks.resolveMediaUploadTargets,
 }));
 vi.mock('@/lib/db/queries/media', () => ({
-  getMediaStorageUsed: mocks.getMediaStorageUsed,
   getMediaByUploadIntent: mocks.getMediaByUploadIntent,
   patchMediaFile: vi.fn(),
   patchMediaTitle: vi.fn(),
@@ -107,7 +111,7 @@ describe('uploadMediaService mutation ordering', () => {
       caseId: null,
       owner: null,
     });
-    mocks.getMediaStorageUsed.mockResolvedValue(0);
+    mocks.assertOwnerHasRoom.mockResolvedValue(undefined);
     mocks.mkdir.mockResolvedValue(undefined);
     mocks.writeFile.mockResolvedValue(undefined);
     mocks.unlink.mockResolvedValue(undefined);
@@ -126,7 +130,7 @@ describe('uploadMediaService mutation ordering', () => {
     await expect(uploadMediaService({ ...params, file })).rejects.toBe(rejection);
 
     expect(arrayBuffer).not.toHaveBeenCalled();
-    expect(mocks.getMediaStorageUsed).not.toHaveBeenCalled();
+    expect(mocks.assertOwnerHasRoom).not.toHaveBeenCalled();
     expect(mocks.mkdir).not.toHaveBeenCalled();
     expect(mocks.writeFile).not.toHaveBeenCalled();
     expect(mocks.createCanonicalMedia).not.toHaveBeenCalled();
@@ -185,8 +189,8 @@ describe('uploadMediaService mutation ordering', () => {
 
     expect(mocks.lockTreeForUpdate).toHaveBeenCalledWith(10, expect.any(Object));
     expect(mocks.lockTreeForUpdate.mock.invocationCallOrder[0])
-      .toBeLessThan(mocks.getMediaStorageUsed.mock.invocationCallOrder[0]);
-    expect(mocks.getMediaStorageUsed.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.assertOwnerHasRoom.mock.invocationCallOrder[0]);
+    expect(mocks.assertOwnerHasRoom.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.createCanonicalMedia.mock.invocationCallOrder[0]);
     expect(mocks.primeThumbnailCache).toHaveBeenCalledWith(expect.objectContaining({
       original: expect.any(Buffer), userId: 2, size: 256, contentType: 'image/svg+xml',

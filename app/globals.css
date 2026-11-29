@@ -1122,6 +1122,12 @@ body::after {
 .dt-row:hover {
   background: var(--color-hover-surface);
 }
+/* The entrance animation leaves each row its own stacking context, so a row
+   menu would sit under the rows below it. Lift the row whose menu is open. */
+.dt-row:has([aria-haspopup="menu"][aria-expanded="true"]) {
+  position: relative;
+  z-index: 2;
+}
 
 /* Audit date-range calendar (react-day-picker) themed to app tokens */
 .audit-daterange {

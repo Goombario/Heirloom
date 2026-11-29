@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { MemberListRow, MemberLogRow, MemberRole, MemberRow } from '@/lib/db/queries/members';
+import type { MediaLimitMode, MemberListRow, MemberLogRow, MemberRole, MemberRow } from '@/lib/db/queries/members';
+import type { StorageOverview } from '@/lib/services/members';
 import type { OrphanMediaCheck } from '@/lib/services/orphan-media-check';
 
 /*
@@ -75,7 +76,31 @@ export function useMembers() {
       run(() => send<{ member: MemberRow }>(`/api/members/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'active' }) })),
     cancelInvite: (id: number) =>
       run(() => send<{ success: true }>(`/api/members/${id}`, { method: 'DELETE' })),
+    /** Change storage limit (#292): the default, their own (bytes), or none. */
+    setMediaLimit: (id: number, mode: MediaLimitMode, bytes?: number) =>
+      run(() => send<{ member: MemberRow }>(`/api/members/${id}`, { method: 'PATCH', body: JSON.stringify({ mediaLimit: { mode, bytes } }) })),
   };
+}
+
+/** The Storage tab's tiles and default limit (#288), fetched when the tab shows. */
+export function useStorageOverview(open: boolean, version: number) {
+  const [overview, setOverview] = useState<StorageOverview | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    fetch('/api/members/storage')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: StorageOverview) => { if (live) { setOverview(data); setFailed(false); } })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [open, version]);
+  return { overview, failed };
+}
+
+/** Change default: the limit for everyone without their own. */
+export function saveDefaultLimit(bytes: number): Promise<{ defaultLimitBytes: number }> {
+  return send('/api/members/storage', { method: 'PUT', body: JSON.stringify({ defaultLimitBytes: bytes }) });
 }
 
 /** The admin log, newest first, fetched when its tab first opens. */

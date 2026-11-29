@@ -123,7 +123,10 @@ export default function MediaStorageCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="eyebrow">{t('photo_storage_this_tree')}</div>
+          <div className="eyebrow">
+            {/* A server's limit is the owner's, across all their trees (#292). */}
+            {summary.ownerIsYou ? t('photo_storage_yours') : summary.ownerName ? t('photo_storage_owner', { name: summary.ownerName }) : t('photo_storage_this_tree')}
+          </div>
           <h2 className="mt-1 text-sm font-semibold text-text">{t('photo_storage_title')}</h2>
         </div>
         <strong className="tabular-nums text-xl font-semibold leading-none text-text" aria-label={t('photo_storage_percent', { percent: Math.round(percentUsed) })}>

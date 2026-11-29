@@ -112,11 +112,15 @@ export class UnauthorizedError extends Error {
   }
 }
 
-/** A per-tree storage quota (or the disk itself) is full (HTTP 507). */
+/** The tree owner's media limit (or the disk itself) is full (HTTP 507). */
 export interface StorageLimitMetadata {
   usedBytes?: number;
   limitBytes?: number;
   remainingBytes?: number;
+  /** A server's per-person limit (#292): whose space is full, and the tree the upload was for. */
+  ownerName?: string;
+  treeName?: string;
+  ownerIsYou?: boolean;
 }
 
 export class StorageLimitError extends Error {
@@ -125,6 +129,9 @@ export class StorageLimitError extends Error {
   readonly usedBytes?: number;
   readonly limitBytes?: number;
   readonly remainingBytes?: number;
+  readonly ownerName?: string;
+  readonly treeName?: string;
+  readonly ownerIsYou?: boolean;
 
   constructor(message = 'Storage limit reached', metadata: StorageLimitMetadata = {}) {
     super(message);
@@ -132,6 +139,9 @@ export class StorageLimitError extends Error {
     this.usedBytes = metadata.usedBytes;
     this.limitBytes = metadata.limitBytes;
     this.remainingBytes = metadata.remainingBytes;
+    this.ownerName = metadata.ownerName;
+    this.treeName = metadata.treeName;
+    this.ownerIsYou = metadata.ownerIsYou;
   }
 }
 

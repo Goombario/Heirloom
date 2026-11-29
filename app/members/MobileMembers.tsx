@@ -17,8 +17,8 @@ import { RolePickerRows } from './RolePickerRows';
 import type { useMembers } from './useMembers';
 
 /*
- * The phone Members page (#656), on the list page kit like People: the filter field
- * and chips (Active, Invited, Revoked, Admin log), full-width rows, Invited first
+ * The phone Members view (#656), on the list page kit like People: the filter field
+ * and chips (Active, Invited, Revoked; the Admin log has its own switch, #288), full-width rows, Invited first
  * then by name. A row opens a small sheet with that person's actions; role changes
  * apply at once with Undo, Revoke asks first. Invite is a full-height sheet.
  */
@@ -37,7 +37,6 @@ export function MobileMembersFilters({ query, onQuery, view, onView }: {
     { key: 'active', label: t('status_active') },
     { key: 'invited', label: t('status_invited') },
     { key: 'revoked', label: t('status_revoked') },
-    { key: 'log', label: t('tab_log') },
   ];
   return (
     <MobileListFilters value={query} onChange={onQuery} placeholder={t('filter_placeholder')}>

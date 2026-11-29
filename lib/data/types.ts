@@ -573,7 +573,12 @@ export interface MediaStorageSummary {
   limitBytes: number | null;
   remainingBytes: number | null;
   percentUsed: number | null;
-  quotaMode: 'tree' | 'device';
+  /** `person`: the tree owner's limit on a server (#292); `device`: no limit. */
+  quotaMode: 'person' | 'device';
+  /** The tree's owner, whose space this is (server only). */
+  ownerName?: string;
+  /** Whether the reader owns this tree, so the space is their own. */
+  ownerIsYou?: boolean;
 }
 
 export interface CreateMediaTagInput {

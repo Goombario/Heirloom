@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   sharp: vi.fn(),
   resolveMediaUploadTargets: vi.fn(),
-  getMediaStorageUsed: vi.fn(),
+  assertOwnerHasRoom: vi.fn(),
+  storageLimitErrorFor: vi.fn(),
   getMediaByUploadIntent: vi.fn(),
   createCanonicalMedia: vi.fn(),
   getClient: vi.fn(),
@@ -15,13 +16,16 @@ const mocks = vi.hoisted(() => ({
   primeThumbnailCache: vi.fn(),
 }));
 
+vi.mock('@/lib/services/media-quota', () => ({
+  assertOwnerHasRoom: mocks.assertOwnerHasRoom,
+  storageLimitErrorFor: mocks.storageLimitErrorFor,
+}));
 vi.mock('sharp', () => ({ default: mocks.sharp }));
 vi.mock('@/lib/services/media-upload-targets', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/media-upload-targets')>()),
   resolveMediaUploadTargets: mocks.resolveMediaUploadTargets,
 }));
 vi.mock('@/lib/db/queries/media', () => ({
-  getMediaStorageUsed: mocks.getMediaStorageUsed,
   getMediaByUploadIntent: mocks.getMediaByUploadIntent,
   patchMediaFile: vi.fn(),
   patchMediaTitle: vi.fn(),
@@ -47,7 +51,7 @@ describe('hosted upload Sharp safety', () => {
       scope: { treeId: 10, ownerId: 2, permission: 'edit' },
       personId: 11, caseId: null, owner: null,
     });
-    mocks.getMediaStorageUsed.mockResolvedValue(0);
+    mocks.assertOwnerHasRoom.mockResolvedValue(undefined);
     mocks.lockTreeForUpdate.mockResolvedValue(true);
     mocks.mkdir.mockResolvedValue(undefined);
     mocks.writeFile.mockResolvedValue(undefined);

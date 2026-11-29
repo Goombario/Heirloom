@@ -220,6 +220,13 @@ export default function AddMediaModal({
      *  details; keep the surface on translated copy. */
     function describeFailure(e: unknown, fileName: string | null): string {
         if (e instanceof StorageLimitError) {
+            // A server's per-person limit (#292): whose space is full, and only this tree.
+            if (e.treeName != null && e.limitBytes != null && (e.ownerIsYou || e.ownerName)) {
+                const limit = formatMediaBytes(e.limitBytes, locale);
+                return e.ownerIsYou
+                    ? tu('storage_you_full', { limit, tree: e.treeName })
+                    : tu('storage_owner_full', { owner: e.ownerName ?? '', first: (e.ownerName ?? '').split(/\s+/)[0], limit, tree: e.treeName });
+            }
             // The typed storage error keeps its specific wording.
             return e.usedBytes != null && e.limitBytes != null && e.remainingBytes != null
                 ? tu('storage_limit_details', {
@@ -412,7 +419,7 @@ export default function AddMediaModal({
         });
     }
 
-    const quotaWarning = storageSummary?.quotaMode === 'tree'
+    const quotaWarning = storageSummary?.quotaMode === 'person'
         && storageSummary.limitBytes != null
         && storageSummary.percentUsed != null
         && storageSummary.percentUsed >= 80

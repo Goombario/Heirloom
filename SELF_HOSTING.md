@@ -35,7 +35,7 @@ new version starts, so there is no separate migration step.
 | `AUTH_TRUST_HOST` | behind a proxy | `true` on Railway and most PaaS hosts |
 | `AUTH_BOOTSTRAP_EMAIL` | first start | The Google address of the first admin (see [First sign-in](#first-sign-in)) |
 | `DATA_DIR` | no | Media folder. The Docker image already sets `/data`. |
-| `MEDIA_TREE_QUOTA_BYTES` | no | Per-tree media limit. Default 100 MB. |
+| `MEDIA_TREE_QUOTA_BYTES` | no | Starting media limit per person, across every tree they own. Default 500 MB. Once an admin saves a default on the Admin page's Storage tab, that wins (ADR 0055). |
 | `DEBUG_LOGS` | no | `true` for verbose operational logs while debugging |
 | `SOURCE_URL` | if you change the code | Where people can get your copy's source. Read at build time; see [Source code link](#source-code-link). |
 | `HEIRLOOM_HOSTED` | no | `true` makes the About page say "Hosted server" instead of "Self-hosted server". Read at build time. |
