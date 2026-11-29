@@ -57,7 +57,6 @@ function TreePageContent() {
   // Focus view is vertical-only (Phase 1). useTreeData also commits 'vertical' to the
   // stored preference on entering focus; this guard covers the render before that
   // effect lands, so the canvas never flashes bars.
-  const effectiveOrientation = mode === 'focus' ? 'vertical' : orientation;
   // Every action that replaces the sidebar/focused person (search, canvas
   // double-click, and the sidebar's Focus person button) comes through this
   // one callback. The sidebar editor is registered in the shared provider, so
@@ -167,9 +166,8 @@ function TreePageContent() {
   const canFocus = (currentPersonInfo?.hasAncestors || currentPersonInfo?.hasDescendants) ?? false;
   // One settings bundle for the Display menu and the Display sheet below lg (#936).
   const display: TreeDisplayProps = {
-    orientation: effectiveOrientation,
+    orientation: orientation,
     onOrientationChange: setOrientation,
-    orientationDisabled: mode === 'focus',
     barZoomThreshold,
     onBarZoomThresholdChange: setBarZoomThreshold,
     depth,
@@ -276,7 +274,7 @@ function TreePageContent() {
             <TreeVisualization
               treeData={displayTree ?? treeData.tree}
               mode={mode}
-              orientation={effectiveOrientation}
+              orientation={orientation}
               focusTrees={displayFocusTrees}
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}

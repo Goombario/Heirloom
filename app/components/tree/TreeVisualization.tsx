@@ -149,7 +149,7 @@ const edgeTypes: EdgeTypes = {
 interface TreeVisualizationProps {
   treeData: TreeNode;
   mode?: 'descendants' | 'ancestors' | 'focus';
-  /** Card orientation for descendants/ancestors (focus is always vertical). */
+  /** Card orientation, focus view included (#337). */
   orientation?: 'vertical' | 'horizontal';
   focusTrees?: FocusTrees;
   onReady?: (instance: ReactFlowInstance) => void;
@@ -227,8 +227,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // nodes in the effect below, so opening the sidebar never re-runs d3.
   const layoutModeId = focusTrees ? 'focus' : (mode === 'focus' ? 'descendants' : mode);
   // The second name line is portrait-only: bar cards (horizontal) keep today's look.
-  // Focus is always laid out vertically, whatever `orientation` says.
-  const secondName = secondNameType != null && (layoutModeId === 'focus' || orientation === 'vertical');
+  const secondName = secondNameType != null && orientation === 'vertical';
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
     { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies },

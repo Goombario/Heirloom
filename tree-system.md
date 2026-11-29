@@ -228,19 +228,14 @@ laid out left-to-right instead of the portrait `PersonNode`.
   the date and lets the name wrap to two lines at a scaled size
   (`getZoomedOutFontSize`, shared via `personCardModel`). Threshold + date color
   are dev-tunable via a `Debug · bar` block in `TreeDisplayControls` (dev-only).
-- **Focus is vertical-only (Phase 1).** Its layout is axis-committed to horizontal
-  (left=paternal / right=maternal, Pass 3/3b corrects along X), so the toggle is
-  disabled in focus and `computeFocusLayout` never receives `orientation`.
-  Entering focus adopts `'vertical'` as the **session** orientation (effect in
-  `useTreeData`) rather than only overriding it at render time. It deliberately
-  does NOT persist — focus is often entered via the server's `suggestedMode`, so
-  writing `localStorage` there would silently rewrite a horizontal user's saved
-  preference; a reload restores whatever they actually chose. Previously the
-  session value survived focus untouched, so leaving focus via a direction toggle
-  snapped the canvas back to bars — which read as "the Root View toggle forced
-  horizontal layout" (Review 6, tranche 6). A direction toggle must never change
-  the orientation you are looking at. `page.tsx` keeps `effectiveOrientation` as a
-  same-render guard so the canvas cannot flash bars before that effect lands.
+- **Focus follows the orientation too (#337, option A).** `computeFocusLayout`
+  takes `orientation`: horizontal runs the same three passes with bar geometry
+  (pre-transpose a bar spans `BAR_CARD_HEIGHT` across and `BAR_CARD_WIDTH` along
+  the generation axis, so Pass 3/3b use that width), then `transposeToHorizontal`
+  without the mirror. Ancestors sit left of the focus person and descendants
+  right, the paternal side above and the maternal below, and partners stack under
+  the person as in the other horizontal views. The toggle is never disabled and
+  entering focus no longer switches the session to vertical.
 - UI: a Vertical/Horizontal segmented control in `TreeDisplayControls`, between
   Direction and Depth. At lg and up the control bar's Display menu (`TreeControlBar`,
   #71) opens it in a white popover, and below lg the header's Display button opens the same component in a bottom sheet

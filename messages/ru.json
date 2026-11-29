@@ -3191,7 +3191,6 @@
     "orientation": "Макет",
     "layout_vertical": "Вертикально",
     "layout_horizontal": "Горизонтально",
-    "orientation_focus_na": "Горизонтальный макет недоступен в режиме «Фокус».",
     "depth": "Глубина",
     "show_ages": "Показывать возраст",
     "show_living_status": "Показывать, жив ли человек",

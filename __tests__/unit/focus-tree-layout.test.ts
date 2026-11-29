@@ -9,6 +9,7 @@ import {
   INNER_GAP,
   FOCUS_Y,
   CENTER_X,
+  BAR_CARD_HEIGHT,
 } from '@/lib/tree/geometry';
 // The REAL production separation + mirror functions — not local replicas.
 // (An earlier version of this file re-implemented the separation formula and
@@ -305,5 +306,38 @@ describe('Pass 3b — side trees do not overlap each other', () => {
     const grandpaM = nodes.find((n) => n.id === 'person-130')!;
     expect(grandmaP.position.x + PERSON_CARD_WIDTH).toBeLessThan(-10);
     expect(grandpaM.position.x).toBeGreaterThan(86 - PERSON_CARD_WIDTH);
+  });
+
+  // #337 option A: the same chart on its side. Generations run left to right,
+  // the paternal side above, the maternal below, and bar cards never overlap.
+  describe('horizontal (#337)', () => {
+    const out = computeFocusLayout(focusTrees, false, 'normal', 'horizontal');
+    const at = (id: string) => out.nodes.find((n) => n.id === id && !n.data.isSpouse) ?? out.nodes.find((n) => n.id === id)!;
+
+    it('draws bar cards, ancestors left of the focus person and children right', () => {
+      expect(out.nodes.filter((n) => n.data.person?.id).every((n) => n.type === 'personBar')).toBe(true);
+      expect(at('person-100').position.x).toBeLessThan(at('person-102').position.x);
+      expect(at('person-120').position.x).toBeLessThan(at('person-100').position.x);
+      expect(at('person-110').position.x).toBeGreaterThan(at('person-102').position.x);
+    });
+
+    it('puts the paternal side above and the maternal side below', () => {
+      expect(at('person-120').position.y).toBeLessThan(at('person-130').position.y);
+      expect(at('person-121').position.y).toBeLessThan(at('person-131').position.y);
+    });
+
+    it('keeps cards in one column from overlapping', () => {
+      const bars = out.nodes.filter((n) => n.type === 'personBar');
+      for (const a of bars) for (const b of bars) {
+        if (a === b || a.position.x !== b.position.x) continue;
+        expect(Math.abs(a.position.y - b.position.y)).toBeGreaterThanOrEqual(BAR_CARD_HEIGHT);
+      }
+    });
+
+    it('runs parent lines left to right and centres the focus person', () => {
+      const line = out.edges.find((e) => e.target === 'person-110')!;
+      expect([line.sourceHandle, line.targetHandle]).toEqual(['right', 'left']);
+      expect(out.anchor).toEqual({ nodeId: 'person-102', placement: 'center' });
+    });
   });
 });

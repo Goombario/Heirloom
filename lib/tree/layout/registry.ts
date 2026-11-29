@@ -21,7 +21,7 @@ export interface TreeLayoutInput {
   tree?: TreeNode | null;
   /** Three-subtree input (focus mode). */
   focusTrees?: FocusTrees | null;
-  /** Card orientation. Applies to descendants/ancestors; focus ignores it. */
+  /** Card orientation, in every view (focus too since #337). */
   orientation?: 'vertical' | 'horizontal';
   /** Portrait cards carry the Display menu's second name line (taller cards,
    *  generations further apart). Vertical cards only; bars ignore it. */
@@ -51,11 +51,11 @@ const MODES: Record<string, TreeLayoutMode> = {
   },
   focus: {
     id: 'focus',
-    // Focus is vertical-only (Phase 1) — it ignores `orientation`. Focus without
-    // focusTrees (shouldn't happen — the API populates them for mode=focus)
-    // falls back to a descendants layout of whatever tree we have.
-    compute: ({ tree, focusTrees, secondName, spacing }) =>
-      focusTrees ? computeFocusLayout(focusTrees, secondName, spacing) : computeStandardLayout(tree ?? null, 'descendants', 'vertical', secondName, spacing),
+    // Focus follows `orientation` too (#337). Focus without focusTrees (shouldn't
+    // happen — the API populates them for mode=focus) falls back to a
+    // descendants layout of whatever tree we have.
+    compute: ({ tree, focusTrees, orientation, secondName, spacing }) =>
+      focusTrees ? computeFocusLayout(focusTrees, secondName, spacing, orientation) : computeStandardLayout(tree ?? null, 'descendants', orientation, secondName, spacing),
   },
 };
 

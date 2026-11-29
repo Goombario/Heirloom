@@ -37,7 +37,6 @@ export interface TreeDisplayProps {
     orientation: 'vertical' | 'horizontal';
     onOrientationChange: (o: 'vertical' | 'horizontal') => void;
     /** True in focus view — horizontal isn't available there (Phase 1). */
-    orientationDisabled: boolean;
     /** DEBUG (bar review): zoom threshold for the bar's name-only mode. */
     barZoomThreshold: number;
     onBarZoomThresholdChange: (v: number) => void;
@@ -94,7 +93,7 @@ const SECOND_NAME_LABEL = {
  * setting added later can't go missing at small widths again (#936).
  */
 export function TreeDisplayControls({
-    orientation, onOrientationChange, orientationDisabled,
+    orientation, onOrientationChange,
     barZoomThreshold, onBarZoomThresholdChange,
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
@@ -132,7 +131,6 @@ export function TreeDisplayControls({
                 <SegmentedControl
                     fullWidth
                     aria-label={t('orientation')}
-                    disabled={orientationDisabled}
                     value={orientation}
                     onChange={(v) => onOrientationChange(v as typeof orientation)}
                     options={[
@@ -140,9 +138,6 @@ export function TreeDisplayControls({
                         { v: 'horizontal', l: t('layout_horizontal'), icon: <TreeIconHorizontal /> },
                     ]}
                 />
-                {orientationDisabled && (
-                    <div className="muted text-xs mt-1">{t('orientation_focus_na')}</div>
-                )}
             </div>
 
             <div>
@@ -226,7 +221,7 @@ export function TreeDisplayControls({
 
             {/* DEBUG — horizontal-bar review aid. Dev-only; not shipped. Tunes the
                 zoom-out threshold live. */}
-            {process.env.NODE_ENV === 'development' && orientation === 'horizontal' && !orientationDisabled && (
+            {process.env.NODE_ENV === 'development' && orientation === 'horizontal' && (
                 <div className="border-t border-t-[color:var(--border)] border-dashed pt-2.5">
                     <div className="eyebrow mb-2" style={{ color: 'var(--text-muted)' }}>Debug · bar</div>
 

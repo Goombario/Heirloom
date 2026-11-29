@@ -56,24 +56,6 @@ export function useTreeData() {
         setFitViewVersion((v) => v + 1); // reframe — the bar layout has a different extent
     }, []);
 
-    // Focus view is vertical-only (Phase 1). Adopt vertical as the *session* state
-    // on entering focus rather than overriding it at render time only: the rail
-    // showed neither orientation as active while focus rendered vertical, so
-    // toggling back to root/leaf view snapped the canvas to horizontal bars —
-    // which reads as "the root-view toggle forced horizontal layout". A mode
-    // toggle must never change the layout you are looking at.
-    //
-    // Deliberately NOT setOrientation(): that persists. Focus is often entered by
-    // the server's suggestedMode rather than by choice, so persisting here would
-    // silently rewrite a horizontal user's saved preference for every future
-    // session. A reload still restores whatever they actually chose.
-    useEffect(() => {
-        if (mode === 'focus') {
-            setOrientationState('vertical');
-            setFitViewVersion((v) => v + 1);
-        }
-    }, [mode]);
-
     const { exportAsJPEG, isExporting, setReactFlowInstance, containerRef } = useTreeExport();
 
     const lastLoadKeyRef = useRef<string | null>(null);

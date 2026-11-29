@@ -3191,7 +3191,6 @@
     "orientation": "Disposition",
     "layout_vertical": "Vertical",
     "layout_horizontal": "Horizontal",
-    "orientation_focus_na": "L'horizontal n'est pas disponible en vue focalisée.",
     "depth": "Profondeur",
     "show_ages": "Afficher les âges",
     "show_living_status": "Afficher le statut vivant ou décédé",

@@ -6,7 +6,7 @@ import en from '@/messages/en.json';
 import { TreeDisplayControls, type TreeDisplayProps } from '@/app/tree/TreeDisplayControls';
 
 const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
-    orientation: 'vertical', onOrientationChange: vi.fn(), orientationDisabled: false,
+    orientation: 'vertical', onOrientationChange: vi.fn(),
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
@@ -27,12 +27,6 @@ describe('TreeDisplayControls', () => {
         fireEvent.change(slider, { target: { value: '2' } });
         fireEvent.keyUp(slider);
         expect(p.onDepthCommit).toHaveBeenCalledWith(2);
-    });
-
-    it('disables orientation in focus view and says why', () => {
-        renderControls(props({ orientationDisabled: true }));
-        expect(screen.getByText(en.treeView.orientation_focus_na)).toBeTruthy();
-        expect((screen.getByRole('radio', { name: new RegExp(en.treeView.layout_horizontal) }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     // "Show ages" moved here from Options › Experimental (#271).

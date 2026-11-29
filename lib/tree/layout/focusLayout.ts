@@ -12,10 +12,17 @@
  * The focus person appears exactly once at the horizontal canvas center.
  * Deduplication priority: CENTER > LEFT > RIGHT. Cross-cluster edges that
  * bypass the center are suppressed.
+ *
+ * Horizontal (#337, option A): the same passes run with bar geometry, then the
+ * whole chart is transposed as the standard horizontal views are. Generations
+ * run left to right (ancestors left, descendants right), the paternal side
+ * lands above and the maternal below, and partners stack under the person.
  */
 import type { FocusTrees, TreeNode, FlowNode, FlowEdge, LayoutOutput } from '@/app/components/tree/types';
 import {
   PERSON_CARD_WIDTH,
+  BAR_CARD_WIDTH,
+  BAR_CARD_HEIGHT,
   FOCUS_Y,
   CENTER_X,
   INNER_GAP,
@@ -24,12 +31,7 @@ import {
   personCardHeight,
 } from '@/lib/tree/geometry';
 import { nodeKeyToId, canonicalNodeId } from '@/lib/tree/keys';
-import { computeColumnLayout, layoutBounds } from './columnEngine';
-
-// Stage A fallback anchors for the side trees (Stage D anchors side trees at
-// the parents' CENTER positions instead).
-const LEFT_X = CENTER_X - INNER_GAP;                       // = -108
-const RIGHT_X = CENTER_X + PERSON_CARD_WIDTH + INNER_GAP;  // = +108
+import { computeColumnLayout, layoutBounds, transposeToHorizontal } from './columnEngine';
 
 // Canonical (dedup) identity comes from the shared NodeKey codec:
 // `center-person-4212-spouse0` and `right-person-4212` both canonicalize to
@@ -37,16 +39,39 @@ const RIGHT_X = CENTER_X + PERSON_CARD_WIDTH + INNER_GAP;  // = +108
 // mother-as-spouse inside CENTER against the mother-as-leaf inside RIGHT.
 const toCanonical = canonicalNodeId;
 
-export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = false, spacing: TreeSpacing = 'normal'): LayoutOutput {
+export function computeFocusLayout(
+  focusTrees: FocusTrees | null,
+  secondName = false,
+  spacing: TreeSpacing = 'normal',
+  orientation: 'vertical' | 'horizontal' = 'vertical',
+): LayoutOutput {
   if (!focusTrees) {
     return { nodes: [], edges: [], bounds: null, anchor: null };
   }
+  const horizontal = orientation === 'horizontal';
+  const out = layoutFocus(focusTrees, horizontal ? false : secondName, spacing, horizontal);
+  if (!horizontal) return out;
+  // Transposed, not mirrored: the vertical frame's up (ancestors) becomes left
+  // and its left (the paternal side) becomes up.
+  const t = transposeToHorizontal(out, { mirror: false });
+  return { nodes: t.nodes, edges: t.edges, bounds: layoutBounds(t.nodes, { width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT }), anchor: out.anchor };
+}
 
+function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeSpacing, horizontal: boolean): LayoutOutput {
   // The second name line makes every card taller and every generation further
   // apart; all three passes share it so their rows still line up.
   // The Spacing preset (#249) sets the gaps; Normal is today's.
-  const geometry = layoutGeometry({ horizontal: false, secondName, spacing });
-  const dims = { width: PERSON_CARD_WIDTH, height: personCardHeight(secondName) };
+  const geometry = layoutGeometry({ horizontal, secondName, spacing });
+  // Before the transpose a bar card spans its height across and its width along
+  // the generation axis.
+  const dims = horizontal
+    ? { width: BAR_CARD_HEIGHT, height: BAR_CARD_WIDTH }
+    : { width: PERSON_CARD_WIDTH, height: personCardHeight(secondName) };
+  const cardW = dims.width;
+  // Stage A fallback anchors for the side trees (Stage D anchors side trees at
+  // the parents' CENTER positions instead).
+  const LEFT_X = CENTER_X - INNER_GAP;
+  const RIGHT_X = CENTER_X + cardW + INNER_GAP;
 
   const focusId = focusTrees.focusPersonId;
   const isStageD = focusTrees.stage === 'D';
@@ -170,7 +195,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
       const prev = centerByY.get(y) ?? { minX: Infinity, maxX: -Infinity };
       centerByY.set(y, {
         minX: Math.min(prev.minX, n.position.x),
-        maxX: Math.max(prev.maxX, n.position.x + PERSON_CARD_WIDTH),
+        maxX: Math.max(prev.maxX, n.position.x + cardW),
       });
     }
 
@@ -181,7 +206,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
       const c = centerByY.get(y);
       if (c) {
         leftOverlap = Math.max(leftOverlap,
-          n.position.x + PERSON_CARD_WIDTH + geometry.minBranchGap - c.minX);
+          n.position.x + cardW + geometry.minBranchGap - c.minX);
       }
     }
 
@@ -217,7 +242,7 @@ export function computeFocusLayout(focusTrees: FocusTrees | null, secondName = f
       for (const n of leftResult.nodes) {
         if (centerCanonicalIds.has(toCanonical(n.id))) continue; // deduped, skip
         const y = Math.round(n.position.y);
-        leftMaxXByY.set(y, Math.max(leftMaxXByY.get(y) ?? -Infinity, n.position.x + PERSON_CARD_WIDTH));
+        leftMaxXByY.set(y, Math.max(leftMaxXByY.get(y) ?? -Infinity, n.position.x + cardW));
       }
 
       let crossOverlap = 0;
