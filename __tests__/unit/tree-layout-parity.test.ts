@@ -250,7 +250,9 @@ describe('horizontal orientation', () => {
   it('renders every node as personBar with axis-swapped edge handles', () => {
     const out = useTreeLayoutMode('descendants', { tree: multiSpouseTree(), orientation: 'horizontal' });
     expect(out.nodes.length).toBeGreaterThan(0);
-    expect(out.nodes.every((n) => n.type === 'personBar')).toBe(true);
+    // Cards are bars; the marriage joins (#304) the child lines leave from stay joins.
+    expect(out.nodes.every((n) => n.type === 'personBar' || (n.type === 'marriageJoin' && n.data.marriageJoin))).toBe(true);
+    expect(out.nodes.some((n) => n.type === 'personBar')).toBe(true);
 
     const spouseEdges = out.edges.filter((e) => e.type === 'spouse');
     expect(spouseEdges.length).toBeGreaterThan(0);

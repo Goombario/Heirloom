@@ -14,19 +14,21 @@ import ReactFlow, {
   EdgeTypes,
   ReactFlowProvider,
   ReactFlowInstance,
+  type Node,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { Search } from '@/lib/icons';
 
 import PersonNode from './PersonNode';
 import PedigreeGapNode from './PedigreeGapNode';
+import MarriageJoinNode from './MarriageJoinNode';
 import PersonBarNode from './PersonBarNode';
 import { relateRoles, type RelatePair } from '@/lib/tree/relate';
 import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
 import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
-import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget } from './types';
+import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNodeData } from './types';
 import { PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, personCardHeight } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
@@ -129,6 +131,7 @@ const nodeTypes: NodeTypes = {
   personBar: PersonBarNode,
   pedigreeGap: PedigreeGapNode,
   pedigreeGapBar: PedigreeGapNode,
+  marriageJoin: MarriageJoinNode,
 };
 
 /**
@@ -443,7 +446,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
 
   // Stable identity so the MiniMap (which redraws a rect per node on pan/zoom)
   // isn't handed a new nodeColor function every render.
-  const miniMapNodeColor = useCallback(() => nodeColor, [nodeColor]);
+  // A marriage join (#304) is a point on a line, not a card: leave it off the map.
+  const miniMapNodeColor = useCallback((n: Node<FlowNodeData>) => (n.data?.marriageJoin ? 'transparent' : nodeColor), [nodeColor]);
 
   const menuGestures = usePersonMenuGestures(isExporting ? undefined : onPersonMenu);
 

@@ -183,6 +183,11 @@ export interface FlowNodeData {
   gapOf?: GapTarget;
   /** Set on empty slots when the viewer can edit: opens the add-a-parent finder at the slot. */
   onAddParent?: (gap: GapTarget, anchor: HTMLElement) => void;
+  /** An unmarked join on a marriage line between separate cards (#304): the
+   *  marriage's children's lines leave from its middle. Draws nothing. */
+  marriageJoin?: true;
+  /** A marriage join's two people: the person and that marriage's partner. */
+  joinOf?: [number, number];
   /** "How are they related?" (#256): this card is person 1, person 2, on the path
    *  between them, or faded. */
   relate?: 'first' | 'second' | 'on' | 'dim';
@@ -238,6 +243,9 @@ export interface BranchEdgeData {
   snapTo?: number;
   /** A dotted line to an empty pedigree slot (#306): an unknown parent, not a person. */
   missing?: boolean;
+  /** A line from a marriage join (#304): how far the join sits inside the parents'
+   *  row, so the bus to the children runs below the cards, not through them. */
+  joinDepth?: number;
 }
 
 /**

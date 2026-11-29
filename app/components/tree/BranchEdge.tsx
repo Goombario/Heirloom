@@ -74,7 +74,16 @@ export default function BranchEdge({
     targetPosition === Position.Left || targetPosition === Position.Right;
   // A drop snapped onto a near child (#15) leaves the parent there instead.
   const snap = data?.snapTo;
+  // From a marriage join (#304) the line starts inside the parents' row; the bus
+  // sits midway between the row's edge and the child, as from a card.
+  const depth = data?.joinDepth;
+  const rowEdge = (from: number, pos: Position | undefined) =>
+    from + (pos === Position.Bottom || pos === Position.Right ? depth! : -depth!);
+  const centre = depth === undefined ? {}
+    : horizontal ? { centerX: (rowEdge(sourceX, sourcePosition) + targetX) / 2 }
+    : { centerY: (rowEdge(sourceY, sourcePosition) + targetY) / 2 };
   const [edgePath] = getSmoothStepPath({
+    ...centre,
     sourceX: snap !== undefined && !horizontal ? snap : sourceX,
     sourceY: snap !== undefined && horizontal ? snap : sourceY,
     sourcePosition,

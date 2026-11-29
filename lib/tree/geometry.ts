@@ -145,3 +145,12 @@ export function layoutGeometry(opts: { horizontal: boolean; secondName?: boolean
  *  bands in descendants and fixed pedigree slots in ancestors. */
 export const TREE_ARRANGEMENTS = ['compact', 'even'] as const;
 export type TreeArrangement = typeof TREE_ARRANGEMENTS[number];
+
+// ── Marriage joins (#304) ────────────────────────────────────────────────────
+
+/** The unmarked join a marriage's children's lines leave from, on its line in
+ *  the gap before the partner's card. */
+export const MARRIAGE_JOIN_SIZE = 18;
+/** Spacing between a multi-partner person's marriage lines (lanes), centred on
+ *  the card's middle. 14px keeps up to ~5 lanes inside a card. */
+export const SPOUSE_LANE_STEP = 14;
