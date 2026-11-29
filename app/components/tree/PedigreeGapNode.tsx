@@ -32,7 +32,7 @@ const PedigreeGapNode: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
   const gap = data.gapOf;
   const onAdd = data.onAddParent;
   if (gap && onAdd) {
-    const label = t('add_parent_for', { side: gap.slot === 0 ? 'father' : 'mother', name: gap.childName || t('this_person') });
+    const label = t('add_parent_for', { name: gap.childName || t('this_person') });
     return (
       <div style={style}>
         <button
@@ -84,7 +84,7 @@ const ParentStubNodeInner: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) 
             </div>
         );
     }
-    const label = t('add_parent_for', { side: gap.slot === 0 ? 'father' : 'mother', name: gap.childName || t('this_person') });
+    const label = t('add_parent_for', { name: gap.childName || t('this_person') });
     return (
         <div className={cls} style={style}>
             <span aria-hidden="true" className="tree-parent-stub__line" />

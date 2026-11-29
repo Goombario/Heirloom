@@ -3154,7 +3154,7 @@
     "loading": "Chargement de l'arbre généalogique...",
     "title": "Vue de l'arbre",
     "rooted_at": "enraciné sur",
-    "add_parent_for": "Ajouter {side, select, father {un père} mother {une mère} other {un parent}} pour {name}",
+    "add_parent_for": "Ajouter un parent pour {name}",
     "this_person": "cette personne",
     "no_tree": "Aucune donnée d'arbre",
     "no_tree_desc": "Ajoutez des personnes pour commencer votre arbre généalogique.",
