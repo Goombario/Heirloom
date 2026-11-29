@@ -1,5 +1,37 @@
 # Performance audit — baseline report
 
+## Current baseline: Node 26 on a synthetic tree (2026-11-29, #302)
+
+The scriptable baseline files (`api-latency.json`, `tree-layout.json`, `media-upload.json`,
+`summary.json`) were re-recorded on **Node 26.13.1** against a **synthetic** tree, so any machine or
+cloud session can rebuild the same dataset:
+
+```bash
+node scripts/perf/synthetic-gedcom.mjs 2500 /tmp/perf-2500.ged   # 2,500 people, 445 families, made-up names
+node scripts/perf/seed.mjs /tmp/perf-2500.ged
+```
+
+Production build (`next build` + `next start`, `DESKTOP_MODE=true`), Postgres 16 on :5433, a cloud
+container. To separate the runtime from the code, the same build was served on Node 24.13.0 and on
+Node 26.13.1, alternating five passes (24 ×2, 26 ×3; harness on the same Node as the server). The
+committed files are the last Node 26 pass. Warm p50 is the median across passes, with the pass range
+in brackets; times in ms.
+
+
+
+**Reading it.** No change is beyond pass-to-pass noise: every Node 26 range overlaps the Node 24
+range. Node 26 leans a few percent slower on the server endpoints; worth a look if a
+later run on other hardware shows the same lean. Tree-layout compute is sub-millisecond on this tree
+(the bench's root has a small subtree), so its percentages are noise.
+
+**Not comparable with the July numbers below.** Those were a private family tree of a different
+shape; the synthetic tree has deeper generations, so `/api/tree` returns ~490 KB and takes longer.
+`cwv.json` and `tree-fps.json` are browser measurements from the July run and were not re-recorded.
+
+---
+
+## July 2026 audit (Node 24, private dataset)
+
 **Date:** 2026-07-17 · **Commit:** `0b0d7da` (branch `perf/audit-harness` off `dev`)
 **Dataset:** a private family GEDCOM — **2,294 people / 867 families** in a dedicated
 `genealogy_perf` Postgres (Docker, :5433).
