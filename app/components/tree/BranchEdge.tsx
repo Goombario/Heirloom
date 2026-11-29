@@ -38,6 +38,11 @@ function ShapeMarker({ index, x, y, color, scale = 1 }: { index: number; x: numb
   }
 }
 
+/** How far past the card edge a card's line starts: React Flow's default 6px handle sits 4px out. */
+const CARD_HANDLE_OUT = 4;
+/** How far past its centre a marriage join's line starts: its handle is a centred 2px dot. */
+const JOIN_HANDLE_OUT = 1;
+
 /** React Flow's default smoothstep stalk: how far the line leaves a handle before turning. */
 const DEFAULT_STALK = 20;
 
@@ -77,8 +82,11 @@ export default function BranchEdge({
   // From a marriage join (#304) the line starts inside the parents' row; the bus
   // sits midway between the row's edge and the child, as from a card.
   const depth = data?.joinDepth;
+  // Measured from where a card's own line starts (its handle hangs past the card
+  // edge, while the join's sits at its centre), so every bus from the row lines up.
+  const reach = depth === undefined ? 0 : depth + CARD_HANDLE_OUT - JOIN_HANDLE_OUT;
   const rowEdge = (from: number, pos: Position | undefined) =>
-    from + (pos === Position.Bottom || pos === Position.Right ? depth! : -depth!);
+    from + (pos === Position.Bottom || pos === Position.Right ? reach : -reach);
   const centre = depth === undefined ? {}
     : horizontal ? { centerX: (rowEdge(sourceX, sourcePosition) + targetX) / 2 }
     : { centerY: (rowEdge(sourceY, sourcePosition) + targetY) / 2 };
