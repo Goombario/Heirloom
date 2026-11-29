@@ -20,7 +20,7 @@ import 'reactflow/dist/style.css';
 import { Search } from '@/lib/icons';
 
 import PersonNode from './PersonNode';
-import PedigreeGapNode from './PedigreeGapNode';
+import PedigreeGapNode, { ParentStubNode } from './PedigreeGapNode';
 import MarriageJoinNode from './MarriageJoinNode';
 import PersonBarNode from './PersonBarNode';
 import { relateRoles, type RelatePair } from '@/lib/tree/relate';
@@ -132,6 +132,8 @@ const nodeTypes: NodeTypes = {
   pedigreeGap: PedigreeGapNode,
   pedigreeGapBar: PedigreeGapNode,
   marriageJoin: MarriageJoinNode,
+  parentStub: ParentStubNode,
+  parentStubBar: ParentStubNode,
 };
 
 /**
@@ -446,8 +448,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
 
   // Stable identity so the MiniMap (which redraws a rect per node on pan/zoom)
   // isn't handed a new nodeColor function every render.
-  // A marriage join (#304) is a point on a line, not a card: leave it off the map.
-  const miniMapNodeColor = useCallback((n: Node<FlowNodeData>) => (n.data?.marriageJoin ? 'transparent' : nodeColor), [nodeColor]);
+  // A marriage join (#304) or a missing-parent stub (#307) is not a card: leave it off the map.
+  const miniMapNodeColor = useCallback((n: Node<FlowNodeData>) => (n.data?.marriageJoin || n.data?.stub ? 'transparent' : nodeColor), [nodeColor]);
 
   const menuGestures = usePersonMenuGestures(isExporting ? undefined : onPersonMenu);
 

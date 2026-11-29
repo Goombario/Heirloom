@@ -67,7 +67,7 @@ export function relateRoles(
     // A repeat card points at the full card, which carries the role.
     for (const n of nodes) {
         if (n.data.marriageJoin) continue; // draws nothing
-        if (n.type === 'pedigreeGap' || n.type === 'pedigreeGapBar' || n.data.repeatOf) {
+        if (n.data.placeholder || n.data.repeatOf) {
             if (hasPath) node.set(n.id, 'dim');
             continue;
         }

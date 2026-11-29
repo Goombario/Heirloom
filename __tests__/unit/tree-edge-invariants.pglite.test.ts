@@ -73,8 +73,9 @@ function breaches(out: LayoutOutput, horizontal: boolean, name: (id: number) => 
     if (!byId.has(e.source)) found.push(`edge ${label(e.id)} source missing`);
     if (!byId.has(e.target)) found.push(`edge ${label(e.id)} target missing`);
   }
-  // Cards only: a marriage join (#304) is a point on a marriage line, not a card.
-  const cards = out.nodes.filter((n) => n.type !== 'marriageJoin');
+  // Cards only: a marriage join (#304) is a point on a marriage line, and a
+  // missing-parent stub (#307) a mark in the generation gap; neither is a card.
+  const cards = out.nodes.filter((n) => n.type !== 'marriageJoin' && !n.data.stub);
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
     const a = cards[i].position, b = cards[j].position;
     if (Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h) found.push(`overlap ${label(cards[i].id)} / ${label(cards[j].id)}`);

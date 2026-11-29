@@ -87,6 +87,27 @@ export interface PedigreeGap {
 }
 
 /**
+ * An ancestor's two parent slots, father's then mother's, in an ancestors
+ * hierarchy (where a node's children are its parents): a known parent or null.
+ * Parents are in the order the record lists them, before the engine sorted them
+ * by birth year. Null when the person has more than two parents shown (two
+ * parent families), where slots have no meaning.
+ */
+export function parentSlots<T extends Placeable>(n: Node<T>): [Node<T> | null, Node<T> | null] | null {
+  const parents = n.children ?? [];
+  const listed = (n.data.children ?? []) as T[];
+  const order = (p: Node<T>) => listed.indexOf(p.data);
+  if (parents.length === 0) return [null, null];
+  if (parents.length === 1) return parents[0].data.sex === 'F' ? [null, parents[0]] : [parents[0], null];
+  if (parents.length === 2) {
+    const [a, b] = [...parents].sort((x, y) => order(x) - order(y));
+    const motherFirst = a.data.sex === 'F' && b.data.sex !== 'F';
+    return motherFirst ? [b, a] : [a, b];
+  }
+  return null;
+}
+
+/**
  * Pedigree slots: sets x and y on every node and returns the empty slots, or null
  * when some person has more than two parents shown (two parent families), which
  * no fixed chart can hold; the caller then keeps Compact.
@@ -104,25 +125,10 @@ export function placePedigree<T extends Placeable>(root: Node<T>, geometry: Layo
   const centreOf = (depth: number, index: number) => (index + 0.5) * span / 2 ** depth;
   const gaps: PedigreeGap[] = [];
 
-  const slotsOf = (n: Node<T>): (Node<T> | null)[] => {
-    const parents = n.children ?? [];
-    // The parents' order as the record lists them (partner 1, then partner 2),
-    // before the engine sorted them by birth year.
-    const listed = (n.data.children ?? []) as T[];
-    const order = (p: Node<T>) => listed.indexOf(p.data);
-    if (parents.length === 1) return parents[0].data.sex === 'F' ? [null, parents[0]] : [parents[0], null];
-    if (parents.length === 2) {
-      const [a, b] = [...parents].sort((x, y) => order(x) - order(y));
-      const motherFirst = a.data.sex === 'F' && b.data.sex !== 'F';
-      return motherFirst ? [b, a] : [a, b];
-    }
-    return [null, null];
-  };
-
   const place = (n: Node<T>, index: number): void => {
     n.x = centreOf(n.depth, index);
     n.y = n.depth * geometry.generationSpacing;
-    const slots = slotsOf(n);
+    const slots = parentSlots(n)!; // `fits`: at most two parents each
     slots.forEach((p, j) => {
       const childIndex = index * 2 + j;
       if (p) place(p, childIndex);

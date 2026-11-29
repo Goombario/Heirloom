@@ -179,6 +179,9 @@ export interface FlowNodeData {
    *  as a faint dashed box; editors can click it to add that parent (#305).
    *  `person` is a blank stand-in. */
   placeholder?: true;
+  /** A placeholder drawn as a missing-parent stub in Compact ancestors (#307):
+   *  a dashed stub and ring above the card, not a card-sized slot. */
+  stub?: true;
   /** An empty slot's child and side (0 = father's, 1 = mother's), for adding that parent (#305). */
   gapOf?: GapTarget;
   /** Set on empty slots when the viewer can edit: opens the add-a-parent finder at the slot. */
