@@ -40,3 +40,8 @@ updates:
       # bump them by hand in the same change as the runtime.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # TypeScript majors wait until typescript-eslint, eslint-config-next and
+      # Next's build-time type check support them (#287); bump those together
+      # by hand. Minor and patch updates still arrive in the monthly group.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
