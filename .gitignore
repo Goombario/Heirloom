@@ -13,6 +13,10 @@
 # testing
 /coverage
 /test-results/
+# Browser profiles and screenshots from local or cloud test runs (ux-audit writes
+# shots/); a profile holds the app's IndexedDB, which can contain a family tree.
+/profile/
+/shots/
 
 # next.js
 /.next/
