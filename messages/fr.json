@@ -3196,6 +3196,7 @@
     "show_ages": "Afficher les âges",
     "show_living_status": "Afficher le statut vivant ou décédé",
     "show_empty_slots": "Afficher les parents manquants",
+    "show_step_families": "Afficher les autres mariages des conjoints",
     "colorblind_mode": "Mode daltonien",
     "second_name": "Deuxième nom",
     "second_name_none": "Aucun",

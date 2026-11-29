@@ -4,7 +4,7 @@ import { NotFoundError } from '@/lib/data/errors';
 import { formatYearForDisplay, parseDateComponents } from '@/lib/date-utils';
 import { displayFullName } from '@/lib/utils/names';
 import type { Person, Family } from '@/lib/db/schema';
-import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
+import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
 import { getTreeCardNameVariants } from '@/lib/db/queries/name-variants';
 import { getTreeCardFacts, type TreeCardFactRow } from '@/lib/db/queries/tree-card-facts';
 import { primaryPhotoJoin } from '@/lib/db/queries/media-tags';
@@ -542,7 +542,15 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
             })
       : undefined;
 
-  markOtherMarriages([treeData, ...(focusTrees ? [focusTrees.center, ...('left' in focusTrees ? [focusTrees.left, focusTrees.right] : [])] : [])], personMap);
+  markOtherMarriages([treeData, ...(focusTrees ? [focusTrees.center, ...('left' in focusTrees ? [focusTrees.left, focusTrees.right] : [])] : [])], personMap, {
+    spouse: (partner) => spouseOf(partner, []),
+    child: (person, repeat) => ({
+      id: person.Id, name: displayFullName(person), photoMediaId: photoMap.get(person.Id) ?? null,
+      ...getFocal(person.Id), sex: person.Sex, lifespan: lifespanOf(person), age: computeAge(person),
+      birthYear: birthYearOf(person), isDeceased: deceased(person.IsDeceased), spouses: [],
+      ...(repeat ? { repeat: true } : {}),
+    }),
+  });
 
   return {
     tree: treeData,
@@ -563,25 +571,48 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
  * marriage that isn't drawn on this chart. A marriage counts as drawn when that
  * couple appears together anywhere in the payload; a family with no other
  * partner counts when it has children.
+ *
+ * Each such marriage with a known partner also rides along as
+ * `Spouse.otherFamilies` (#350): that partner and their children, one level
+ * deep, for the Display menu's faded step-family. A child already on the chart
+ * comes as a repeat (#13).
  */
-function markOtherMarriages(trees: (TreeNode | null | undefined)[], personMap: Map<number, PersonWithFamilies>): void {
+function markOtherMarriages(
+  trees: (TreeNode | null | undefined)[],
+  personMap: Map<number, PersonWithFamilies>,
+  build: { spouse: (p: TreePerson) => Spouse; child: (p: TreePerson, repeat: boolean) => TreeNode },
+): void {
   const drawn = new Set<string>();
+  const drawnPeople = new Set<number>();
   const couple = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
   const walk = (n: TreeNode | null | undefined, visit: (n: TreeNode) => void) => {
     if (!n) return;
     visit(n);
     n.children?.forEach((c) => walk(c, visit));
   };
-  for (const t of trees) walk(t, (n) => n.spouses.forEach((s) => drawn.add(couple(n.id, s.id))));
+  for (const t of trees) {
+    walk(t, (n) => {
+      drawnPeople.add(n.id);
+      n.spouses.forEach((s) => { drawn.add(couple(n.id, s.id)); drawnPeople.add(s.id); });
+    });
+  }
   for (const t of trees) {
     walk(t, (n) => {
       for (const s of n.spouses) {
-        const other = personMap.get(s.id)?.families.some((f) => {
+        const others = (personMap.get(s.id)?.families ?? []).filter((f) => {
           const partnerId = f.partner?.Id;
           if (partnerId === n.id) return false;
           return partnerId === undefined ? f.children.length > 0 : !drawn.has(couple(s.id, partnerId));
         });
-        if (other) s.otherMarriage = true;
+        if (others.length === 0) continue;
+        s.otherMarriage = true;
+        const withPartner = others.filter((f) => f.partner);
+        if (withPartner.length > 0) {
+          s.otherFamilies = withPartner.map((f) => ({
+            partner: build.spouse(f.partner!),
+            children: f.children.map((c) => build.child(c, drawnPeople.has(c.Id))),
+          }));
+        }
       }
     });
   }

@@ -123,7 +123,7 @@ function TreePageContent() {
   const {
     colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
     secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
-    showGaps, setShowGaps,
+    showGaps, setShowGaps, stepFamilies, setStepFamilies,
   } = useTreeDisplayPrefs();
 
   const phase = useLoadPhase(loading);
@@ -188,6 +188,8 @@ function TreePageContent() {
     onArrangementChange: setArrangement,
     showGaps,
     onShowGapsChange: setShowGaps,
+    stepFamilies,
+    onStepFamiliesChange: setStepFamilies,
     view: mode,
   };
 
@@ -289,6 +291,7 @@ function TreePageContent() {
               spacing={spacing}
               arrangement={arrangement}
               showGaps={showGaps}
+              stepFamilies={stepFamilies}
               relate={isMobile ? undefined : relating.relate}
               cardFacts={treeData.cardFacts}
               barZoomThreshold={barZoomThreshold}

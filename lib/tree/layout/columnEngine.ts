@@ -240,7 +240,16 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   const root = hierarchy<ExtendedTreeNode>(rootNode as ExtendedTreeNode, (d) => d.children);
 
   const spousesWithKids = (spouses: Spouse[] | undefined): Spouse[] =>
-    spouses?.filter((s) => s.hasChildren) ?? [];
+    spouses?.filter((s) => s.hasChildren && s.stepOf === undefined) ?? [];
+  // The person's own partners, without a partner's faded other spouses (#350).
+  const ownSpouses = (spouses: Spouse[] | undefined): Spouse[] => spouses?.filter((s) => s.stepOf === undefined) ?? [];
+  // A partner's lane: own partners spread around the row's middle; a faded
+  // other spouse sits on the middle of its own short line (#350).
+  const laneOf = (spouses: Spouse[], sp: Spouse): number => {
+    if (sp.stepOf !== undefined) return 0;
+    const own = ownSpouses(spouses);
+    return (own.indexOf(sp) - (own.length - 1) / 2) * SPOUSE_LANE_STEP;
+  };
 
   // ── Sort children by birth year at every level ────────────────────────────
   // In d3, the first child gets the smallest (leftmost / most-negative) X.
@@ -251,6 +260,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   root.eachBefore((node) => {
     if (!node.children || node.children.length <= 1) return;
     node.children.sort((a, b) => {
+      // A partner's faded step-children follow (#350): their drop is the last.
+      if (!!a.data.step !== !!b.data.step) return (a.data.step ? 1 : -1) * (mirrorX ? -1 : 1);
       const aYear = a.data.birthYear ?? Number.POSITIVE_INFINITY;
       const bYear = b.data.birthYear ?? Number.POSITIVE_INFINITY;
       return mirrorX ? bYear - aYear : aYear - bYear;
@@ -460,7 +471,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
     // Spouse cards + connectors
     if (personData.spouses && personData.spouses.length > 0) {
-      const totalSpouses = personData.spouses.length;
+      const totalSpouses = ownSpouses(personData.spouses).length;
       const ownJoins: (string | undefined)[] = [];
       const mainCard = rawNodes[rawNodes.length - 1];
       const partnerCards: RawNode[] = [];
@@ -481,7 +492,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
             person: sp,
             isSpouse: true,
             spouseIndex: idx,
-            parentPersonId: personData.id,
+            // A faded other spouse's lines are that partner's marriage (#350).
+            parentPersonId: sp.stepOf ?? personData.id,
             ...(focusPersonId !== undefined ? { isSelected: sp.id === focusPersonId } : {}),
           },
           isSpouseNode: true,
@@ -494,12 +506,12 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         if (orientation === 'down' && (node.children ?? []).some((c) => c.data.otherParentId === sp.id)) {
           const id = `join-${pending.size}-${joinOf.size}`;
           joinOf.set(id, { main: mainId, n: idx + 1 });
-          const lane = (idx - (totalSpouses - 1) / 2) * SPOUSE_LANE_STEP;
+          const lane = laneOf(personData.spouses, sp);
           const join: RawNode = {
             id,
             rawX: spouseX,
             rawY: rawY + cardDepth / 2 + lane - MARRIAGE_JOIN_SIZE / 2,
-            data: { person: { id: 0, name: '', photoMediaId: null, spouses: [] }, joinOf: [personData.id, sp.id], marriageJoin: true },
+            data: { person: { id: 0, name: '', photoMediaId: null, spouses: [] }, joinOf: [sp.stepOf ?? personData.id, sp.id], marriageJoin: true },
             isSpouseNode: false,
             join: true,
           };
@@ -521,13 +533,25 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
         // Spouse cards always end up to the RIGHT of their main card on canvas
         // (mirrored trees pre-flip), so connectors always run right→left.
-        edges.push({
+        // A faded other spouse (#350) hangs off the partner it married, on a
+        // dashed line of its own.
+        const stepFrom = sp.stepOf !== undefined ? personData.spouses!.findIndex((o) => o.id === sp.stepOf && o.stepOf === undefined) : -1;
+        edges.push(stepFrom >= 0 ? {
+          id: `${prefix}spouse-${sp.stepOf}-${sp.id}-step`,
+          source: spouseIds[stepFrom],
+          target: spouseIds[idx],
+          type: 'spouse',
+          style: { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' },
+          data: { spouseIndex: 0, totalSpouses: 1 },
+          sourceHandle: 'right',
+          targetHandle: 'left',
+        } : {
           id: `${prefix}spouse-${personData.id}-${sp.id}-${idx}`,
           source: mainId,
           target: spouseIds[idx],
           type: 'spouse',
           style: { stroke: connectorColor, strokeWidth: 2, strokeDasharray: sp.hasChildren ? '0' : '5,5' },
-          data: { spouseIndex: idx, totalSpouses },
+          data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses },
           sourceHandle: 'right',
           targetHandle: 'left',
         });
@@ -560,8 +584,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         const join = spouseIdx !== -1 ? marriageJoins.get(node.parent)?.[spouseIdx] : undefined;
         if (join) {
           sourceId = join;
-          shapeIndex = spouseIdx;
-          joinDepth = cardDepth / 2 - (spouseIdx - (parentData.spouses.length - 1) / 2) * SPOUSE_LANE_STEP;
+          shapeIndex = ownSpouses(parentData.spouses).indexOf(parentData.spouses[spouseIdx]);
+          joinDepth = cardDepth / 2 - laneOf(parentData.spouses, parentData.spouses[spouseIdx]);
         } else {
           oneParent = true;
         }
@@ -579,10 +603,12 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         source: sourceId,
         target: mainId,
         type: parentMultiSpouse ? 'branch' : 'smoothstep',
-        style: oneParent
+        style: oneParent || childData.step
           ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '6,4' }
           : { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
         ...(oneParent ? { data: { oneParent: true as const } }
+          // A faded step-child (#350): dashed from its own marriage, no branch shape.
+          : childData.step ? { data: { ...(joinDepth !== undefined ? { joinDepth } : {}) } }
           : parentMultiSpouse || joinDepth !== undefined
           ? { data: { ...(parentMultiSpouse ? { shapeIndex } : {}), ...(joinDepth !== undefined ? { joinDepth } : {}) } }
           : {}),

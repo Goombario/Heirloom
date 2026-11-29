@@ -14,6 +14,7 @@ import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
 import { computeStandardLayout } from './standardLayout';
 import { computeFocusLayout } from './focusLayout';
 import { snapParentDrops } from './snapDrops';
+import { withStepFamilies } from './stepFamilies';
 
 export interface TreeLayoutInput {
   /** Single-hierarchy input (descendants / ancestors). */
@@ -29,6 +30,8 @@ export interface TreeLayoutInput {
   spacing?: TreeSpacing;
   /** The Display menu's Arrangement (#250); focus view has none of its own. */
   arrangement?: TreeArrangement;
+  /** The Display menu's faded step-family (#350): descendants only. */
+  stepFamilies?: boolean;
 }
 
 export interface TreeLayoutMode {
@@ -39,7 +42,8 @@ export interface TreeLayoutMode {
 const MODES: Record<string, TreeLayoutMode> = {
   descendants: {
     id: 'descendants',
-    compute: ({ tree, orientation, secondName, spacing, arrangement }) => computeStandardLayout(tree ?? null, 'descendants', orientation, secondName, spacing, arrangement),
+    compute: ({ tree, orientation, secondName, spacing, arrangement, stepFamilies }) =>
+      computeStandardLayout(tree && stepFamilies ? withStepFamilies(tree) : tree ?? null, 'descendants', orientation, secondName, spacing, arrangement),
   },
   ancestors: {
     id: 'ancestors',

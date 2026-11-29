@@ -108,6 +108,12 @@ describe('stacked-card hint (#349)', () => {
     expect(data.tree.spouses.find((sp) => sp.id === ids.Clara)?.otherMarriage).toBe(true);
   });
 
+  it('sends that marriage along for the faded step-family (#350)', async () => {
+    const data = await tree(ids.Walter);
+    const clara = data.tree.spouses.find((sp) => sp.id === ids.Clara)!;
+    expect(clara.otherFamilies?.map((f) => [f.partner.id, f.children.map((c) => [c.id, c.repeat])])).toEqual([[ids.Henry, [[ids.Daisy, undefined]]]]);
+  });
+
   it('leaves partners with no other marriage alone', async () => {
     const data = await tree(ids.Clara);
     expect(data.tree.spouses.map((sp) => sp.otherMarriage)).toEqual([undefined, undefined]);

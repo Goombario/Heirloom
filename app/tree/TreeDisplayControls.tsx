@@ -71,6 +71,9 @@ export interface TreeDisplayProps {
     /** The Even ancestors chart's dashed slots for unknown parents. */
     showGaps: boolean;
     onShowGapsChange: (v: boolean) => void;
+    /** A partner's other marriages, drawn faded (#350); descendants only. */
+    stepFamilies: boolean;
+    onStepFamiliesChange: (v: boolean) => void;
     /** The tree's view; focus has no arrangement. */
     view: 'descendants' | 'ancestors' | 'focus';
 }
@@ -95,7 +98,7 @@ export function TreeDisplayControls({
     barZoomThreshold, onBarZoomThresholdChange,
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
-    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, view,
+    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, view,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -218,6 +221,7 @@ export function TreeDisplayControls({
             <DisplaySwitch label={t('show_ages')} checked={showAges} onChange={onShowAgesChange} />
             <DisplaySwitch label={t('show_living_status')} checked={showStatus} onChange={onShowStatusChange} />
             <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />
+            {view === 'descendants' && <DisplaySwitch label={t('show_step_families')} checked={stepFamilies} onChange={onStepFamiliesChange} />}
             <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />
 
             {/* DEBUG — horizontal-bar review aid. Dev-only; not shipped. Tunes the

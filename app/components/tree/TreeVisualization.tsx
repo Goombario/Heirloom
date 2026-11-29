@@ -176,6 +176,8 @@ interface TreeVisualizationProps {
   /** Display › Empty parent slots: the Even ancestors chart's dashed slots for
    *  unknown parents. Decoration only; the slots keep their space when hidden. */
   showGaps?: boolean;
+  /** Display › Partners' other marriages (#350): draw them faded. A layout input. */
+  stepFamilies?: boolean;
   /** "How are they related?" (#256): the two people and the path between them
    *  (empty until it is known). Decoration only; never a layout input. */
   relate?: { pair: RelatePair; path: number[] };
@@ -203,7 +205,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -229,7 +231,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   const secondName = secondNameType != null && (layoutModeId === 'focus' || orientation === 'vertical');
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
-    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement },
+    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies },
   );
 
   // React Flow state management
