@@ -139,7 +139,9 @@ import { SCHEMA_VERSION } from '@/lib/db/init-schema';
 // "NameSuffix", and the one-time lift of the first NPFX/SPFX/NSFX out of "NameRawGedcom".
 // v77 — saved searches (#247, ADR 0054): "SavedSearch", a member's own named
 //   People-list queries per tree.
-const EXPECTED_FINGERPRINT = 'aa719432166b129ffd08ae6c41620b3c6da1b728c9bd02d6194ea5d1a65b6fcd';
+// v78 — "SortableYear" reads B.C. and years under four digits as cards show them
+//   (#315), through the new "PlainSortYear" helper. No DDL, functions only.
+const EXPECTED_FINGERPRINT = '765dac23d4cabea681024e80d50eabc659a2e5fd7dc6467450d588c564883c06';
 
 function schemaFingerprint(): string {
   const src = readFileSync(

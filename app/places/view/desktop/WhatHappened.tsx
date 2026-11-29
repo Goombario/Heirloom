@@ -11,7 +11,7 @@ import { useLanguage } from '@/app/components/LanguageProvider';
 import { useLedgerDate } from '@/app/components/ledgerCells';
 import { useDateQualifierWords } from '@/app/components/date-input/aliases';
 import { familyEventLabel } from '@/app/components/familyEventTypes';
-import { formatDateForDisplay, sortableYear } from '@/lib/date-utils';
+import { formatDateForDisplay, sortableYear, sortYearLabel } from '@/lib/date-utils';
 import { placeHref } from '@/lib/places/place-key';
 import type { PlaceFactLinkEntry, PlacePersonEntry } from '@/lib/data/types';
 import {
@@ -322,7 +322,7 @@ function Lanes({ records, people, placeId, placeName, canEdit, treeId, onSelectP
         for (const p of people) {
             const b = sortableYear(p.BirthDate);
             const d = sortableYear(p.DeathDate);
-            if (b != null || d != null) m.set(p.Id, `${b ?? '?'} – ${d ?? ''}`.trim());
+            if (b != null || d != null) m.set(p.Id, `${b != null ? sortYearLabel(b) : '?'} – ${d != null ? sortYearLabel(d) : ''}`.trim());
         }
         return m;
     }, [people]);

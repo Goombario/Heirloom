@@ -24,7 +24,7 @@ export interface DbExecutor {
  * `__tests__/unit/schema-version-guard.test.ts` fingerprints the function below
  * and fails if it changes, to stop a schema edit shipping without a bump here.
  */
-export const SCHEMA_VERSION = 77;
+export const SCHEMA_VERSION = 78;
 
 /** FTM's typed `_FREL` / `_MREL` values as a case-insensitive regex alternation. */
 const MAPPED_FTM_VALUES = Object.keys(FTM_VALUE_TO_CHILD_RELATIONSHIP)
@@ -2237,30 +2237,63 @@ export async function initializeSchema(pool: DbExecutor): Promise<void> {
   // plain SQL function needs no procedural-language extension. IMMUTABLE because
   // the result depends on nothing but the argument.
   //
-  // Branches, in the same order as splitDateQualifier (lib/date-qualifiers.ts:36):
-  //   1. "(...)"          → NULL. Prose has no year; parentheses are authoritative
-  //                         and tested BEFORE the prefix table, so "(abt 1850)" is
-  //                         a phrase, not an ABT date.
-  //   2. "BET x AND y"    → the year of x only. This is the one qualifier whose
-  //                         first bound is not simply "the rest of the string", so
-  //                         "BET the fire AND 1855" must be NULL rather than 1855.
-  //   3. anything else    → the first 4-digit run. Every other qualifier keyword
-  //                         (ABT/EST/CAL/BEF/AFT/INT/FROM/TO) is digit-free, so the
-  //                         first run of the remainder IS the first run of the whole.
+  // v78 (#315): the year is read as cards show it, so B.C. and years under four
+  // digits sort instead of falling last. "PlainSortYear" mirrors
+  // plainDateSortYear() in lib/date-intervals.ts: an era date (`500 BC`,
+  // `44 B.C.`, `9 AD`) or a plain ISO / GEDCOM date (`870`, `26 AUG 1819`,
+  // `13 JAN 1712/13`) gives its year, B.C. as an astronomical year (1 - y);
+  // anything else falls back to the first 4-digit run. Only those whole-value
+  // patterns read a 1-3 digit year, so a day number is never taken for one.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION "PlainSortYear"(s text) RETURNS int
+    LANGUAGE sql IMMUTABLE RETURNS NULL ON NULL INPUT AS $fn$
+      SELECT COALESCE(
+        CASE WHEN b.tok::int >= 1 THEN CASE WHEN b.bc THEN 1 - b.tok::int ELSE b.tok::int END END,
+        (regexp_match(b.t, '\\d{4}'))[1]::int)
+      FROM (
+        SELECT a.t,
+          CASE WHEN a.era IS NOT NULL
+               THEN (regexp_match(a.era[1], '^(?:(?:\\d{1,2}\\s+)?[A-Za-z]{3}\\s+)?(\\d{1,4})(?:/\\d{1,4})?$'))[1]
+               ELSE COALESCE(
+                 (regexp_match(a.t, '^(\\d{1,4})(?:-\\d{2}(?:-\\d{2})?)?$'))[1],
+                 (regexp_match(a.t, '^(?:(?:\\d{1,2}\\s+)?[A-Za-z]{3}\\s+)?(\\d{1,4})(?:/\\d{1,4})?$'))[1])
+          END AS tok,
+          COALESCE(upper(left(a.era[2], 1)) = 'B', false) AS bc
+        FROM (SELECT btrim(s) AS t,
+                     regexp_match(btrim(s), '^(.*\\S)\\s+(B\\.?C\\.?(?:E\\.?)?|A\\.?D\\.?)$', 'i') AS era) a
+      ) b
+    $fn$;
+  `);
+
+  // "SortableYear" picks the part of a stored date to read, in the same order as
+  // splitDateQualifier (lib/date-qualifiers.ts):
+  //   1. "(...)"            → NULL. Prose has no year; parentheses are authoritative
+  //                           and tested BEFORE the prefix table, so "(abt 1850)" is
+  //                           a phrase, not an ABT date.
+  //   2. "BET x AND y"      → x, when AND has words on both sides; "BET the fire
+  //                           AND 1855" reads "the fire", so NULL rather than 1855.
+  //   3. "FROM x TO y"      → x; "FROM x", "TO x" and ABT/EST/CAL/BEF/AFT/INT x → x.
+  //   4. anything else      → the whole value.
+  // Keywords match case-insensitively on whitespace-separated words, as there.
   await pool.query(`
     CREATE OR REPLACE FUNCTION "SortableYear"(d text) RETURNS int
     LANGUAGE sql IMMUTABLE RETURNS NULL ON NULL INPUT AS $fn$
       SELECT CASE
-        WHEN btrim(d) = '' THEN NULL
-        WHEN length(btrim(d)) >= 2
-             AND left(btrim(d), 1) = '('
-             AND right(btrim(d), 1) = ')' THEN NULL
-        WHEN upper(btrim(d)) ~ '^BET\\s+.+\\s+AND\\s+.+$' THEN
-          (regexp_match(
-             substring(upper(btrim(d)) from '^BET\\s+(.+?)\\s+AND\\s+.+$'),
-             '\\d{4}'))[1]::int
-        ELSE (regexp_match(btrim(d), '\\d{4}'))[1]::int
+        WHEN a.t = '' THEN NULL
+        WHEN length(a.t) >= 2 AND left(a.t, 1) = '(' AND right(a.t, 1) = ')' THEN NULL
+        ELSE "PlainSortYear"(CASE
+          WHEN b.n < 2 THEN a.t
+          WHEN b.up0 = 'BET' AND b.and_j > 2 AND b.and_j < b.n THEN array_to_string(a.toks[2:b.and_j - 1], ' ')
+          WHEN b.up0 = 'FROM' AND b.to_j > 2 AND b.to_j < b.n THEN array_to_string(a.toks[2:b.to_j - 1], ' ')
+          WHEN b.up0 IN ('FROM', 'TO', 'ABT', 'EST', 'CAL', 'BEF', 'AFT', 'INT') THEN array_to_string(a.toks[2:b.n], ' ')
+          ELSE a.t
+        END)
       END
+      FROM (SELECT btrim(d) AS t, regexp_split_to_array(btrim(d), '\\s+') AS toks) a,
+      LATERAL (SELECT array_length(a.toks, 1) AS n,
+                      upper(a.toks[1]) AS up0,
+                      (SELECT min(i) FROM generate_subscripts(a.toks, 1) i WHERE upper(a.toks[i]) = 'AND') AS and_j,
+                      (SELECT min(i) FROM generate_subscripts(a.toks, 1) i WHERE upper(a.toks[i]) = 'TO') AS to_j) b
     $fn$;
   `);
 

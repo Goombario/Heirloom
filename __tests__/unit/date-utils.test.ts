@@ -10,6 +10,7 @@ import {
   formatDateForInput,
   sortableYear,
   compareSortableYears,
+  sortYearLabel,
   isMonthWord,
   timestampMs,
 } from '@/lib/date-utils';
@@ -490,6 +491,29 @@ describe('sortableYear', () => {
     expect(sortableYear('TO 1880')).toBe(1880);
   });
 
+  // #315: B.C. sorts as an astronomical year (1 B.C. = 0), short years have one.
+  it('reads B.C. and years of fewer than four digits', () => {
+    expect(sortableYear('500 BC')).toBe(-499);
+    expect(sortableYear('1 BC')).toBe(0);
+    expect(sortableYear('ABT 44 B.C.')).toBe(-43);
+    expect(sortableYear('9 AD')).toBe(9);
+    expect(sortableYear('870')).toBe(870);
+    expect(sortableYear('ABT 950')).toBe(950);
+    expect(sortableYear('5 MAR 870')).toBe(870);
+    expect(sortableYear('FROM 44 BC TO 14 AD')).toBe(-43);
+  });
+
+  it('never takes a day number for a year', () => {
+    expect(sortableYear('26 AUG 1819')).toBe(1819);
+    expect(sortableYear('13 JAN 1712/13')).toBe(1712);
+    expect(sortableYear('12 1850')).toBe(1850);
+  });
+
+  it('sorts B.C. before A.D. and short years before long ones', () => {
+    const dates = ['1850', '870', '500 BC', '9 AD', '44 BC'];
+    expect([...dates].sort(compareSortableYears)).toEqual(['500 BC', '44 BC', '9 AD', '870', '1850']);
+  });
+
   it('returns null for a phrase, a yearless value, and nothing', () => {
     expect(sortableYear('(harvest time)')).toBeNull();
     expect(sortableYear('(abt 1850)')).toBeNull();
@@ -643,5 +667,14 @@ describe('timestampMs (#187)', () => {
     expect(timestampMs('')).toBeNull();
     expect(timestampMs('not a date')).toBeNull();
     expect(timestampMs(new Date('nope'))).toBeNull();
+  });
+});
+
+describe('sortYearLabel', () => {
+  it('shows a sort year as cards show it', () => {
+    expect(sortYearLabel(1819)).toBe('1819');
+    expect(sortYearLabel(870)).toBe('870');
+    expect(sortYearLabel(0)).toBe('1 BC');
+    expect(sortYearLabel(-499)).toBe('500 BC');
   });
 });
