@@ -9,6 +9,7 @@ import { personCardModel, getZoomedOutFontSize } from './personCardModel';
 import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
 import { RepeatPill, useJumpToCard } from './RepeatPill';
+import { OtherMarriagesStack } from './OtherMarriagesStack';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
 
@@ -46,6 +47,8 @@ const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   const personId = 'id' in person ? person.id : 0;
 
   const repeatOf = data.repeatOf;
+  // Another marriage not drawn here (#349): a stack behind the card re-roots on them.
+  const stacked = !repeatOf && !!data.isSpouse && 'otherMarriage' in person && !!person.otherMarriage && !!personId && !!data.onPersonDoubleClick;
   const jumpToFull = useJumpToCard(repeatOf);
   const handleClick = (e: React.MouseEvent) => {
     if (repeatOf) { jumpToFull(); return; }
@@ -74,6 +77,7 @@ const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       <Handle type="target" position={Position.Left} id="left" style={{ opacity: 0 }} />
 
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
+      {stacked && <OtherMarriagesStack name={displayName} step={3} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
       <div
         data-person-id={personId || undefined}

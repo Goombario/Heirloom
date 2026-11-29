@@ -78,6 +78,9 @@ export interface Spouse {
   birthYear?: number;
   isDeceased?: boolean | null;
   hasChildren: boolean;
+  /** This partner had another marriage that isn't drawn on this chart (#349):
+   *  the card shows a stack behind it that re-roots the tree on them. */
+  otherMarriage?: true;
 }
 
 /**

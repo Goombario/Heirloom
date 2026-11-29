@@ -58,6 +58,11 @@ beforeAll(async () => {
   await family(ids.Ivan, ids.Ana, '1900', []);
   await family(ids.Ivan, ids.Una, null, []);
   await family(ids.Ivan, ids.Bea, '1890', []);
+  // #349 drawn case: Rosa married the brothers Tom then Sam, both Olga's sons.
+  for (const [n, sx, b] of [['Olga', 'F', '1830'], ['Leif', 'M', '1828'], ['Tom', 'M', '1850'], ['Sam', 'M', '1852'], ['Rosa', 'F', '1853']] as const) ids[n] = await person(n, sx, b);
+  await family(ids.Olga, ids.Leif, null, [ids.Tom, ids.Sam]);
+  await family(ids.Tom, ids.Rosa, '1872', []);
+  await family(ids.Sam, ids.Rosa, '1880', []);
 });
 
 const tree = (id: number) =>
@@ -94,5 +99,24 @@ describe('inMarriageOrder', () => {
   });
   it('leaves an all-undated list alone', () => {
     expect(inMarriageOrder([f(null, 'x'), f('', 'y')]).map((o) => o.tag)).toEqual(['x', 'y']);
+  });
+});
+
+describe('stacked-card hint (#349)', () => {
+  it("flags a partner whose other marriage isn't drawn", async () => {
+    const data = await tree(ids.Walter);
+    expect(data.tree.spouses.find((sp) => sp.id === ids.Clara)?.otherMarriage).toBe(true);
+  });
+
+  it('leaves partners with no other marriage alone', async () => {
+    const data = await tree(ids.Clara);
+    expect(data.tree.spouses.map((sp) => sp.otherMarriage)).toEqual([undefined, undefined]);
+  });
+
+  it('leaves a marriage that is drawn elsewhere on the chart alone', async () => {
+    const data = await tree(ids.Olga);
+    const rosaCards = (data.tree.children ?? []).flatMap((c) => c.spouses.filter((sp) => sp.id === ids.Rosa));
+    expect(rosaCards).toHaveLength(2);
+    expect(rosaCards.every((sp) => sp.otherMarriage === undefined)).toBe(true);
   });
 });

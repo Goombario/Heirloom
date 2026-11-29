@@ -542,6 +542,8 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
             })
       : undefined;
 
+  markOtherMarriages([treeData, ...(focusTrees ? [focusTrees.center, ...('left' in focusTrees ? [focusTrees.left, focusTrees.right] : [])] : [])], personMap);
+
   return {
     tree: treeData,
     roots,
@@ -554,6 +556,35 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     cardNames,
     cardFacts,
   };
+}
+
+/**
+ * The stacked-card hint (#349): flag a partner card whose person has another
+ * marriage that isn't drawn on this chart. A marriage counts as drawn when that
+ * couple appears together anywhere in the payload; a family with no other
+ * partner counts when it has children.
+ */
+function markOtherMarriages(trees: (TreeNode | null | undefined)[], personMap: Map<number, PersonWithFamilies>): void {
+  const drawn = new Set<string>();
+  const couple = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const walk = (n: TreeNode | null | undefined, visit: (n: TreeNode) => void) => {
+    if (!n) return;
+    visit(n);
+    n.children?.forEach((c) => walk(c, visit));
+  };
+  for (const t of trees) walk(t, (n) => n.spouses.forEach((s) => drawn.add(couple(n.id, s.id))));
+  for (const t of trees) {
+    walk(t, (n) => {
+      for (const s of n.spouses) {
+        const other = personMap.get(s.id)?.families.some((f) => {
+          const partnerId = f.partner?.Id;
+          if (partnerId === n.id) return false;
+          return partnerId === undefined ? f.children.length > 0 : !drawn.has(couple(s.id, partnerId));
+        });
+        if (other) s.otherMarriage = true;
+      }
+    });
+  }
 }
 
 /** The town of a place name: its first part ("Lviv" of "Lviv, Lviv Oblast, Ukraine"). */
