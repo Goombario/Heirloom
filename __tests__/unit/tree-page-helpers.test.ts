@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterTreePeople, bestModeFor, keepModeFor } from '@/app/tree/tree-page-helpers';
+import { filterTreePeople, bestModeFor, keepModeFor, findDrawnPerson } from '@/app/tree/tree-page-helpers';
 
 // Characterization tests — lock the tree search + best-mode logic before extracting it.
 
@@ -53,4 +53,21 @@ describe('keepModeFor (#308)', () => {
         expect(keepModeFor('focus', { hasAncestors: false, hasDescendants: true })).toBe('descendants');
         expect(keepModeFor('ancestors', undefined)).toBe('descendants');
     });
+});
+
+// #257: focus view's `tree` is only the paternal chain; the menu looks in every drawn tree.
+describe('findDrawnPerson', () => {
+  const p = (id: number, extra: object = {}) => ({ id, name: `P${id}`, photoMediaId: null, spouses: [], ...extra });
+  const left = p(1, { children: [p(2)] });
+  const center = p(2, { spouses: [p(3)], children: [p(4), p(5, { children: [p(6)] })] });
+  const ancestors = p(4, { siblings: [{ ...p(7), connectingParentId: 2 }] });
+
+  it('finds the focus person, a sibling and a sibling’s child in the centre tree', () => {
+    for (const id of [4, 5, 6, 3]) expect(findDrawnPerson([left, center], id)?.name).toBe(`P${id}`);
+    expect(findDrawnPerson([left], 5)).toBeNull();
+  });
+
+  it('finds ancestor-mode siblings and skips missing trees', () => {
+    expect(findDrawnPerson([null, undefined, ancestors], 7)?.name).toBe('P7');
+  });
 });

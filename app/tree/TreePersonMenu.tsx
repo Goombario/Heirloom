@@ -32,16 +32,18 @@ export interface TreePersonMenuActions {
  * Copy link. A popover at the pointer; a bottom sheet after a
  * long press on a phone. View only trees leave out the editing items.
  */
-export function TreePersonMenu({ request, name, lifespan, actions, onClose }: {
+export function TreePersonMenu({ request, name, lifespan, actions, onClose, onReopen }: {
     request: PersonMenuRequest;
     name: string;
     lifespan?: TreeLifespan;
     actions: TreePersonMenuActions;
     onClose: () => void;
+    /** A right-click on another card while the menu is open opens that card's menu. */
+    onReopen?: (req: PersonMenuRequest) => void;
 }) {
     const phone = useIsMobile();
     if (request.via === 'touch' && phone) return <PersonSheet name={name} lifespan={lifespan} actions={actions} onClose={onClose} />;
-    return <PersonPopover request={request} name={name} lifespan={lifespan} actions={actions} onClose={onClose} />;
+    return <PersonPopover request={request} name={name} lifespan={lifespan} actions={actions} onClose={onClose} onReopen={onReopen} />;
 }
 
 function Header({ name, lifespan }: { name: string; lifespan?: TreeLifespan }) {
@@ -55,8 +57,9 @@ function Header({ name, lifespan }: { name: string; lifespan?: TreeLifespan }) {
 
 const itemClass = 'w-full flex items-center gap-2.5 min-h-9 px-3 rounded-lg border-0 bg-transparent text-left text-sm text-text cursor-pointer hover:bg-hover-surface focus-ring-inset';
 
-function PersonPopover({ request, name, lifespan, actions, onClose }: {
+function PersonPopover({ request, name, lifespan, actions, onClose, onReopen }: {
     request: PersonMenuRequest; name: string; lifespan?: TreeLifespan; actions: TreePersonMenuActions; onClose: () => void;
+    onReopen?: (req: PersonMenuRequest) => void;
 }) {
     const t = useTranslations('treePersonMenu');
     const menuRef = useRef<HTMLDivElement>(null);
@@ -89,12 +92,23 @@ function PersonPopover({ request, name, lifespan, actions, onClose }: {
         setPos({ left, top });
     }, [request.x, request.y]);
 
+    // The click-away layer covers the tree, so a right-click on it means the card
+    // underneath: that card's menu replaces this one, as a browser menu would.
+    const reopenUnder = (e: React.MouseEvent) => {
+        const card = document.elementsFromPoint(e.clientX, e.clientY)
+            .map((el) => el.closest<HTMLElement>('[data-person-id]'))
+            .find((el): el is HTMLElement => el != null);
+        const personId = card ? Number(card.dataset.personId) : 0;
+        if (!card || !personId || !onReopen) { close(false); return; }
+        onReopen({ personId, x: e.clientX, y: e.clientY, via: 'pointer', card });
+    };
+
     const run = (fn: () => void) => () => { onClose(); fn(); };
     const subLeft = pos.left + MENU_W + 4 + 200 > window.innerWidth;
 
     return (
         <>
-            <div className="fixed inset-0 z-[70]" aria-hidden="true" onPointerDown={() => close(false)} onContextMenu={(e) => { e.preventDefault(); close(false); }} />
+            <div className="fixed inset-0 z-[70]" aria-hidden="true" onPointerDown={(e) => { if (e.button !== 2) close(false); }} onContextMenu={(e) => { e.preventDefault(); reopenUnder(e); }} />
             <div className="fixed z-[71]" style={{ left: pos.left, top: pos.top, width: MENU_W }}>
                 <div ref={menuRef} role="menu" aria-label={t('menu_label', { name })}
                     onKeyDown={(e) => {

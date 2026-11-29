@@ -108,6 +108,31 @@ describe('tree person menu (#257)', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    it('a right-click on another card while open opens that card’s menu', () => {
+        const other = document.createElement('div');
+        other.dataset.personId = '9';
+        document.body.append(other);
+        const onReopen = vi.fn();
+        const onClose = vi.fn();
+        render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <TreePersonMenu request={{ personId: 7, x: 10, y: 10, via: 'pointer', card: card() }} name="Anna Kowalski"
+                    actions={actions()} onClose={onClose} onReopen={onReopen} />
+            </NextIntlClientProvider>,
+        );
+        const layer = document.querySelector<HTMLElement>('.fixed.inset-0')!;
+        let under: Element[] = [layer, other];
+        // happy-dom has no hit testing.
+        Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => under });
+        fireEvent.contextMenu(layer, { clientX: 40, clientY: 50 });
+        expect(onReopen).toHaveBeenCalledWith(expect.objectContaining({ personId: 9, x: 40, y: 50, card: other }));
+        under = [layer];
+        fireEvent.contextMenu(layer, { clientX: 1, clientY: 1 });
+        expect(onClose).toHaveBeenCalled();
+        delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+        other.remove();
+    });
+
     it('takes F for Focus here', () => {
         const a = actions();
         wrap(a);
