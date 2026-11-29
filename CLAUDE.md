@@ -40,7 +40,7 @@
 
 ## Git
 
-- Feature branches target `main`; there is no `dev` branch. Merging does not deploy: production follows release tags. A release is a PR that bumps `package.json`, then a `v<version>` tag on its merge commit (the `release-deploy` skill has the steps).
+- Feature branches target `main`; there is no `dev` branch. Merging does not deploy: production follows release tags. A release is a PR that bumps `package.json`, then a `v<version>` tag on its merge commit (the `release-deploy` skill has the steps). A patch release never changes the database schema (ADR 0057): schema work goes in a minor or major milestone.
 - A PR's `Closes #N` closes the issue when it merges into `main`. Closed means merged, not shipped; the release tag records what shipped. The keyword must precede *every* reference — `Closes #A, #B` closes just `#A` — so put one `Closes #N` per line. `/audit-issues` has the detection pass.
 - Preserve unrelated or pre-existing worktree changes. Do not reset, clean, or overwrite them.
 

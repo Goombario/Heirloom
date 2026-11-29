@@ -131,3 +131,4 @@ What this makes easy, what it makes hard, and what invariant must now be maintai
 | [0054](0054-saved-searches-are-each-members-own-and-shared-by-link.md) | Saved searches are each member's own, and shared by link | people / search |
 | [0055](0055-the-hosted-media-limit-is-per-person.md) | The hosted media limit is per person, set by an admin | media / hosting |
 | [0056](0056-the-sort-year-reads-bc-and-short-years.md) | The sort year reads B.C. and short years as cards show them | dates |
+| [0057](0057-a-patch-release-never-changes-the-schema.md) | A patch release never changes the database schema | releases / database |
