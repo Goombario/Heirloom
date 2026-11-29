@@ -44,3 +44,28 @@ export function displayGivenNames(p: DisplayNameParts): string {
 export function displayFullName(p: DisplayNameParts): string {
     return `${displayGivenNames(p)} ${p.LastName ?? ''}`.trim();
 }
+
+/** The parent first and last names the People list carries for each row (#7). */
+interface ListParentNames {
+    FatherFirstName?: string | null;
+    FatherLastName?: string | null;
+    MotherFirstName?: string | null;
+    MotherLastName?: string | null;
+}
+
+/**
+ * A list row's father and mother as "First Last", or null when there is no
+ * such parent or they have no name. The list sends only the split names (the
+ * People page shows and searches them); this joins them for the pickers that
+ * want one string per parent.
+ */
+export function listParentNames(p: ListParentNames): { father: string | null; mother: string | null } {
+    const join = (first?: string | null, last?: string | null) => `${first ?? ''} ${last ?? ''}`.trim() || null;
+    return { father: join(p.FatherFirstName, p.FatherLastName), mother: join(p.MotherFirstName, p.MotherLastName) };
+}
+
+/** Whether a list row has a father or mother with a name. */
+export function hasNamedParent(p: ListParentNames): boolean {
+    const { father, mother } = listParentNames(p);
+    return father !== null || mother !== null;
+}

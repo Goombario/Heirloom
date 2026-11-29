@@ -70,9 +70,9 @@ import { AddPersonSheet } from '@/app/people/AddPersonSheet';
 import { dataCache } from '@/lib/data/cache';
 
 const people = [
-  { Id: 40, FirstName: 'Karin', LastName: 'Berg', Sex: 'F', BirthDate: '1896', DeathDate: null, FatherName: null, MotherName: null },
-  { Id: 42, FirstName: 'Old', LastName: 'Berg', Sex: 'M', BirthDate: '1820', DeathDate: null, FatherName: null, MotherName: null },
-  { Id: 43, FirstName: 'Lisa', LastName: 'Holm', Sex: 'F', BirthDate: '1899', DeathDate: null, FatherName: null, MotherName: null },
+  { Id: 40, FirstName: 'Karin', LastName: 'Berg', Sex: 'F', BirthDate: '1896', DeathDate: null, FatherFirstName: null, MotherFirstName: null },
+  { Id: 42, FirstName: 'Old', LastName: 'Berg', Sex: 'M', BirthDate: '1820', DeathDate: null, FatherFirstName: null, MotherFirstName: null },
+  { Id: 43, FirstName: 'Lisa', LastName: 'Holm', Sex: 'F', BirthDate: '1899', DeathDate: null, FatherFirstName: null, MotherFirstName: null },
 ];
 
 beforeEach(() => {
