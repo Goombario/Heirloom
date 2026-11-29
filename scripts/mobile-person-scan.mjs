@@ -17,7 +17,7 @@
 import path from 'node:path';
 import { chromium } from 'playwright';
 import axeSource from 'axe-core';
-import { withBrowser } from './lib/browser-lifecycle.mjs';
+import { newScanContext, withBrowser } from './lib/browser-lifecycle.mjs';
 import { resolveChromiumExecutable } from './lib/chromium-resolver.mjs';
 import { startStaticPreview } from './lib/managed-static-preview.mjs';
 
@@ -232,7 +232,7 @@ async function checkCrop(page) {
 
 async function scan(browser) {
   // One profile throughout: the restored fixture lives in this browser's storage.
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const ctx = await newScanContext(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   try {
     const page = await ctx.newPage();
     // The init script runs on every navigation, so the theme to use rides in sessionStorage.

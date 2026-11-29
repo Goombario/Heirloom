@@ -12,7 +12,7 @@
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
+import { newScanContext, runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
 import { resolveChromiumExecutable } from './lib/chromium-resolver.mjs';
 import { startStaticPreview } from './lib/managed-static-preview.mjs';
 
@@ -176,7 +176,7 @@ function measureRoute(page) {
  * `{ viewport, route, text }`.
  */
 async function scanViewport(browser, viewport) {
-  const ctx = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+  const ctx = await newScanContext(browser, { viewport: { width: viewport.width, height: viewport.height } });
   try {
     const page = await ctx.newPage();
     await page.addInitScript(() => {
@@ -208,7 +208,14 @@ async function scanViewport(browser, viewport) {
         try {
           await gotoReady(page, route);
         } catch (e) {
-          results.push({ viewport: viewport.name, route, error: `never rendered — ${String(e.message).split('\n')[0]}` });
+          // `/people/new` renders nothing itself and redirects on the client, so say
+          // where it stopped: still on /people/new means the app never hydrated.
+          const at = new URL(page.url()).pathname + new URL(page.url()).search;
+          results.push({
+            viewport: viewport.name, route,
+            error: `never rendered (stopped at ${at}) — ${String(e.message).split('\n')[0]}`,
+            screenshot: await saveFailureShot(page, viewport.name, route),
+          });
         }
         continue;
       }
@@ -236,7 +243,7 @@ const TABLET_TABLE_ROUTES = ['/people', '/families'];
 const TABLET_NAV_DESTINATIONS = ['/people', '/families', '/tree', '/library', '/places', '/cases'];
 
 async function scanTablet(browser) {
-  const ctx = await browser.newContext({ viewport: TABLET_VIEWPORT });
+  const ctx = await newScanContext(browser, { viewport: TABLET_VIEWPORT });
   const problems = [];
   try {
     const page = await ctx.newPage();

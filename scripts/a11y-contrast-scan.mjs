@@ -13,7 +13,7 @@
 
 import { chromium } from 'playwright';
 import axeSource from 'axe-core';
-import { runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
+import { newScanContext, runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
 import { resolveChromiumExecutable } from './lib/chromium-resolver.mjs';
 import { startStaticPreview } from './lib/managed-static-preview.mjs';
 
@@ -111,7 +111,7 @@ async function scanRoute(page, route) {
 
 /** Scan every route in one theme, in its own browser context. */
 async function scanTheme(browser, theme) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
+  const ctx = await newScanContext(browser, { viewport: { width: 1440, height: 900 }, colorScheme: theme });
   try {
     const page = await ctx.newPage();
     await page.addInitScript((t) => {

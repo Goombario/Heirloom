@@ -18,7 +18,7 @@
 // Usage: node scripts/focus-ring-scan.mjs   (set BASE_URL to skip booting a server)
 
 import { chromium } from 'playwright';
-import { runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
+import { newScanContext, runConcurrently, withBrowser } from './lib/browser-lifecycle.mjs';
 import { resolveChromiumExecutable } from './lib/chromium-resolver.mjs';
 import { startStaticPreview } from './lib/managed-static-preview.mjs';
 
@@ -232,7 +232,7 @@ async function checkSkipLink(page, stops) {
 
 /** Scan every route in one theme, in its own browser context. */
 async function scanTheme(browser, theme) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
+  const ctx = await newScanContext(browser, { viewport: { width: 1440, height: 900 }, colorScheme: theme });
   try {
     const page = await ctx.newPage();
     await page.addInitScript((t) => {
