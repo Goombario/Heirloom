@@ -31,6 +31,11 @@ changes ship only in releases people move to on purpose.
    `lib/db/place-text-migration.ts` and `lib/db/backfill-*.ts`. A difference in what they create or
    rewrite means the release is `x.Y.0` or `X.0.0`, and the upgrade gate (#811) runs as usual.
 
+6. **It applies from the release after 1.3.2.** When the rule was decided, no deployment used the
+   Railway template yet, and 1.3.2 was already planned with a schema change (#315, `SCHEMA_VERSION`
+   77 → 78). 1.3.2 ships it as planned; its release notes say to back up before upgrading. Every
+   later patch release follows the rule.
+
 ## Consequences
 
 - A bug fix that needs a schema change waits for the next minor release, or makes the next release
