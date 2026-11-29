@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { livingStatus } from '@/lib/living';
-import { formatYearOrEmpty, sortableYear } from '@/lib/date-utils';
+import { formatYearOrEmpty, sortYearDecade, sortableYear } from '@/lib/date-utils';
 import { foldForSearch } from '@/lib/utils/search-fold';
 import { displayFirstName, displayFullName, displayGivenNames } from '@/lib/utils/names';
 import { getInitials } from '@/lib/utils/initials';
@@ -238,8 +238,8 @@ function useDivider(column: PeopleSortColumn, duplicates: boolean, duplicateGrou
         const decade = (date: string | null | undefined, none: string) => {
             const y = sortableYear(date);
             if (y === null) return { key: '-', label: none };
-            const d = Math.floor(y / 10) * 10;
-            return { key: String(d), label: t('div_decade', { decade: d }), cased: true };
+            const d = sortYearDecade(y);
+            return { key: d.key, label: d.bc ? `${t('div_decade', { decade: d.decade })} BC` : t('div_decade', { decade: d.decade }), cased: true };
         };
         switch (column) {
             case 'name': {

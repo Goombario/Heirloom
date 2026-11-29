@@ -141,7 +141,7 @@ import { SCHEMA_VERSION } from '@/lib/db/init-schema';
 //   People-list queries per tree.
 // v78 — "SortableYear" reads B.C. and years under four digits as cards show them
 //   (#315), through the new "PlainSortYear" helper. No DDL, functions only.
-const EXPECTED_FINGERPRINT = '765dac23d4cabea681024e80d50eabc659a2e5fd7dc6467450d588c564883c06';
+const EXPECTED_FINGERPRINT = '01a02eef304b65f45af8b888e47a4d4b98e808a6f8a0dd721ee9715c5855ee0e';
 
 function schemaFingerprint(): string {
   const src = readFileSync(

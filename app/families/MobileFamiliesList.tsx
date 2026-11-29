@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { sortableYear } from '@/lib/date-utils';
+import { sortYearDecade, sortableYear } from '@/lib/date-utils';
 import { foldForSearch } from '@/lib/utils/search-fold';
 import { getInitials } from '@/lib/utils/initials';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
@@ -147,8 +147,8 @@ function useDivider(column: FamilySortKey) {
     return (f: FamilyWithSpouseNames): { key: string; label: string; cased?: boolean } | null => {
         const decade = (year: number | null, none: string) => {
             if (year === null) return { key: '-', label: none };
-            const d = Math.floor(year / 10) * 10;
-            return { key: String(d), label: tp('div_decade', { decade: d }), cased: true };
+            const d = sortYearDecade(year);
+            return { key: d.key, label: d.bc ? `${tp('div_decade', { decade: d.decade })} BC` : tp('div_decade', { decade: d.decade }), cased: true };
         };
         switch (column) {
             case 'partner': {

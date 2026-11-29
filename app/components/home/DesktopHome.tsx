@@ -16,6 +16,7 @@ import { SettingUpLine } from './SettingUpLine';
 import type { CardPerson, DashboardData, OpenCase, RecentPerson, ResumedPerson } from '@/lib/data/types';
 import type { NextStep } from '@/lib/db/queries/home';
 import { EVENT_TYPES, getEventDisplayType } from '@/lib/db/schema';
+import { sortYearLabel } from '@/lib/date-utils';
 import { livingStatus } from '@/lib/living';
 import { placeHref } from '@/lib/places/place-key';
 import { ArrowUpRight, Check, Clock, FolderSearch, MapPin, Plus, RotateCcw, Upload, UserRound, Users } from '@/lib/icons';
@@ -76,7 +77,7 @@ function useStepText() {
                 return { title: t(`step_${step.kind}`), reason: t(`step_${step.kind}_why`) };
             case 'source':
                 return {
-                    title: step.year != null ? t('step_source_year', { fact: factName(step), year: step.year }) : t('step_source', { fact: factName(step) }),
+                    title: step.year != null ? t('step_source_year', { fact: factName(step), year: sortYearLabel(step.year) }) : t('step_source', { fact: factName(step) }),
                     reason: t('step_source_why'),
                 };
             case 'parents':
@@ -119,8 +120,8 @@ export function DesktopHome({ data, phase, settingUp = false, datesToCheck, dupl
                 t.rich(span?.first != null && span.last != null ? 'desk_counts_span' : 'desk_counts', {
                     people,
                     families,
-                    first: span?.first ?? 0,
-                    last: span?.last ?? 0,
+                    first: span?.first != null ? sortYearLabel(span.first) : '',
+                    last: span?.last != null ? sortYearLabel(span.last) : '',
                     y: (chunks) => <span className="date-mono">{chunks}</span>,
                 })
             ) : settingUp ? <SettingUpLine /> : <span className="skeleton inline-block w-48 h-3 rounded-[4px] align-middle opacity-40" aria-hidden="true" />}

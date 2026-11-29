@@ -11,6 +11,7 @@ import {
   sortableYear,
   compareSortableYears,
   sortYearLabel,
+  sortYearDecade,
   isMonthWord,
   timestampMs,
 } from '@/lib/date-utils';
@@ -676,5 +677,22 @@ describe('sortYearLabel', () => {
     expect(sortYearLabel(870)).toBe('870');
     expect(sortYearLabel(0)).toBe('1 BC');
     expect(sortYearLabel(-499)).toBe('500 BC');
+  });
+});
+
+describe('sortYearDecade', () => {
+  it('counts a B.C. decade back from 1 BC', () => {
+    expect(sortYearDecade(1894)).toEqual({ key: '1890', decade: 1890, bc: false });
+    expect(sortYearDecade(5)).toEqual({ key: '0', decade: 0, bc: false });
+    expect(sortYearDecade(0)).toEqual({ key: 'bc0', decade: 0, bc: true }); // 1 BC
+    expect(sortYearDecade(-499)).toEqual({ key: 'bc500', decade: 500, bc: true }); // 500 BC
+    expect(sortYearDecade(-43)).toEqual({ key: 'bc40', decade: 40, bc: true }); // 44 BC
+  });
+});
+
+describe('sortableYear on an all-zero year', () => {
+  it('reads 0000 as no year rather than 1 BC', () => {
+    expect(sortableYear('0000')).toBeNull();
+    expect(sortableYear('0000 BC')).toBeNull();
   });
 });

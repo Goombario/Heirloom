@@ -20,6 +20,13 @@ sorted after every dated fact. #38 already taught cards to show those years (`pl
 3. **Still one rule in two languages.** `plainDateSortYear` (TypeScript) and `"PlainSortYear"`
    (SQL, `LANGUAGE sql` for PGlite) read the year; `"SortableYear"` picks the part in the same order
    as `splitDateQualifier`. A 1-3 digit year is only read from those whole-value patterns, so a day
-   number is never taken for a year. Schema v78 replaces the functions; no table changes.
+   number is never taken for a year. Both languages trim the same whitespace (JavaScript's
+   `trim()` set), and an all-zero `0000` is no year. Schema v78 replaces the functions; no table
+   changes.
+4. **Common shapes stay cheap.** `"SortableYear"` is one inlinable expression: a value shaped like
+   `1850`, `26 AUG 1819`, `ABT 1850`, `BET 1850 AND …` or `FROM 1850 TO …` reads its first 4-digit
+   run directly, and only the rest goes through the full parse (`"SortableYearFull"`). The parity
+   test checks the two agree on every listed shape. On PGlite, 10,000 common dates take about as
+   long as before v78 (about 100 ms); mixed rare shapes about 3x.
 
 Everything else in 0016 stands.
