@@ -23,6 +23,9 @@ export async function throwForStatus(res: Response): Promise<never> {
       if (typeof candidate.usedBytes === 'number' && Number.isFinite(candidate.usedBytes)) metadata.usedBytes = candidate.usedBytes;
       if (typeof candidate.limitBytes === 'number' && Number.isFinite(candidate.limitBytes)) metadata.limitBytes = candidate.limitBytes;
       if (typeof candidate.remainingBytes === 'number' && Number.isFinite(candidate.remainingBytes)) metadata.remainingBytes = candidate.remainingBytes;
+      if (typeof candidate.ownerName === 'string') metadata.ownerName = candidate.ownerName;
+      if (typeof candidate.treeName === 'string') metadata.treeName = candidate.treeName;
+      if (typeof candidate.ownerIsYou === 'boolean') metadata.ownerIsYou = candidate.ownerIsYou;
       if (Object.keys(metadata).length > 0) storageMetadata = metadata;
     }
   } catch {

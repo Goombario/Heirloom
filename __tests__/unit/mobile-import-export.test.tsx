@@ -21,7 +21,7 @@ function props(over: Partial<MobileImportExportProps>): MobileImportExportProps 
   return {
     treeName: 'Arbor', permission: 'owner', treeEmpty: false, liveCounts: null, countsText: () => '', activeTreeId: 1,
     file: null, onFile: vi.fn(), onStartJob: vi.fn(), previewing: false, loading: false, checkingTree: false,
-    importStep: null, importProgress: null, preview: null, previewSidecars: null, error: null,
+    gedcomProgress: null, importProgress: null, preview: null, previewSidecars: null, error: null,
     onPreview: vi.fn(), onBackToForm: vi.fn(), onImport: vi.fn(), result: null, recoverySeed: null,
     checksCount: null, duplicatesCount: null, onFinish: vi.fn(), confirmOpen: false, existingCounts: null,
     onConfirm: vi.fn(), onCancelConfirm: vi.fn(), exportBusy: false, exportError: null, onExport: vi.fn().mockResolvedValue(true),

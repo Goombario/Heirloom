@@ -1,9 +1,14 @@
 import { getClient } from '@/lib/db/connection';
+import { statfs } from 'fs/promises';
 import {
-    countActiveAdmins, deleteInvitation, getMemberAccess, getMemberForUpdate, getMemberLog, hasAnyMembers, insertInvitation,
-    insertMemberLog, isActiveAdmin, isEmailActiveMember, listMembers, lockMembership, updateMemberRole, updateMemberStatus,
-    type MemberListRow, type MemberLogRow, type MemberRole, type MemberRow,
+    countActiveAdmins, countMembersOnDefaultLimit, deleteInvitation, getMemberAccess, getMemberForUpdate, getMemberLog,
+    getServerMediaTotals, hasAnyMembers, insertInvitation, insertMemberLog, isActiveAdmin, isEmailActiveMember, listMembers,
+    lockMembership, saveDefaultMediaLimit, updateMemberMediaLimit, updateMemberRole, updateMemberStatus,
+    type MediaLimitMode, type MediaLimitSetting, type MemberListRow, type MemberLogRow, type MemberRole, type MemberRow,
 } from '@/lib/db/queries/members';
+import { getStoredDefaultMediaLimit } from '@/lib/db/queries/media-quota';
+import { getDataDir } from '@/lib/data-dir';
+import { defaultMediaLimit } from '@/lib/services/media-quota';
 import type { Queryable } from '@/lib/db/queries/audit-capture';
 import { normalizeEmail } from '@/lib/auth/allowed-emails';
 import { isMembershipOpen } from '@/lib/auth/membership';
@@ -196,4 +201,107 @@ export async function shareRecipientStatusService(params: { caller: MembersCalle
     const [{ isAdmin }, any] = await Promise.all([getMyMembershipService(params.caller), hasAnyMembers()]);
     if (isMembershipOpen(any)) return { member: true, canInvite: false };
     return { member: await isEmailActiveMember(email), canInvite: isAdmin };
+}
+
+// ── Storage (#288, #292, ADR 0055) ──────────────────────────────────────────
+
+/** The largest limit the panel takes: 10 TB. Anything above is a typo. */
+const MAX_LIMIT_BYTES = 10 * 1024 ** 4;
+const LIMIT_MODES: readonly MediaLimitMode[] = ['default', 'own', 'none'];
+
+export interface StorageOverview {
+    /** The limit everyone without their own gets. */
+    defaultLimitBytes: number;
+    /** Whether an admin saved it here (else it is the starting default). */
+    defaultSaved: boolean;
+    /** Media on this server: every tree's bytes. */
+    totalBytes: number;
+    treeCount: number;
+    /** The media disk, when the server can read it. */
+    disk: { freeBytes: number; totalBytes: number } | null;
+}
+
+/** Free and total bytes on the volume that holds uploads, or null where it can't be read. */
+async function readMediaDisk(): Promise<StorageOverview['disk']> {
+    try {
+        const s = await statfs(getDataDir());
+        return { freeBytes: Number(s.bavail) * Number(s.bsize), totalBytes: Number(s.blocks) * Number(s.bsize) };
+    } catch {
+        return null;
+    }
+}
+
+async function currentDefault(exec?: Queryable): Promise<{ bytes: number; saved: boolean }> {
+    const stored = await getStoredDefaultMediaLimit(exec);
+    // Hosted only (hostedOnly() ran first), so there is always a starting default.
+    return { bytes: defaultMediaLimit(stored) as number, saved: stored !== null };
+}
+
+/** The Storage tab's tiles and default line. The per-person rows come with the member list. */
+export async function getStorageOverviewService(caller: MembersCaller): Promise<StorageOverview> {
+    await requireAdmin(caller);
+    const [def, totals, disk] = await Promise.all([currentDefault(), getServerMediaTotals(), readMediaDisk()]);
+    return { defaultLimitBytes: def.bytes, defaultSaved: def.saved, totalBytes: totals.bytes, treeCount: totals.trees, disk };
+}
+
+function parseLimitBytes(bytes: unknown): number {
+    if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MAX_LIMIT_BYTES) {
+        throw new ValidationError('A limit must be a whole number of bytes, more than 0 and at most 10 TB');
+    }
+    return bytes;
+}
+
+function settingOf(member: MemberRow, defaultBytes: number): MediaLimitSetting {
+    if (member.MediaUnlimited) return { mode: 'none', bytes: null };
+    if (member.MediaLimitBytes !== null) return { mode: 'own', bytes: Number(member.MediaLimitBytes) };
+    return { mode: 'default', bytes: defaultBytes };
+}
+
+/**
+ * Change storage limit (one person): the default, their own, or none. Lowering it
+ * below what they use deletes nothing; it only stops new uploads. Logged.
+ */
+export async function setMemberMediaLimitService(params: {
+    caller: MembersCaller;
+    memberId: number;
+    mode: unknown;
+    bytes?: unknown;
+}): Promise<MemberRow> {
+    if (typeof params.mode !== 'string' || !LIMIT_MODES.includes(params.mode as MediaLimitMode)) {
+        throw new ValidationError('Limit must be "default", "own" or "none"');
+    }
+    const mode = params.mode as MediaLimitMode;
+    const bytes = mode === 'own' ? parseLimitBytes(params.bytes) : null;
+    return inMembershipTransaction(params.caller, async (client) => {
+        const member = await lockedMember(params.memberId, client);
+        const def = await currentDefault(client);
+        const from = settingOf(member, def.bytes);
+        const to: MediaLimitSetting = mode === 'default' ? { mode, bytes: def.bytes } : { mode, bytes };
+        if (from.mode === to.mode && from.bytes === to.bytes) return member;
+        const updated = await updateMemberMediaLimit(member.Id, { bytes, unlimited: mode === 'none' }, client);
+        await insertMemberLog({
+            action: 'limit_changed', memberId: member.Id, email: member.Email, role: member.Role, actorId: params.caller.id,
+            detail: { from, to },
+        }, client);
+        return updated;
+    });
+}
+
+/** Change default: the limit for everyone without their own. Logged with how many that is. */
+export async function setDefaultMediaLimitService(params: { caller: MembersCaller; bytes: unknown }): Promise<StorageOverview['defaultLimitBytes']> {
+    const bytes = parseLimitBytes(params.bytes);
+    return inMembershipTransaction(params.caller, async (client) => {
+        const def = await currentDefault(client);
+        if (def.bytes === bytes && def.saved) return bytes;
+        await saveDefaultMediaLimit(bytes, client);
+        await insertMemberLog({
+            action: 'default_limit_changed', memberId: null, email: null, actorId: params.caller.id,
+            detail: {
+                from: { mode: 'default', bytes: def.bytes },
+                to: { mode: 'default', bytes },
+                onDefault: await countMembersOnDefaultLimit(client),
+            },
+        }, client);
+        return bytes;
+    });
 }

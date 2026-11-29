@@ -5,13 +5,16 @@ import { useFormatter, useTranslations } from 'next-intl';
 import MediaLightbox from '@/app/components/lightbox/MediaLightbox';
 import { Banner, Button, CoverBand, PageShell, RecordMenu, cx, showSuccessToast, type RecordMenuItem } from '@/app/components/ui';
 import { copyCaseLink } from '../copyCaseLink';
-import { CheckCircle2, Search, X } from '@/lib/icons';
+import { CheckCircle2, NotebookPen, Search, X } from '@/lib/icons';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import { getDataClient } from '@/lib/data';
 import type { CaseClaim, CaseRequest, Media } from '@/lib/db/schema';
 import type { CaseFindingInput, CaseRequestInput, CloseCaseInput, UpdateCaseInput } from '@/lib/data/types';
 import type { CaseDetailState } from '../useCaseDetail';
-import { LeadsRail } from './LeadsRail';
+import type { TrailStep } from '@/lib/trail/sessionTrail';
+import { SessionTrail } from '@/app/components/trail/SessionTrail';
+import { LeadsRail, type RailPart } from './LeadsRail';
+import { RailStrip, useJournalCollapsed, useNarrowWorkspace } from './RailStrip';
 import { LeadView } from './LeadView';
 import { LeadDialog } from './LeadDialog';
 import { ReplyDialog } from './ReplyDialog';
@@ -44,7 +47,7 @@ type Panel = { kind: 'find'; leadId: number; start: FindStart } | { kind: 'recor
  * close and the ⋯ menu; the leads rail; the open lead; and the journal beside it.
  * The phone keeps its own case page.
  */
-export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
+export function ResearchWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?: TrailStep[] }) {
     const t = useTranslations('caseResearch');
     const tCases = useTranslations('cases');
     const format = useFormatter();
@@ -56,6 +59,8 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
     const [lightbox, setLightbox] = useState<Media | null>(null);
     const [panel, setPanel] = useState<Panel | null>(null);
     const [tab, setTab] = useState<SideTab>('record');
+    const narrow = useNarrowWorkspace();
+    const [journalCollapsed, setJournalCollapsed] = useJournalCollapsed();
     // Each PDF export lays the case out to print afresh; 0 while none is printing.
     const [printing, setPrinting] = useState(0);
     const printed = useCallback(() => setPrinting(0), []);
@@ -68,7 +73,8 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
     const client = () => getDataClient();
     const after = (ok: number | null | false) => { if (ok !== false) void cd.fetchCase(); return ok !== false; };
 
-    const openPanel = (next: Panel) => { setPanel(next); setTab('record'); };
+    // A record opened into the folded side column unfolds it.
+    const openPanel = (next: Panel) => { setPanel(next); setTab('record'); setJournalCollapsed(false); };
     const openLeads = (ws.workspace?.leads ?? []).filter((l) => !settledLeadIds.has(l.Id));
     // Find a record follows the lead it was opened for; switching leads closes it.
     const findLead = panel?.kind === 'find' && open?.lead.Id === panel.leadId ? open.lead : null;
@@ -144,10 +150,11 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
         <PageShell variant="workspace" className="research-ws flex flex-col" style={{ height: 'calc(100dvh - var(--nav-h))' }}>
             {/* The board's workspace bar: full width, the status and opening date inline
                 beside the actions, then three full-height panes split by hairlines. */}
+            {/* The session trail (#26) rides on the band's "Research case" line. */}
             <div className="research-ws__band">
                 <CoverBand
                     variant="short"
-                    eyebrow={t('eyebrow')}
+                    eyebrow={<span className="research-ws__eyebrow"><span>{t('eyebrow')}</span><SessionTrail trail={trail} /></span>}
                     title={caseData.Title || tCases('untitled')}
                     titleSize="record"
                     actions={(
@@ -186,25 +193,32 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
                 </Banner>
             )}
 
-            <div className="research-ws__panes">
-                <div className="research-ws__rail">
-                <LeadsRail
-                    caseData={caseData}
-                    treeId={activeTreeId}
-                    summaries={ws.summaries}
-                    view={ws.view}
-                    evidenceCount={ws.evidenceCount}
-                    canEdit={canEdit && !closed}
-                    closed={closed}
-                    onOpen={ws.open}
-                    onNewLead={() => setDialog({ kind: 'new-lead' })}
-                    onEditAbout={() => setDialog({ kind: 'about' })}
-                    onAddPhotos={() => cd.setShowUploadModal(true)}
-                    onOpenPhoto={(i) => cd.setLightboxIndex(i)}
-                    onCite={() => cd.setShowAttachSource(true)}
-                    onOpenCitation={cd.openCaseCitation}
-                />
-                </div>
+            <div className="research-ws__panes" data-rail={narrow ? 'strip' : undefined} data-journal={journalCollapsed ? 'collapsed' : undefined}>
+                {(() => {
+                    const rail = (part?: RailPart, onPicked?: () => void) => (
+                        <LeadsRail
+                            caseData={caseData}
+                            treeId={activeTreeId}
+                            summaries={ws.summaries}
+                            view={ws.view}
+                            evidenceCount={ws.evidenceCount}
+                            canEdit={canEdit && !closed}
+                            closed={closed}
+                            part={part}
+                            onOpen={(v) => { ws.open(v); onPicked?.(); }}
+                            onNewLead={() => setDialog({ kind: 'new-lead' })}
+                            onEditAbout={() => setDialog({ kind: 'about' })}
+                            onAddPhotos={() => cd.setShowUploadModal(true)}
+                            onOpenPhoto={(i) => cd.setLightboxIndex(i)}
+                            onCite={() => cd.setShowAttachSource(true)}
+                            onOpenCitation={cd.openCaseCitation}
+                        />
+                    );
+                    // Below 1200 wide the leads column folds to its icon strip (#313).
+                    return narrow
+                        ? <RailStrip render={(part, closeStrip) => rail(part, closeStrip)} />
+                        : <div className="research-ws__rail">{rail()}</div>;
+                })()}
 
                 <section aria-label={t('main_label')} className="research-ws__main">
                     <div className="research-ws__inner">
@@ -281,13 +295,25 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
                     </div>
                 </section>
 
+                {journalCollapsed ? (
+                    <aside aria-label={t('side_label')} className="research-ws__side research-ws__side--strip">
+                        {/* Folded (#313): one click opens it again in place. */}
+                        <button type="button" onClick={() => setJournalCollapsed(false)} aria-expanded={false}
+                            aria-label={t('expand_journal', { count: caseData.comments.length })}
+                            className="research-ws__journal-strip focus-ring">
+                            <NotebookPen className="w-[18px] h-[18px]" aria-hidden="true" />
+                            <span className="research-ws__journal-strip-label">{t('journal')}</span>
+                            <span className="font-mono text-meta text-text-muted">{caseData.comments.length}</span>
+                        </button>
+                    </aside>
+                ) : (
                 <aside aria-label={t('side_label')} className="research-ws__side">
                     <ResearchSide
                         recordLabel={sideLabel}
                         tab={tab}
                         onTab={setTab}
                         onCloseRecord={() => setPanel(null)}
-                        journal={<WorkspaceJournal cd={cd} leads={ws.workspace?.leads ?? []} openLeadId={open?.lead.Id ?? null} />}
+                        journal={<WorkspaceJournal cd={cd} leads={ws.workspace?.leads ?? []} openLeadId={open?.lead.Id ?? null} onCollapse={() => setJournalCollapsed(true)} />}
                         record={findLead && panel?.kind === 'find' ? (
                             <FindRecord
                                 key={`${findLead.Id}:${panel.start.mode}:${panel.start.requestId ?? ''}`}
@@ -304,6 +330,7 @@ export function ResearchWorkspace({ cd }: { cd: CaseDetailState }) {
                         ) : null}
                     />
                 </aside>
+                )}
             </div>
 
             {dialog?.kind === 'new-lead' && (

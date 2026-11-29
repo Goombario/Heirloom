@@ -32,7 +32,9 @@ export function SavedSearchesMenu({ saved, current, canCopy, onOpen, onCopy, onM
         <Select<SavedChoice>
             label=""
             ariaLabel={t('saved')}
-            valueLabel={t('saved')}
+            // Below about 1180 the word goes and the bookmark stands alone (#312); the
+            // trigger keeps "Saved" as its accessible name.
+            valueLabel={<span className="max-[1179px]:sr-only">{t('saved')}</span>}
             icon={<Bookmark className="w-3.5 h-3.5" aria-hidden="true" />}
             triggerClassName="h-9 text-sm"
             optionClassName="whitespace-nowrap"

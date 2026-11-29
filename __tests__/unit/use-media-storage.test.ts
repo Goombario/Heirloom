@@ -23,7 +23,7 @@ const summary = (usedBytes: number): MediaStorageSummary => ({
   limitBytes: 1000,
   remainingBytes: 1000 - usedBytes,
   percentUsed: usedBytes / 10,
-  quotaMode: 'tree',
+  quotaMode: 'person',
 });
 
 describe('useMediaStorage', () => {

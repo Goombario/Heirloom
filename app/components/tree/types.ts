@@ -176,8 +176,13 @@ export interface FlowNodeData {
    *  pans there, and opens no editor of its own (#13). */
   repeatOf?: string;
   /** An empty slot in the Even ancestors chart (#250): an unknown parent, drawn
-   *  as a faint dashed box with nothing to click. `person` is a blank stand-in. */
+   *  as a faint dashed box; editors can click it to add that parent (#305).
+   *  `person` is a blank stand-in. */
   placeholder?: true;
+  /** An empty slot's child and side (0 = father's, 1 = mother's), for adding that parent (#305). */
+  gapOf?: GapTarget;
+  /** Set on empty slots when the viewer can edit: opens the add-a-parent finder at the slot. */
+  onAddParent?: (gap: GapTarget, anchor: HTMLElement) => void;
   /** One couple card (#248): the person's one partner, drawn as the card's right
    *  half (the lower row of a horizontal bar). Each half opens its own person. */
   partner?: Spouse;
@@ -232,6 +237,13 @@ export type FlowNode = ReactFlowNode<FlowNodeData>;
  * Custom data for branch edges (parent-child connections where parent has multiple spouses)
  * and spouse connector edges (horizontal links between a person and their spouses).
  */
+/** The child an empty pedigree slot belongs to, and which parent it stands for (#305). */
+export interface GapTarget {
+  childId: number;
+  slot: 0 | 1;
+  childName: string;
+}
+
 export interface BranchEdgeData {
   shapeIndex?: number;
   colorblindMode?: boolean;
@@ -243,6 +255,8 @@ export interface BranchEdgeData {
   /** Parent lines: the drop leaves the parent here (the bracket's axis) instead
    *  of the card's middle, onto a child just off it (#15). */
   snapTo?: number;
+  /** A dotted line to an empty pedigree slot (#306): an unknown parent, not a person. */
+  missing?: boolean;
 }
 
 /**

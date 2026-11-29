@@ -23,6 +23,8 @@ import { groupFactLinks } from '@/app/places/explore/groupFactLinks';
 import { chainFromCandidate, type PhotonCandidate } from '@/lib/geocode/photon';
 import type { PlaceDetail } from '@/lib/data/types';
 import RecordNotFound from '@/app/components/RecordNotFound';
+import { PhoneTrailRow, SessionTrail } from '@/app/components/trail/SessionTrail';
+import { useSessionTrail } from '@/app/components/trail/useSessionTrail';
 import { isMissingPlace } from './missingPlace';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
 import { MobilePlacePage, MobilePlaceSkeleton } from './mobile/MobilePlacePage';
@@ -567,6 +569,12 @@ export default function PlaceDetailClient() {
         }
     }, [detail?.id, placeName, activeTreeId, router, t, tc, redirectIfUnauthorized]);
 
+    // The session trail (#26): this place joins it once loaded. A place with no id
+    // yet is known by its name.
+    const trail = useSessionTrail(phase === 'ready' && detail && !isMissingPlace(placeName, detail)
+        ? { type: 'place', key: detail.id != null ? String(detail.id) : placeName, label: placeShort }
+        : null);
+
     if (phase === 'ready' && detail && !editing && isMissingPlace(placeName, detail)) {
         return <RecordNotFound record="place" />;
     }
@@ -576,6 +584,7 @@ export default function PlaceDetailClient() {
     const phonePage = phase === 'loading' ? <MobilePlaceSkeleton />
         : phase === 'pending' ? null
         : detail ? <MobilePlacePage detail={detail} placeName={placeName} treeId={activeTreeId} role={role} onChanged={fetchDetail}
+            trailRow={<PhoneTrailRow trail={trail} />}
             startRename={phoneRename} onRenameStarted={() => setPhoneRename(null)} />
         : (
             <div className="md:hidden px-4 pt-6">
@@ -736,6 +745,7 @@ export default function PlaceDetailClient() {
                         />
                     )}
                     <PlaceCover
+                        trail={<SessionTrail trail={trail} />}
                         detail={detail}
                         placeName={placeName}
                         map={coverMap}

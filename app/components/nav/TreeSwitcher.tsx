@@ -13,6 +13,7 @@ import { useDesktopMode } from '@/app/hooks/useDesktopMode';
 import { DATA_MODE, getDataClient } from '@/lib/data';
 import { permissionPillVariant, type Permission } from './navItems';
 import { Network, ChevronDown, Check, Share2, Plus, Loader2 } from '@/lib/icons';
+import { ROLES } from '../RolePicker';
 import { Sheet } from '@/app/components/ui/Sheet';
 import Modal from '@/app/components/Modal';
 import { Button } from '@/app/components/ui/Button';
@@ -40,7 +41,8 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
   const tc = useTranslations('common');
   const treeName = useTreeDisplayName();
   const { data: session } = useSession();
-  const { activeTreeId } = useTree();
+  const tShared = useTranslations('sharedBanner');
+  const { activeTreeId, activePermission, activeOwnerName, activeOwnerEmail, activeTreeName } = useTree();
   // Asks about unsaved edits and leaves a record page for its list (#916).
   const switchTree = useSwitchTree();
   const activeName = useActiveTreeName();
@@ -113,7 +115,7 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
     ...myTrees.map<Row>((tree, i) => ({
       key: `own-${tree.Id}`,
       name: treeName(tree.Name),
-      // Same rule as shared rows and SharedTreeBanner: owner's name, else email (#893).
+      // Same rule as shared rows and the shared-tree label: owner's name, else email (#893).
       meta: session?.user?.name || session?.user?.email || '',
       perm: 'owner',
       active: activeTreeId === tree.Id || (activeTreeId === null && i === 0),
@@ -245,6 +247,15 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
     </Modal>
   );
 
+  // A shared tree says whose it is and your access (#289): the Share dialog's role icon
+  // replaces the tree icon on the button, and the old banner under the nav is gone.
+  const sharedPerm = activePermission && activePermission !== 'owner' ? activePermission : null;
+  const owner = activeOwnerName || activeOwnerEmail || treeName(activeTreeName) || tShared('unknown_owner');
+  const accessWord = sharedPerm === 'edit' ? tShared('edit_access') : sharedPerm === 'contribute' ? tShared('contribute_access') : tShared('view_only');
+  const sharedLabel = sharedPerm ? t('shared_tree_label', { owner, access: accessWord }) : null;
+  const RoleIcon = sharedPerm ? ROLES.find((r) => r.key === sharedPerm)?.icon ?? Network : Network;
+  const triggerLabel = sharedLabel ? `${t('switch_tree_named', { name: activeName })} · ${sharedLabel}` : t('switch_tree_named', { name: activeName });
+
   // Drawer variant: a panel in the drawer's dark band (#1122), like the home page's:
   // "Your tree", the name in serif, your access and the counts. It opens the same sheet
   // picker; reuses RowList + the ShareTree modal.
@@ -254,8 +265,8 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
       <>
         <button onClick={() => setOpen(true)}
           className="w-full grid gap-[3px] px-3 py-2.5 rounded-[14px] border border-white/14 bg-black/20 text-left text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-          aria-label={t('switch_tree_named', { name: activeName })} aria-expanded={open} aria-haspopup="dialog">
-          <span className="eyebrow !text-white/70">{t('your_tree')}</span>
+          aria-label={triggerLabel} aria-expanded={open} aria-haspopup="dialog">
+          <span className="eyebrow !text-white/70 truncate">{sharedPerm ? t('shared_tree_eyebrow', { owner }) : t('your_tree')}</span>
           <span className="flex items-center justify-between gap-2 serif text-lg font-semibold">
             <span className="truncate">{activeName}</span>
             <ChevronDown className="w-[18px] h-[18px] shrink-0 opacity-80" aria-hidden="true" />
@@ -277,8 +288,9 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
       // control-h (not py-*): the trigger sits beside the search button, and both
       // now derive their height from --control-h instead of coincidentally agreeing.
       className="flex items-center gap-1.5 max-w-[150px] md:max-w-[220px] control-h px-2.5 rounded-lg text-white text-meta bg-white/10 border border-white/20 hover:bg-white/20 transition-colors cursor-pointer focus-ring"
-      aria-label={t('switch_tree_named', { name: activeName })} aria-expanded={open} aria-haspopup={variant === 'sheet' ? 'dialog' : 'menu'}>
-      <Network className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      aria-label={triggerLabel} title={sharedLabel ?? undefined} aria-expanded={open} aria-haspopup={variant === 'sheet' ? 'dialog' : 'menu'}>
+      {/* View only is the loudest: its eye is amber on the nav. */}
+      <RoleIcon className={`w-3.5 h-3.5 shrink-0${sharedPerm === 'view' ? ' tree-switcher__view-eye' : ''}`} aria-hidden="true" data-access={sharedPerm ?? undefined} />
       <span className="font-semibold truncate">{activeName}</span>
       <ChevronDown className="w-3 h-3 text-white/70 shrink-0" aria-hidden="true" />
     </button>

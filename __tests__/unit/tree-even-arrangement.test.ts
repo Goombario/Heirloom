@@ -61,11 +61,15 @@ describe('Even ancestors (pedigree slots)', () => {
     expect(centre(even, 'person-3')).toBe((slots[2] + slots[3]) / 2);
   });
 
-  test('an unknown parent of a known person is an empty slot with no line; nothing past the chart', () => {
+  test('an unknown parent of a known person is an empty slot with a dotted line; nothing past the chart', () => {
     const gap = even.nodes.find((n) => n.id === 'gap-3-0')!;
     expect(gap.type).toBe('pedigreeGap');
     expect(gap.data.placeholder).toBe(true);
-    expect(even.edges.some((e) => e.source === gap.id || e.target === gap.id)).toBe(false);
+    // #306: one dotted line from the child (person-3) to the slot, and none out of it.
+    const lines = even.edges.filter((e) => e.source === gap.id || e.target === gap.id);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ source: 'person-3', target: gap.id, data: { missing: true } });
+    expect(lines[0].style?.strokeDasharray).toBeTruthy();
     // The deepest generation gets no empty slots above it.
     expect(even.nodes.filter((n) => n.data.placeholder).map((n) => n.id)).toEqual(['gap-3-0']);
   });
@@ -73,6 +77,10 @@ describe('Even ancestors (pedigree slots)', () => {
   test('horizontal keeps the slots as bar gaps', () => {
     const bars = computeStandardLayout(tree, 'ancestors', 'horizontal', false, 'normal', 'even');
     expect(bars.nodes.find((n) => n.id === 'gap-3-0')!.type).toBe('pedigreeGapBar');
+    // The dotted line follows the transpose onto the bars' side handles.
+    const line = bars.edges.find((e) => e.target === 'gap-3-0')!;
+    expect(line.sourceHandle).toBe('right');
+    expect(line.targetHandle).toBe('left');
   });
 
   test('a person shown with more than two parents keeps Compact', () => {

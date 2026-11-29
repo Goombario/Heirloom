@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(result);
         }
 
-        const result = await importGedcomService({
+        const params = {
             file,
             mode,
             casesJson: casesJsonField,
@@ -78,48 +78,91 @@ export async function POST(request: NextRequest) {
             currentUserId: user.id,
             requestedTreeId,
             requestedOwnerId,
-        });
+        };
+
+        // A client that asks for NDJSON gets the import's progress as it runs
+        // (#314): one `{"progress":…}` line per report, then one `{"result":…}`
+        // or `{"error":…,"status":…}` line. Everything above (auth, rate limit,
+        // form checks) has already answered with a normal status.
+        if (request.headers.get('accept')?.includes(NDJSON)) {
+            return streamImport(params);
+        }
+
+        const result = await importGedcomService(params);
         return NextResponse.json(result);
 
     } catch (error) {
-        if (error instanceof ValidationError) {
-            return NextResponse.json({ error: error.message }, { status: 400 });
-        }
-        if (error instanceof AccessError) {
-            return NextResponse.json({ error: error.message }, { status: 403 });
-        }
-
-        const errorId = `gedcom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-        const message = error instanceof Error ? error.message : String(error);
-
-        if (
-            message.includes('parseGedcom') ||
-            message.toLowerCase().includes('invalid gedcom') ||
-            message.toLowerCase().includes('malformed')
-        ) {
-            console.error(`[${errorId}] Invalid GEDCOM:`, error);
-            return NextResponse.json(
-                { error: `Invalid GEDCOM file: ${message}`, errorId },
-                { status: 400 }
-            );
-        }
-
-        const pgCode = typeof (error as { code?: unknown }).code === 'string'
-            ? (error as { code: string }).code
-            : null;
-        if (pgCode && pgCode.startsWith('23')) {
-            console.error(`[${errorId}] GEDCOM import conflict (${pgCode}):`, error);
-            // The raw constraint text names tables and keys; it stays in the log (#874).
-            return NextResponse.json(
-                { error: 'The file contains conflicting records and could not be imported.', errorId, code: pgCode },
-                { status: 409 }
-            );
-        }
-
-        console.error(`[${errorId}] Error importing GEDCOM:`, error);
-        return NextResponse.json(
-            { error: 'Failed to import GEDCOM file', errorId },
-            { status: 500 }
-        );
+        const { status, body } = importErrorResponse(error);
+        return NextResponse.json(body, { status });
     }
+}
+
+const NDJSON = 'application/x-ndjson';
+
+/** Runs the import and streams its progress, then its result or error, one JSON object per line. */
+function streamImport(params: Parameters<typeof importGedcomService>[0]): Response {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+            let open = true;
+            const send = (line: unknown) => {
+                if (!open) return;
+                // A closed connection must not fail the import: it still commits.
+                try { controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`)); } catch { open = false; }
+            };
+            try {
+                const result = await importGedcomService({ ...params, onProgress: (progress) => send({ progress }) });
+                send({ result });
+            } catch (error) {
+                const { status, body } = importErrorResponse(error);
+                send({ ...body, status });
+            }
+            if (open) {
+                try { controller.close(); } catch { /* already closed by the client */ }
+            }
+        },
+    });
+    return new Response(stream, {
+        headers: {
+            'Content-Type': `${NDJSON}; charset=utf-8`,
+            // Ask proxies not to hold the lines back; if one does, the client still
+            // gets every line at the end, just without live progress.
+            'Cache-Control': 'no-cache, no-transform',
+            'X-Accel-Buffering': 'no',
+        },
+    });
+}
+
+/** The status and body an import failure answers with, in either reply shape. */
+function importErrorResponse(error: unknown): { status: number; body: Record<string, unknown> } {
+    if (error instanceof ValidationError) {
+        return { status: 400, body: { error: error.message } };
+    }
+    if (error instanceof AccessError) {
+        return { status: 403, body: { error: error.message } };
+    }
+
+    const errorId = `gedcom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (
+        message.includes('parseGedcom') ||
+        message.toLowerCase().includes('invalid gedcom') ||
+        message.toLowerCase().includes('malformed')
+    ) {
+        console.error(`[${errorId}] Invalid GEDCOM:`, error);
+        return { status: 400, body: { error: `Invalid GEDCOM file: ${message}`, errorId } };
+    }
+
+    const pgCode = typeof (error as { code?: unknown }).code === 'string'
+        ? (error as { code: string }).code
+        : null;
+    if (pgCode && pgCode.startsWith('23')) {
+        console.error(`[${errorId}] GEDCOM import conflict (${pgCode}):`, error);
+        // The raw constraint text names tables and keys; it stays in the log (#874).
+        return { status: 409, body: { error: 'The file contains conflicting records and could not be imported.', errorId, code: pgCode } };
+    }
+
+    console.error(`[${errorId}] Error importing GEDCOM:`, error);
+    return { status: 500, body: { error: 'Failed to import GEDCOM file', errorId } };
 }

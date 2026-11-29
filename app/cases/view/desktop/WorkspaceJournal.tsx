@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import MediaImg from '@/app/components/MediaImg';
-import { Button, FilterChip, RecordMenu, SelectField, cx, fieldClass } from '@/app/components/ui';
-import { ChevronDown, Paperclip, Quote, X } from '@/lib/icons';
+import { Button, FilterChip, IconButton, RecordMenu, SelectField, cx, fieldClass } from '@/app/components/ui';
+import { ChevronDown, PanelRightClose, Paperclip, Quote, X } from '@/lib/icons';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import type { CaseComment, CaseLead } from '@/lib/db/schema';
 import type { CaseDetailState } from '../useCaseDetail';
@@ -44,7 +44,13 @@ export function entryShown(c: Pick<CaseComment, 'Kind' | 'leadIds'>, lead: numbe
  * which defaults to the open lead whatever the view shows. Entries are
  * append-only; a note's ⋯ menu, shown on hover, strikes it out (#1251).
  */
-export function WorkspaceJournal({ cd, leads, openLeadId }: { cd: CaseDetailState; leads: CaseLead[]; openLeadId: number | null }) {
+export function WorkspaceJournal({ cd, leads, openLeadId, onCollapse }: {
+    cd: CaseDetailState;
+    leads: CaseLead[];
+    openLeadId: number | null;
+    /** Folds the journal to its 48 px strip (#313). */
+    onCollapse?: () => void;
+}) {
     const t = useTranslations('caseResearch');
     const tCases = useTranslations('cases');
     const { timestamp } = useTimestamp();
@@ -97,7 +103,13 @@ export function WorkspaceJournal({ cd, leads, openLeadId }: { cd: CaseDetailStat
     return (
         <section aria-labelledby="journal-title" className="grid gap-4 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="journal-title" className="m-0 serif text-md font-semibold text-text">{t('journal')}</h2>
+                <span className="flex items-center gap-1.5">
+                    {onCollapse && (
+                        <IconButton label={t('collapse_journal')} onClick={onCollapse} size="sm" className="-ml-1"
+                            icon={<PanelRightClose className="w-4 h-4" aria-hidden="true" />} />
+                    )}
+                    <h2 id="journal-title" className="m-0 serif text-md font-semibold text-text">{t('journal')}</h2>
+                </span>
                 <label className="flex items-center gap-2 text-meta text-text-muted">
                     <span>{t('showing')}</span>
                     <SelectField<Showing> size="sm" width="w-44" aria-label={t('showing')} value={showing} onChange={setShowing}

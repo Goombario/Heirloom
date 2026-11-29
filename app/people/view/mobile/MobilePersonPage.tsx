@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { addRoleOnLoad, clearAddParam } from '../addRoleParam';
 import { useTranslations } from 'next-intl';
 import { openAppMenu } from '@/app/components/nav/appEvents';
 import type { PersonWithRelations, PersonGalleryMedia } from '@/lib/db/schema';
@@ -55,6 +56,8 @@ export type MobilePersonPageProps = Omit<PaneContext, 'family' | 'onShowTab' | '
     | 'journey' | 'onShowJourney' | 'onBiography' | 'onName' | 'onNote'> & {
     /** Coordinates of the places they've been, keyed by place text (the Journey). */
     placeCoords: Record<string, { lat: number; lng: number }>;
+    /** The session trail's row (#26, P1), under the hero. */
+    trailRow?: React.ReactNode;
     onMediaChanged: () => void;
     /** Reload the person and their citations after a write (and after its Undo). */
     onChanged: () => Promise<void> | void;
@@ -144,7 +147,12 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
     useHeroHeader();
     const [editOpen, setEditOpen] = useState(false);
     const [eventFlow, setEventFlow] = useState<EventFlow | null>(null);
-    const [familyFlow, setFamilyFlow] = useState<AddFamilyFlow | null>(null);
+    // The tree's person menu opens the page with Add a relative at a role (#257).
+    const [familyFlow, setFamilyFlowState] = useState<AddFamilyFlow | null>(() => {
+        const startRole = role !== 'viewer' ? addRoleOnLoad() : null;
+        return startRole ? { role: startRole } : null;
+    });
+    const setFamilyFlow = (next: AddFamilyFlow | null) => { if (!next) clearAddParam(); setFamilyFlowState(next); };
     const [statusAsk, setStatusAsk] = useState<Exclude<LivingChoice, 'deceased'> | null>(null);
     const [statusBusy, setStatusBusy] = useState(false);
     const [flash, setFlash] = useState<string | null>(null);
@@ -353,6 +361,7 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
                         className="absolute inset-0 z-[1] w-full cursor-pointer bg-transparent focus-ring-inset" />
                 )}
             </header>
+            {props.trailRow}
 
             <div ref={barRef} data-mp-bar aria-hidden={!barShown} inert={!barShown}
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',

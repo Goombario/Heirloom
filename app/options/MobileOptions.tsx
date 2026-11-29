@@ -40,6 +40,7 @@ export function MobileOptions(p: {
     slashFormat: 'MDY' | 'DMY'; onSlashFormat: (v: 'MDY' | 'DMY') => void;
     timezone: string; timezoneLabel: string; detectedTimezone: string; onTimezone: (v: string) => void; zoneGroups: ZoneGroup[];
     citePins: boolean; onCitePins: (v: boolean) => void;
+    showTrail: boolean; onShowTrail: (v: boolean) => void;
     geocoding: boolean; onGeocoding: (v: boolean) => void;
     erasing: boolean; eraseResult: { success: boolean; message: string } | null; onErase: () => Promise<void>;
 }) {
@@ -69,6 +70,10 @@ export function MobileOptions(p: {
                     value={p.slashFormat === 'MDY' ? tm('mdy_short') : tm('dmy_short')} end="chevron" onClick={() => setSheet('dates')} />
                 <MobileRow divided icon={<Clock aria-hidden="true" />} label={t('timezone_label')} value={p.timezoneLabel}
                     end="chevron" onClick={() => { setZoneQuery(''); setSheet('zone'); }} />
+            </Group>
+
+            <Group title={t('browsing_title')}>
+                <SwitchRow label={t('trail_label')} description={t('trail_desc')} checked={p.showTrail} onChange={p.onShowTrail} />
             </Group>
 
             <TreesGroup />

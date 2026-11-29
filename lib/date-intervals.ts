@@ -103,6 +103,28 @@ function gedcomYear(token: string): number | null {
     return dual[2].length <= later.length && later.endsWith(dual[2]) ? Number(later) : null;
 }
 
+/**
+ * The year a plain stored date (no qualifier) shows on cards and in lists, or
+ * null when it has none (#38): `500 BC`, `44 B.C.` → `44 BC`, `9 AD` → `9`,
+ * `870`, `26 AUG 1819` → `1819`. A dual year shows its first year
+ * (`13 JAN 1712/13` → `1712`, the usual convention), unlike {@link dateInterval},
+ * which reads the later one. Shares {@link ERA} with the data checks so display
+ * and checks read the same dates.
+ */
+export function plainDateYearLabel(raw: string): string | null {
+    let s = raw.trim();
+    const era = s.match(ERA);
+    if (era) s = era[1];
+    const bc = Boolean(era && /^B/i.test(era[2]));
+    const iso = era ? null : s.match(/^(\d{1,4})(?:-\d{2}(?:-\d{2})?)?$/);
+    const ged = iso ? null : s.match(/^(?:(?:\d{1,2}\s+)?[A-Za-z]{3}\s+)?(\d{1,4})(?:\/\d{1,4})?$/);
+    const token = iso?.[1] ?? ged?.[1];
+    if (token === undefined) return null;
+    const y = Number(token);
+    if (y < 1) return null;
+    return bc ? `${y} BC` : String(y);
+}
+
 /** A plain stored date (no qualifier) → its interval, or null when unreadable. */
 function plainInterval(raw: string): DateInterval | null {
     let s = raw.trim();

@@ -10,6 +10,13 @@ interface ImportProgressProps {
      */
     current?: number;
     total?: number;
+    /**
+     * A GEDCOM import's share done, 0 to 1 (#314): drives the bar when the
+     * phases are weighted, so `current / total` would read wrong. `detail` then
+     * stands in for the "X / Y" text (the current phase's records done).
+     */
+    fraction?: number;
+    detail?: string | null;
 }
 
 /**
@@ -18,21 +25,25 @@ interface ImportProgressProps {
  * the browser build's import phases and the media-upload phase report real X / Y.
  * Degrades to a static bar under prefers-reduced-motion.
  */
-export default function ImportProgress({ label, current, total }: ImportProgressProps) {
-    const determinate = total != null && total > 0;
-    const pct = determinate ? Math.min(100, Math.round(((current ?? 0) / total!) * 100)) : 0;
+export default function ImportProgress({ label, current, total, fraction, detail }: ImportProgressProps) {
+    const weighted = fraction != null;
+    const determinate = weighted || (total != null && total > 0);
+    const pct = weighted
+        ? Math.min(100, Math.round(fraction * 100))
+        : determinate ? Math.min(100, Math.round(((current ?? 0) / total!) * 100)) : 0;
 
     return (
         <div role="status" aria-live="polite" className="mb-1">
             <div className="flex justify-between items-center mb-1.5 text-sm" style={{ color: 'var(--text-secondary)' }}>
                 <span>{label}</span>
-                {determinate && (
+                {(weighted ? detail : determinate) && (
                     <span className="text-meta" style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                        {current} / {total}
+                        {weighted ? detail : `${current} / ${total}`}
                     </span>
                 )}
             </div>
-            <div className="h-1.5 rounded-[999px] overflow-hidden" style={{ background: 'var(--surface-2)' }}>
+            <div className="h-1.5 rounded-[999px] overflow-hidden" style={{ background: 'var(--surface-2)' }}
+                {...(determinate ? { role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } : {})}>
                 {determinate ? (
                     <div className="rounded-[999px]" style={{ height: '100%', width: `${pct}%`, background: 'var(--primary)', transition: 'width 0.2s ease' }} />
                 ) : (

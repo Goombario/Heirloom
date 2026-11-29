@@ -3,7 +3,6 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import {
     getMediaByUploadIntent,
-    getMediaStorageUsed,
     patchMediaFile,
     patchMediaTitle,
     patchMediaDateIfUnset,
@@ -33,7 +32,8 @@ import { serializeUploadIntentTarget, verifyUploadIntentIdentity } from '@/lib/s
 import { isUniqueViolation } from '@/lib/media/upload-intent';
 import { primeThumbnailCache } from '@/lib/media-thumbnail';
 import { sharpForUntrustedInput, withSharpSlot } from '@/lib/sharp-resource';
-import { formatBytes, getTreeMediaQuotaBytes } from '@/lib/media/storage-quota';
+import { formatBytes } from '@/lib/media/storage-quota';
+import { assertOwnerHasRoom, storageLimitErrorFor } from '@/lib/services/media-quota';
 
 /**
  * POST /api/media/upload business logic (interactive + GEDCOM-import-patch
@@ -161,43 +161,6 @@ async function readAndCompress(file: File, ext: string, kind: UploadKind): Promi
     return { buffer, outExt, contentType, format, rawBuffer, contentHash };
 }
 
-/** Per-tree quota gate (skipped in desktop mode, where the disk is the user's own). */
-async function assertWithinStorageLimit(
-    treeId: number,
-    incomingBytes: number,
-    exec?: { query: (text: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number | null }> },
-): Promise<void> {
-    const quotaBytes = getTreeMediaQuotaBytes();
-    if (quotaBytes === null) return;
-    const storageUsed = await getMediaStorageUsed(treeId, exec);
-    if (storageUsed + incomingBytes > quotaBytes) {
-        throw new StorageLimitError(
-            `Storage limit of ${formatBytes(quotaBytes)} reached for this tree. Delete some media to free up space.`,
-            {
-                usedBytes: storageUsed,
-                limitBytes: quotaBytes,
-                remainingBytes: Math.max(0, quotaBytes - storageUsed),
-            },
-        );
-    }
-}
-
-async function storageExhaustedError(treeId: number): Promise<StorageLimitError> {
-    const quotaBytes = getTreeMediaQuotaBytes();
-    if (quotaBytes === null) {
-        return new StorageLimitError('Storage limit reached. Please contact your administrator to free up space.');
-    }
-    const usedBytes = await getMediaStorageUsed(treeId);
-    return new StorageLimitError(
-        'Storage limit reached. Please contact your administrator to free up space.',
-        {
-            usedBytes,
-            limitBytes: quotaBytes,
-            remainingBytes: Math.max(0, quotaBytes - usedBytes),
-        },
-    );
-}
-
 export interface UploadMediaParams {
     file: File | null;
     title: string | null;
@@ -248,7 +211,7 @@ async function persistCanonicalMedia(
                 return { media: existing, created: false };
             }
         }
-        await assertWithinStorageLimit(targets.scope.treeId, incomingBytes, client);
+        await assertOwnerHasRoom(targets.scope.treeId, incomingBytes, client, actingUserId);
         const media = await createCanonicalMedia({
             data,
             links: uploadLinks(targets),
@@ -316,7 +279,7 @@ export async function uploadMediaService(params: UploadMediaParams): Promise<Med
         await mkdir(uploadsDir, { recursive: true });
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOSPC') {
-            throw await storageExhaustedError(scope.treeId);
+            throw await storageLimitErrorFor(scope.treeId, currentUserId);
         }
         throw error;
     }
@@ -330,7 +293,7 @@ export async function uploadMediaService(params: UploadMediaParams): Promise<Med
         await writeFile(filepath, buffer);
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOSPC') {
-            throw await storageExhaustedError(scope.treeId);
+            throw await storageLimitErrorFor(scope.treeId, currentUserId);
         }
         throw error;
     }
@@ -604,7 +567,7 @@ export async function materializeImportMediaService(
             await client.query('COMMIT');
             return reusedOutcome(locked, reusable);
         }
-        await assertWithinStorageLimit(scope.treeId, processed.buffer.length, client);
+        await assertOwnerHasRoom(scope.treeId, processed.buffer.length, client, params.currentUserId);
         const uploadsDir = path.join(getDataDir(), 'uploads', scope.ownerId.toString(), 'media');
         await mkdir(uploadsDir, { recursive: true });
         generatedPath = path.join(uploadsDir, `imported_${Date.now()}_${randomUUID().slice(0, 8)}${processed.outExt}`);

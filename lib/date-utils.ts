@@ -11,6 +11,7 @@ import {
     splitDateQualifier, makeDatePhrase, stripControlCharacters,
     type DateQualifierWords,
 } from '@/lib/date-qualifiers';
+import { plainDateYearLabel } from '@/lib/date-intervals';
 
 export type DatePrecision = 'full' | 'year-month' | 'year';
 
@@ -154,14 +155,18 @@ export function formatYearForDisplay(dateStr: string | null | undefined): string
     const q = splitDateQualifier(dateStr);
     if (q) {
         if (q.prefix === 'PHRASE') return '?';   // prose has no year
-        const year = q.parts[0]?.match(/\d{4}/)?.[0] ?? '?';
+        const year = q.parts[0] ? yearLabel(q.parts[0]) : '?';
         if (year === '?') return '?';
         if (q.prefix === 'BEF') return `<${year}`;
         if (q.prefix === 'AFT') return `>${year}`;
         return `~${year}`;
     }
-    const match = dateStr.match(/\d{4}/);
-    return match ? match[0] : '?';
+    return yearLabel(dateStr);
+}
+
+/** A plain date's year as shown (`1819`, `870`, `500 BC`), else its first 4-digit run, else '?'. */
+function yearLabel(plain: string): string {
+    return plainDateYearLabel(plain) ?? plain.match(/\d{4}/)?.[0] ?? '?';
 }
 
 /**

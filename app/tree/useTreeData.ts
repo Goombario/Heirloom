@@ -11,7 +11,7 @@ import { dataCache } from '@/lib/data/cache';
 import { buildTreeCacheKey, parseTreeMode } from '@/app/components/tree/treeCache';
 import { errorToastKey } from '@/lib/utils/data-error';
 import { NotFoundError } from '@/lib/data/errors';
-import { bestModeFor, type TreeMode } from './tree-page-helpers';
+import { bestModeFor, keepModeFor, type TreeMode } from './tree-page-helpers';
 import { useDocumentScrollLock } from '@/app/hooks/useDocumentScrollLock';
 import { useTranslations } from 'next-intl';
 import { useErrorToast } from '@/app/components/useErrorToast';
@@ -236,13 +236,17 @@ export function useTreeData() {
         [activeTreeId, loadTree],
     );
 
-    /** Re-root the tree to a person (from search or sidebar focus), closing the sidebar. */
-    const selectPerson = useCallback((personId: number) => {
+    /**
+     * Re-root the tree to a person, closing the sidebar. Search and the sidebar's
+     * Focus person pick the best view; a canvas double-click keeps the current one
+     * when it can (#308).
+     */
+    const selectPerson = useCallback((personId: number, opts?: { keepMode?: boolean }) => {
         setSelectedPersonId(null);
         localStorage.setItem('selectedRootPerson', personId.toString());
         const info = treeData?.allPeople?.find(p => p.id === personId);
-        navigateTree(personId, bestModeFor(info));
-    }, [treeData, navigateTree]);
+        navigateTree(personId, opts?.keepMode ? keepModeFor(mode, info) : bestModeFor(info));
+    }, [treeData, navigateTree, mode]);
 
     const handlePersonClick = useCallback((id: number) => {
         setSelectedPersonId(id);

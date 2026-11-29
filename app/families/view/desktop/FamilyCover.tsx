@@ -25,7 +25,9 @@ import type { FamilyWrites } from './familyWrites';
  * place, the ⋯ menu beside the name, the split partner portrait hanging over the
  * band's edge (each half opens that partner) and "About this family" beside it.
  */
-export function FamilyCover({ familyId, type, partner1, partner2, began, ended, place, about, photo, treeId, role, run, writes, onEditFamily }: {
+export function FamilyCover({ trail, familyId, type, partner1, partner2, began, ended, place, about, photo, treeId, role, run, writes, onEditFamily }: {
+  /** The session trail (#26), pinned in the band. */
+  trail?: React.ReactNode;
   familyId: number;
   /** The family photo (#119, ADR 0047): it fills the frame in place of the split portrait. */
   photo?: Media | null;
@@ -75,6 +77,7 @@ export function FamilyCover({ familyId, type, partner1, partner2, began, ended, 
   return (
     <CoverBand
       eyebrow={tk(`kind_${kindKey(type)}`)}
+      trail={trail}
       title={heading}
       titleSize="hero"
       meta={meta}
@@ -82,7 +85,7 @@ export function FamilyCover({ familyId, type, partner1, partner2, began, ended, 
       portrait={photo ? (
         // Board "Main": one photo fills the 4:3 frame. Choosing or changing it is the
         // lightbox's "Set as family photo", in the Media section below.
-        <span className="block rounded-card overflow-hidden">
+        <span className="block overflow-hidden">
           <ProfileImage mediaId={photo.Id} treeId={treeId} alt={t('family_photo_alt', { family: title })}
             focalX={photo.FocalX ?? 50} focalY={photo.FocalY ?? 50} focalRadius={photo.FocalRadius ?? null}
             containerWidth={320} containerHeight={240} fillParent thumbSize={2048} circular={false} loading="eager" />

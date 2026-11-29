@@ -35,7 +35,7 @@ const treeSummary = (percentUsed: number): MediaStorageSummary => ({
   limitBytes: 100 * 1024 * 1024,
   remainingBytes: 18 * 1024 * 1024,
   percentUsed,
-  quotaMode: 'tree',
+  quotaMode: 'person',
 });
 
 const baseProps = {

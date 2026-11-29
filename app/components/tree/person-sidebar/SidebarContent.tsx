@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClearDeathConfirm } from '@/app/components/person-form/ClearDeathConfirm';
 import { useTranslations } from 'next-intl';
@@ -25,7 +25,7 @@ type Editor = ReturnType<typeof useTreePersonEditor>;
 const inputClass = fieldClass('sm');
 const readClass = 'text-sm text-text';
 
-export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose }: {
+export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose, focusNameKey = 0 }: {
     editor: Editor;
     personId: number;
     onFocusPerson: (id: number) => void;
@@ -36,6 +36,8 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
     panel?: boolean;
     /** The panel's own close button, in its navy head. */
     onClose?: () => void;
+    /** Bumped by the tree's Quick edit (#257): the first name takes focus once this person loads. */
+    focusNameKey?: number;
 }) {
     const router = useRouter();
     const tCommon = useTranslations('common');
@@ -58,6 +60,14 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
     const stale = loadedPersonId !== personId;
     // A read-only field is text, so its label points at no control.
     const forId = (name: string) => (isReadOnly ? undefined : `${fieldId}-${name}`);
+    const firstNameRef = useRef<HTMLInputElement>(null);
+    const focusedFor = useRef(0);
+    useEffect(() => {
+        if (!focusNameKey || focusedFor.current === focusNameKey || stale || isReadOnly) return;
+        focusedFor.current = focusNameKey;
+        firstNameRef.current?.focus();
+        firstNameRef.current?.select();
+    }, [focusNameKey, stale, isReadOnly]);
     // Only mounted while expanded, so this is 0 until the user opens the section
     // — deliberate: the sidebar does not fetch notes for every person clicked.
     const [noteCount, setNoteCount] = useState(0);
@@ -88,7 +98,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
                 {isReadOnly ? (
                     <div className={readClass}>{form.FirstName || '-'}</div>
                 ) : (
-                    <Input size="sm" value={form.FirstName} onChange={(e) => setForm((f) => ({ ...f, FirstName: e.target.value }))} aria-label={tEdit('first_name')} autoComplete="off" />
+                    <Input ref={firstNameRef} size="sm" value={form.FirstName} onChange={(e) => setForm((f) => ({ ...f, FirstName: e.target.value }))} aria-label={tEdit('first_name')} autoComplete="off" />
                 )}
             </FieldLabel>
         </>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { addRoleOnLoad, clearAddParam } from '../addRoleParam';
 import { useTranslations } from 'next-intl';
 import type { PersonGalleryMedia, PersonWithRelations } from '@/lib/db/schema';
 import type { AuditedChange } from '@/lib/data/types';
@@ -48,7 +49,10 @@ export function FamilyRail({ person, portrait, treeId, canEdit, canDelete, journ
   const given = nameBarParts(person).given || t('this_person');
   const { reportError } = useErrorToast();
   const offerUndo = useUndoRemoval(treeId);
-  const [adding, setAdding] = useState(false);
+  // The tree's person menu opens the page with Add a relative at a role (#257).
+  const [startRole] = useState(addRoleOnLoad);
+  const [adding, setAddingState] = useState(() => canEdit && startRole != null);
+  const setAdding = (next: boolean) => { if (!next) clearAddParam(); setAddingState(next); };
   // The button unmounts while the panel is open; closing hands focus back (#690).
   const addRef = useReturnFocus(adding);
 
@@ -109,6 +113,7 @@ export function FamilyRail({ person, portrait, treeId, canEdit, canDelete, journ
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }}>
           <AddFamilyPanel
             person={person}
+            startRole={startRole ?? undefined}
             treeId={treeId}
             canUndo={canDelete}
             run={run}

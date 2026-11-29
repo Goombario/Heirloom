@@ -30,9 +30,11 @@ import type { FamilyType } from '@/lib/db/schema';
 import { familyEventLabel } from '@/app/components/familyEventTypes';
 import { useFamilyDetail } from './useFamilyDetail';
 import { FamilySummaryView } from './FamilySummaryView';
-import { FamilyTypePanel } from './desktop/FamilyTypePanel';
+import { FamilyTypeDialog } from './desktop/FamilyTypeDialog';
 import { useFamilyWrites } from './desktop/familyWrites';
 import { coupleName } from './mobile/model';
+import { PhoneTrailRow, SessionTrail } from '@/app/components/trail/SessionTrail';
+import { useSessionTrail } from '@/app/components/trail/useSessionTrail';
 import { hasRecordedDeath, partnerName, sortChildrenByBirth, partnershipKindKey, partnershipYears, earlierDeathPartner, endFromEvents } from './derive';
 import { FamilyTimeline } from './sections';
 import { useReturnFocus, useReturnFocusTo } from '@/app/hooks/useReturnFocus';
@@ -102,6 +104,8 @@ export default function FamilyDetailsClient() {
     });
     // "Record a divorce or separation" opens Add event set to Divorce (#119, G7).
     const [newEventType, setNewEventType] = useState<string | undefined>(undefined);
+    // The session trail (#26): this family joins it once loaded.
+    const trail = useSessionTrail(details ? { type: 'family', key: String(familyNum), label: coupleName(details.husband ?? null, details.wife ?? null) || tPhone('family') } : null);
 
     if (!details) {
         // Full record not ready yet. While loading, prefer an instant hero painted
@@ -264,6 +268,7 @@ export default function FamilyDetailsClient() {
         : []));
     const phonePage = (
         <MobileFamilyPage
+            trailRow={<PhoneTrailRow trail={trail} />}
             data={{ family, partner1: partner1 ?? null, partner2: partner2 ?? null, children, events: details.events ?? [], childAdoptions: details.childAdoptions ?? [] }}
             others={others}
             facts={familyCitationFacts}
@@ -298,6 +303,7 @@ export default function FamilyDetailsClient() {
                 {/* The v1.1 board (#119, B without a family photo): the band with the
                     split partner portrait and About this family beside it. */}
                 <FamilyCover
+                    trail={<SessionTrail trail={trail} />}
                     familyId={family.Id}
                     type={familyType}
                     partner1={partner1 ?? null}
@@ -314,18 +320,13 @@ export default function FamilyDetailsClient() {
                     onEditFamily={() => setEditingHero(true)}
                 />
 
-                {editingHero && (
-                    <div className="family-editor">
-                        <FamilyTypePanel type={(family.Type ?? 'Unknown') as FamilyType} onSave={writes.setType} onCancel={() => setEditingHero(false)} />
-                    </div>
-                )}
+                <FamilyTypeDialog open={editingHero} type={(family.Type ?? 'Unknown') as FamilyType} onSave={writes.setType} onClose={() => setEditingHero(false)} />
 
                 {[partner1Error && { msg: partner1Error, retry: retryPartner1 }, partner2Error && { msg: partner2Error, retry: retryPartner2 }, citationError && { msg: citationError, retry: retryCitations }]
                     .filter((e): e is { msg: string; retry: () => Promise<void> } => Boolean(e))
                     .map((e, i) => <InlineDataError key={i} message={e.msg} retryLabel={tCommon('retry')} onRetry={e.retry} className="mt-4" />)}
 
-                {/* Dimmed and inert while Edit family is open, so Cancel plainly cancels only it (#759). */}
-                <div className={cx(editingHero && 'edit-dimmed')} inert={editingHero}>
+                <div>
                 <DetailBody
                     divided
                     sheet

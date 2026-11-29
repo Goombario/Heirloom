@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import { LeadView } from '@/app/cases/view/desktop/LeadView';
-import { LeadsRail } from '@/app/cases/view/desktop/LeadsRail';
+import { LeadsRail, type RailPart } from '@/app/cases/view/desktop/LeadsRail';
+import { RailStrip, useJournalCollapsed } from '@/app/cases/view/desktop/RailStrip';
 import { loggedEntryText } from '@/app/cases/view/case-detail-helpers';
 import type { CaseComment, CaseWithRelations } from '@/lib/db/schema';
 import { findings, requests, summary } from '../setup/case-workspace-ui-fixture';
@@ -149,9 +150,9 @@ describe('LeadsRail (#58)', () => {
         citations: [{ Id: 5, SourceId: 2, sourceTitle: 'Family bible', Page: 'flyleaf' }],
     } as unknown as CaseWithRelations;
 
-    function rail(canEdit = true) {
+    function rail(canEdit = true, part?: RailPart) {
         const h = { onOpen: vi.fn(), onNewLead: vi.fn(), onEditAbout: vi.fn(), onAddPhotos: vi.fn(), onOpenPhoto: vi.fn(), onCite: vi.fn(), onOpenCitation: vi.fn() };
-        wrap(<LeadsRail caseData={caseData} treeId={1} summaries={[summary]} view={{ kind: 'lead', leadId: 11 }} evidenceCount={3} canEdit={canEdit} {...h} />);
+        wrap(<LeadsRail caseData={caseData} treeId={1} summaries={[summary]} view={{ kind: 'lead', leadId: 11 }} evidenceCount={3} canEdit={canEdit} part={part} {...h} />);
         return h;
     }
 
@@ -179,5 +180,53 @@ describe('LeadsRail (#58)', () => {
         expect(screen.queryByRole('button', { name: 'New lead' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Cite' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Edit about this case' })).not.toBeInTheDocument();
+    });
+});
+
+describe('the narrow workspace (#313)', () => {
+    const caseData = {
+        Id: 1, Title: 'Q', Description: 'Family says Kraków.', FromYear: null, ToYear: null, Place: null,
+        Tags: [], people: [], media: [], citations: [{ Id: 5, SourceId: 2, sourceTitle: 'Family bible', Page: null }],
+    } as unknown as CaseWithRelations;
+    const h = { onOpen: vi.fn(), onNewLead: vi.fn(), onEditAbout: vi.fn(), onAddPhotos: vi.fn(), onOpenPhoto: vi.fn(), onCite: vi.fn(), onOpenCitation: vi.fn() };
+    const part = (p: RailPart) => <LeadsRail caseData={caseData} treeId={1} summaries={[summary]} view={null} evidenceCount={3} canEdit part={p} {...h} />;
+
+    it('draws one part of the rail at a time', () => {
+        wrap(part('sources'));
+        expect(screen.getByRole('heading', { name: 'Sources' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Family bible/ })).toBeInTheDocument();
+        expect(screen.queryByText('Family says Kraków.')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Find her baptism/ })).not.toBeInTheDocument();
+    });
+
+    it('opens a part from its icon as a panel, and Esc closes it and returns focus', () => {
+        wrap(<RailStrip render={(p) => part(p)} />);
+        const about = screen.getByRole('button', { name: 'About this case' });
+        fireEvent.click(about);
+        const panel = screen.getByRole('dialog', { name: 'About this case' });
+        expect(panel).toHaveTextContent('Family says Kraków.');
+        fireEvent.keyDown(panel, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(about).toHaveFocus();
+    });
+
+    it('closes the panel on a click outside it', () => {
+        wrap(<><RailStrip render={(p) => part(p)} /><p>Lead</p></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Case evidence' }));
+        expect(screen.getByRole('dialog', { name: 'Case evidence' })).toBeInTheDocument();
+        fireEvent.pointerDown(screen.getByText('Lead'));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('remembers a folded journal on the device', () => {
+        localStorage.removeItem('caseJournalCollapsed');
+        function Probe() {
+            const [collapsed, set] = useJournalCollapsed();
+            return <button type="button" onClick={() => set(!collapsed)}>{collapsed ? 'folded' : 'open'}</button>;
+        }
+        wrap(<Probe />);
+        fireEvent.click(screen.getByRole('button', { name: 'open' }));
+        expect(screen.getByRole('button', { name: 'folded' })).toBeInTheDocument();
+        expect(localStorage.getItem('caseJournalCollapsed')).toBe('1');
     });
 });

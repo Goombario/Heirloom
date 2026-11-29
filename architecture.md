@@ -173,7 +173,7 @@ restorable from the audit log (the transactional wipe in `deleteTreeData`
 bypasses audit capture and removes the tree's audit rows). It returns
 `{ cleanupWarningCount }`: media files left on disk after the commit (#945).
 
-**Rate limiting** (in-memory, `lib/rate-limit.ts`): Seven buckets — media upload (1000/15min), GEDCOM import re-upload (`:import-upload`, 1000/15min), spreadsheet import (`:spreadsheet-import`, 5/15min), reset (2/hr), GEDCOM import (5/15min), GEDCOM export (10/15min), duplicate check (`:duplicates`, 300/15min). Every bucket is keyed on `user.id` *after* authentication and the whole module is stripped from the static/desktop build (which ships no `app/api`), so these are runaway-loop guards on a private instance rather than anti-abuse controls; the per-tree storage quota (507) is the ceiling that binds uploads. The cleanup sweep prunes against the longest window any caller has used, so short-window traffic cannot erode a long-window bucket's budget.
+**Rate limiting** (in-memory, `lib/rate-limit.ts`): Seven buckets — media upload (1000/15min), GEDCOM import re-upload (`:import-upload`, 1000/15min), spreadsheet import (`:spreadsheet-import`, 5/15min), reset (2/hr), GEDCOM import (5/15min), GEDCOM export (10/15min), duplicate check (`:duplicates`, 300/15min). Every bucket is keyed on `user.id` *after* authentication and the whole module is stripped from the static/desktop build (which ships no `app/api`), so these are runaway-loop guards on a private instance rather than anti-abuse controls; the per-person media limit (507, ADR 0055) is the ceiling that binds uploads. The cleanup sweep prunes against the longest window any caller has used, so short-window traffic cannot erode a long-window bucket's budget.
 
 ## Database Schema
 

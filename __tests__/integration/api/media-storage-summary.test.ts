@@ -30,7 +30,7 @@ describeIf('GET /api/media/storage', () => {
     expect(response.status).toBe(401);
   });
 
-  it('returns the default quota and only sums the requested tree, including placeholder rows safely', async () => {
+  it('returns the owner\'s default quota and sums every tree they own, placeholder rows safely (#292)', async () => {
     const treeId = await resolveDefaultTree(TEST_USER.id);
     await insertMedia(treeId, TEST_USER.id, 'fictional large photo', 2048);
     await insertMedia(treeId, TEST_USER.id, 'fictional placeholder', 0);
@@ -51,11 +51,14 @@ describeIf('GET /api/media/storage', () => {
       quotaMode: string;
     }>(response);
 
-    expect(data.usedBytes).toBe(2048);
-    expect(data.limitBytes).toBe(100 * 1024 * 1024);
-    expect(data.remainingBytes).toBe(100 * 1024 * 1024 - 2048);
-    expect(data.percentUsed).toBe((2048 / (100 * 1024 * 1024)) * 100);
-    expect(data.quotaMode).toBe('tree');
+    // One limit per person: the owner's total over both trees (#292).
+    const used = 2048 + 999999;
+    expect(data.usedBytes).toBe(used);
+    expect(data.limitBytes).toBe(500 * 1024 * 1024);
+    expect(data.remainingBytes).toBe(500 * 1024 * 1024 - used);
+    expect(data.percentUsed).toBe((used / (500 * 1024 * 1024)) * 100);
+    expect(data.quotaMode).toBe('person');
+    expect(data).toMatchObject({ ownerIsYou: true });
   });
 
   it('allows a view-only member to read the shared tree summary and rejects an unrelated tree', async () => {
@@ -69,7 +72,7 @@ describeIf('GET /api/media/storage', () => {
     vi.mocked(getUserFromRequest).mockResolvedValueOnce(TEST_USER_2);
     const sharedResponse = await GET_STORAGE(createRequest(`http://localhost:3000/api/media/storage?treeId=${treeId}`));
     expect(sharedResponse.status).toBe(200);
-    await expect(sharedResponse.json()).resolves.toMatchObject({ usedBytes: 512, quotaMode: 'tree' });
+    await expect(sharedResponse.json()).resolves.toMatchObject({ usedBytes: 512, quotaMode: 'person', ownerIsYou: false });
 
     const foreignTree = (await query(
       `INSERT INTO "Trees" ("OwnerId", "Name") VALUES ($1, 'Fictional private tree') RETURNING "Id"`,

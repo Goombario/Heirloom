@@ -3,7 +3,42 @@ import type {
   SpreadsheetDryRunResponse, SpreadsheetImportResponse, MediaImportItem, MediaImportMaterializationOutcome,
   ExportArtifact, GedcomExportOptions, MediaExportPreflight,
 } from '../types';
+import type { GedcomImportProgress } from '@/lib/gedcom/import-steps';
 import { throwForStatus } from './shared';
+
+const NDJSON = 'application/x-ndjson';
+
+/**
+ * Reads the import route's NDJSON reply (#314): progress lines go to
+ * `onProgress`; the last line is the result, or an error with the status the
+ * plain reply would have had, which is thrown the same way.
+ */
+export async function readImportStream(
+  body: ReadableStream<Uint8Array>,
+  onProgress?: (progress: GedcomImportProgress) => void,
+): Promise<GedcomImportResponse> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffered = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffered += value ? decoder.decode(value, { stream: !done }) : decoder.decode();
+    const lines = buffered.split('\n');
+    buffered = done ? '' : lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const msg = JSON.parse(line) as { progress?: GedcomImportProgress; result?: GedcomImportResponse; error?: string; status?: number };
+      if (msg.progress) { try { onProgress?.(msg.progress); } catch { /* UI only */ } continue; }
+      if (msg.result) return msg.result;
+      if (typeof msg.error === 'string') {
+        const { status = 500, ...rest } = msg;
+        await throwForStatus(new Response(JSON.stringify(rest), { status, headers: { 'Content-Type': 'application/json' } }));
+      }
+    }
+    if (done) break;
+  }
+  throw new Error('The import ended without a result. Check the tree before importing again.');
+}
 
 /** GEDCOM/spreadsheet import + reset backed by the hosted REST API. (Server-only.) */
 export class HttpGedcomClient implements GedcomClient {
@@ -45,7 +80,7 @@ export class HttpGedcomClient implements GedcomClient {
     return (await res.json()) as GedcomDryRunResponse;
   }
 
-  async importGedcom({ file, mode, casesJson, mediaJson, sourcesJson, placesJson, archiveManifest }: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[] }, treeId?: number | null): Promise<GedcomImportResponse> {
+  async importGedcom({ file, mode, casesJson, mediaJson, sourcesJson, placesJson, archiveManifest, onProgress }: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[]; onProgress?: (progress: GedcomImportProgress) => void }, treeId?: number | null): Promise<GedcomImportResponse> {
     const fd = new FormData();
     fd.append('file', file);
     if (casesJson) fd.append('casesJson', casesJson);
@@ -53,9 +88,14 @@ export class HttpGedcomClient implements GedcomClient {
     if (sourcesJson) fd.append('sourcesJson', sourcesJson);
     if (placesJson) fd.append('placesJson', placesJson);
     if (archiveManifest) fd.append('archiveManifest', JSON.stringify(archiveManifest));
-    const res = await fetch(`/api/import/gedcom?mode=${mode}${treeId != null ? `&treeId=${treeId}` : ''}`, { method: 'POST', body: fd });
+    // Ask for the streamed reply so the import's progress shows as it runs (#314);
+    // a server that doesn't stream answers with plain JSON, which still works.
+    const res = await fetch(`/api/import/gedcom?mode=${mode}${treeId != null ? `&treeId=${treeId}` : ''}`, {
+      method: 'POST', body: fd, headers: { Accept: `${NDJSON}, application/json` },
+    });
     if (!res.ok) await throwForStatus(res);
-    return (await res.json()) as GedcomImportResponse;
+    if (!res.headers.get('content-type')?.includes(NDJSON) || !res.body) return (await res.json()) as GedcomImportResponse;
+    return readImportStream(res.body, onProgress);
   }
 
   async listUnresolvedImportMedia(treeId?: number | null): Promise<MediaImportItem[]> {

@@ -34,7 +34,7 @@ import {
   resetService,
 } from '@/lib/services/gedcom';
 import { exportGedcomLocalService, localExportArtifact } from './gedcom-export';
-import type { GedcomImportStep } from '@/lib/gedcom/import-steps';
+import type { GedcomImportProgress } from '@/lib/gedcom/import-steps';
 
 /**
  * GEDCOM/import methods backed by in-browser PGlite.
@@ -86,7 +86,7 @@ export class LocalGedcomClient implements GedcomClient {
 
   /** Parse a GEDCOM file and import its data into the local PGlite DB. */
   async importGedcom(
-    input: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[]; onProgress?: (step: GedcomImportStep) => void },
+    input: { file: File; mode: 'overwrite' | 'merge'; casesJson?: string | null; mediaJson?: string | null; sourcesJson?: string | null; placesJson?: string | null; archiveManifest?: string[]; onProgress?: (progress: GedcomImportProgress) => void },
     treeId?: number | null
   ): Promise<GedcomImportResponse> {
     const currentUserId = await ensureLocalUser();

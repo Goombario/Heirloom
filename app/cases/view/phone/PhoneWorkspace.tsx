@@ -12,6 +12,8 @@ import { getDataClient } from '@/lib/data';
 import type { CaseComment, CaseRequest, Media } from '@/lib/db/schema';
 import type { CaseFindingInput, CaseRequestInput, CloseCaseInput, UpdateCaseInput } from '@/lib/data/types';
 import type { CaseDetailState } from '../useCaseDetail';
+import type { TrailStep } from '@/lib/trail/sessionTrail';
+import { PhoneTrailRow } from '@/app/components/trail/SessionTrail';
 import { useCaseWorkspace } from '../desktop/useCaseWorkspace';
 import { LeadStatusDot } from '../desktop/LeadStatus';
 import { FindRecord, type FindStart } from '../desktop/FindRecord';
@@ -43,7 +45,7 @@ type SheetKind =
  * sheet, Lead and Journal tabs, and the copper pill (Find a record, Add a note).
  * All evidence and a closed case's answer replace the lead in the same frame.
  */
-export function PhoneWorkspace({ cd }: { cd: CaseDetailState }) {
+export function PhoneWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?: TrailStep[] }) {
     const t = useTranslations('caseResearch');
     const tCases = useTranslations('cases');
     const format = useFormatter();
@@ -150,6 +152,7 @@ export function PhoneWorkspace({ cd }: { cd: CaseDetailState }) {
                     editLabel={t('case_menu')}
                     editIcon="more"
                 />
+                <PhoneTrailRow trail={trail} />
 
                 <div className="sticky z-20" style={{ top: 'calc(var(--nav-h) + var(--mp-bar-h))' }}>
                     <button type="button" onClick={() => setSheet({ kind: 'leads' })} aria-haspopup="dialog"

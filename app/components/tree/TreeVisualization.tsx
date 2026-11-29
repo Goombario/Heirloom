@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback } from 'react';
+import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGestures';
 import ReactFlow, {
   Background,
   Controls,
@@ -26,7 +27,7 @@ import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
 import type { TreeSpacing, TreeArrangement, TreePartners } from '@/lib/tree/geometry';
-import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type PartnerView } from './types';
+import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type PartnerView, type GapTarget } from './types';
 import { PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, personCardHeight } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
@@ -171,6 +172,10 @@ interface TreeVisualizationProps {
   onReady?: (instance: ReactFlowInstance) => void;
   onPersonClick?: (id: number, opts?: { shift?: boolean }) => void;
   onPersonDoubleClick?: (id: number) => void;
+  /** A person card's menu (#257): right-click, the context-menu key, or a long press. */
+  onPersonMenu?: (req: PersonMenuRequest) => void;
+  /** Editors only: an empty pedigree slot was clicked, so add that parent (#305). */
+  onAddParent?: (gap: GapTarget, anchor: HTMLElement) => void;
   onPaneClick?: () => void;
   sidebarSelectedId?: number | null;
   colorblindMode?: boolean;
@@ -214,7 +219,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', partners = 'own', relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', partners = 'own', relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -370,6 +375,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         isSidebarSelected: selectedId != null && node.data.person.id === selectedId,
         onPersonClick,
         onPersonDoubleClick,
+        ...(node.data.placeholder && onAddParent ? { onAddParent } : {}),
         showAgeIndicator,
         showStatusMark,
         barZoomThreshold,
@@ -414,7 +420,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         requestAnimationFrame(() => setIsPositioned(true));
       }, 50);
     }
-  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, barZoomThreshold, fitViewVersion, fitViewWithAnchor]);
+  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, barZoomThreshold, fitViewVersion, fitViewWithAnchor]);
 
   // Surgical selection update: flip isSidebarSelected only on the nodes whose
   // selection state actually changed (previously- and newly-selected), leaving
@@ -472,9 +478,12 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // isn't handed a new nodeColor function every render.
   const miniMapNodeColor = useCallback(() => nodeColor, [nodeColor]);
 
+  const menuGestures = usePersonMenuGestures(isExporting ? undefined : onPersonMenu);
+
   return (
     <div
       ref={containerDivRef}
+      {...menuGestures}
       // tree-canvas + --tree-panel-inset: the person sidebar is an overlay on the
       // canvas's right edge, so it covered the minimap and the zoom badge. The
       // right-hand React Flow panels slide clear by the sidebar's own width while

@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } fr
 import { NextRequest } from 'next/server';
 import { POST as UPLOAD_MEDIA } from '@/app/api/media/upload/route';
 import { POST as CREATE_PERSON } from '@/app/api/people/route';
-import { createRequest, parseResponse, TEST_USER } from '../../setup/test-helpers';
+import { createRequest, parseResponse, TEST_USER, TEST_USER_2 } from '../../setup/test-helpers';
+import { assertOwnerHasRoom } from '@/lib/services/media-quota';
+import { StorageLimitError } from '@/lib/data/errors';
 import { cleanupTestData, hasTestDatabase } from '../../setup/db-helpers';
 import { query } from '@/lib/db/connection';
 import { resolveDefaultTree } from '@/lib/db/queries/trees';
@@ -26,7 +28,7 @@ vi.mock('sharp', () => {
 
 const describeIf = hasTestDatabase() ? describe : describe.skip;
 
-const LIMIT_BYTES = 100 * 1024 * 1024; // 100MB
+const LIMIT_BYTES = 500 * 1024 * 1024; // 500MB per person (#292)
 
 /** Build a FormData upload request for the regular upload path. */
 function makeUploadRequest(personId: number, fileSize = 1024, uploadIntentId?: string): NextRequest {
@@ -74,7 +76,7 @@ describeIf('Media storage limit', () => {
     // -------------------------------------------------------------------------
 
     describe('regular upload (no query params)', () => {
-        it('succeeds when storage is under the 100MB limit', async () => {
+        it('succeeds when storage is under the 500MB limit', async () => {
             const res = await UPLOAD_MEDIA(makeUploadRequest(personId, 1024));
             expect(res.status).toBe(201);
         });
@@ -89,15 +91,41 @@ describeIf('Media storage limit', () => {
             expect(data.media.FileSize).toBe(Buffer.from('fake-compressed-jpeg').length);
         });
 
-        it('returns 507 when upload would push usage over 100MB', async () => {
+        it('returns 507 when upload would push usage over 500MB', async () => {
             // Seed storage leaving only 1 byte free — any compressed output exceeds the limit
             await seedStorageUsage(personId, LIMIT_BYTES - 1);
 
             const res = await UPLOAD_MEDIA(makeUploadRequest(personId, 2 * 1024 * 1024));
             expect(res.status).toBe(507);
 
-            const data = await parseResponse<{ error: string }>(res);
-            expect(data.error).toMatch(/storage limit/i);
+            const data = await parseResponse<{ error: string; ownerIsYou: boolean; treeName: string }>(res);
+            expect(data.error).toMatch(/You have used all 500MB of media space/);
+            expect(data.ownerIsYou).toBe(true);
+        });
+
+        it('counts every tree the owner owns against one limit (#292)', async () => {
+            const other = (await query(
+                `INSERT INTO "Trees" ("OwnerId", "Name") VALUES ($1, 'Fictional second tree') RETURNING "Id"`,
+                [TEST_USER.id],
+            )).rows[0] as { Id: number };
+            await query(
+                `INSERT INTO "Media" ("UserId", "TreeId", "Title", "FilePath", "Format", "ContentType", "FileSize")
+                 VALUES ($1, $2, 'other tree photo', 'other.jpg', 'JPEG', 'image/jpeg', $3)`,
+                [TEST_USER.id, other.Id, LIMIT_BYTES],
+            );
+            const res = await UPLOAD_MEDIA(makeUploadRequest(personId, 1024));
+            expect(res.status).toBe(507);
+        });
+
+        it('names the owner and this tree only when someone else hits the limit (#292)', async () => {
+            await seedStorageUsage(personId, LIMIT_BYTES);
+            const treeId = await resolveDefaultTree(TEST_USER.id);
+            const tree = (await query(`SELECT "Name" FROM "Trees" WHERE "Id" = $1`, [treeId])).rows[0] as { Name: string };
+            const exec = { query: (sql: string, params?: unknown[]) => query(sql, params) };
+            const err = await assertOwnerHasRoom(treeId, 1, exec, TEST_USER_2.id).catch((e: unknown) => e);
+            expect(err).toBeInstanceOf(StorageLimitError);
+            expect(err).toMatchObject({ ownerIsYou: false, treeName: tree.Name, limitBytes: LIMIT_BYTES });
+            expect((err as Error).message).toMatch(new RegExp(`can't be added to ${tree.Name}\\. Ask .+ or a server admin to make room\\.`));
         });
 
         it('returns 507 when existing usage exactly equals the limit', async () => {
@@ -126,7 +154,7 @@ describeIf('Media storage limit', () => {
     describe('configurable limits', () => {
         it('MEDIA_TREE_QUOTA_BYTES lowers the per-tree quota', async () => {
             vi.stubEnv('MEDIA_TREE_QUOTA_BYTES', '2048');
-            // Well under the 100MB default, so this 507 can only come from the override.
+            // Well under the 500MB default, so this 507 can only come from the override.
             await seedStorageUsage(personId, 2048);
 
             const res = await UPLOAD_MEDIA(makeUploadRequest(personId, 1024));

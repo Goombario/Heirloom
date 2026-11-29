@@ -149,13 +149,15 @@ interface MobilePeopleRowsProps {
     duplicates: boolean;
     /** Each likely duplicate's group (#822), so a respelled match shares its divider. */
     duplicateGroup?: ReadonlyMap<number, number>;
+    /** People the quick search matched only by a parent's name (#310): their row shows the parents. */
+    parentMatches?: ReadonlySet<number> | null;
     page: number;
     pages: number;
     onPage: (page: number) => void;
 }
 
 /** The count and sort row, the rows with dividers that follow the sort, and the pager. */
-export function MobilePeopleRows({ rows, count, treeId, column, ascending, onSort, duplicates, duplicateGroup, page, pages, onPage }: MobilePeopleRowsProps) {
+export function MobilePeopleRows({ rows, count, treeId, column, ascending, onSort, duplicates, duplicateGroup, parentMatches, page, pages, onPage }: MobilePeopleRowsProps) {
     const t = useTranslations('people');
     const [sortOpen, setSortOpen] = useState(false);
     const columns = useSortColumns();
@@ -178,6 +180,7 @@ export function MobilePeopleRows({ rows, count, treeId, column, ascending, onSor
                 treeId={treeId}
                 column={column}
                 duplicates={duplicates}
+                matchedByParents={parentMatches?.has(person.Id) ?? false}
                 divided={i > 0 && !opensGroup}
             />,
         );
@@ -271,11 +274,12 @@ function RowName({ person, unnamed }: { person: PersonWithParentFamily; unnamed:
 }
 
 /** One tap opens the person. No ↗: every row on a list page opens a page. */
-function PersonListRow({ person, treeId, column, duplicates, divided }: {
+function PersonListRow({ person, treeId, column, duplicates, matchedByParents, divided }: {
     person: PersonWithParentFamily;
     treeId: number | null;
     column: PeopleSortColumn;
     duplicates: boolean;
+    matchedByParents: boolean;
     divided: boolean;
 }) {
     const t = useTranslations('people');
@@ -305,7 +309,9 @@ function PersonListRow({ person, treeId, column, duplicates, divided }: {
     }
     if (!hasYears && !living) parts.push(t('no_dates'));
 
-    if (duplicates) {
+    if (duplicates || matchedByParents) {
+        // The phone row shows the parents only when they explain the row: a likely
+        // duplicate, or a search that matched a parent's name (#310).
         const parents = parentsOf(person);
         parts.push(parents ? t('dup_parents', { names: parents }) : t('filter_no_parents'));
     } else if (column === 'sources') {

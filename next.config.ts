@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import path from "path";
 import withSerwistInit from "@serwist/next";
-import { version } from "./package.json";
+import { dependencies, version } from "./package.json";
 import { aboutBuildEnv } from "./lib/about/build-env";
 
 // Static / local-first build target: swap the DB connection module for the
@@ -100,7 +100,12 @@ function contentSecurityPolicy(): string {
 const nextConfig: NextConfig = {
   // The app version, from package.json, for the phone home's sign-off (#1061),
   // plus the About page's build commit, date, source link and kind (#1256).
-  env: { NEXT_PUBLIC_APP_VERSION: version, ...aboutBuildEnv() },
+  env: {
+    NEXT_PUBLIC_APP_VERSION: version,
+    // The local engine's version, for the recovery screen's error details (#294).
+    NEXT_PUBLIC_PGLITE_VERSION: dependencies['@electric-sql/pglite'].replace(/^[~^]/, ''),
+    ...aboutBuildEnv(),
+  },
 
   // Dev only: hosts other than localhost (a phone on the LAN) that may load dev
   // resources and HMR. Comma-separated in DEV_ALLOWED_ORIGINS, e.g. in .env.local.

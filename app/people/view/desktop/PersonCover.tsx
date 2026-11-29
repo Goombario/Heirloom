@@ -19,7 +19,9 @@ import type { RunChange } from '../mobile/useChange';
  * hanging over its lower edge, the name and life line, the one ⋯ menu (Edit person,
  * Descendants, Merge with another person, Delete person) and the biography beside the portrait.
  */
-export function PersonCover({ person, variants = null, media, treeId, role, biography, bioRequest = 0, run, onEdit, onDescendants, hasDescendants, onDelete, onMerge, onAddPortrait, onOpenPortrait }: {
+export function PersonCover({ trail, person, variants = null, media, treeId, role, biography, bioRequest = 0, run, onEdit, onDescendants, hasDescendants, onDelete, onMerge, onAddPortrait, onOpenPortrait }: {
+  /** The session trail (#26), pinned in the band. */
+  trail?: React.ReactNode;
   person: PersonWithRelations;
   /** The loaded names, or null before they load: a starred name heads the page at once. */
   variants?: Parameters<typeof headingName>[1];
@@ -86,6 +88,7 @@ export function PersonCover({ person, variants = null, media, treeId, role, biog
 
   return (
     <CoverBand
+      trail={trail}
       title={title}
       titleSize="hero"
       meta={parts.length > 0 ? (
@@ -125,7 +128,7 @@ function Portrait({ person, name, media, treeId, canEdit, onAdd, onOpen }: {
       : { x: photo.FocalX ?? 50, y: photo.FocalY ?? 50, r: photo.FocalRadius ?? null, w: null, h: null };
     return (
       <button type="button" onClick={() => onOpen(photo)} aria-label={t('open_portrait', { name })}
-        className="block rounded-card overflow-hidden cursor-zoom-in focus-ring">
+        className="block overflow-hidden cursor-zoom-in focus-ring">
         <ProfileImage mediaId={photo.Id} treeId={treeId} alt={name} focalX={focal.x} focalY={focal.y} focalRadius={focal.r}
           regionW={focal.w} regionH={focal.h} fillParent
           containerWidth={320} containerHeight={240} thumbSize={2048} circular={false}
@@ -136,7 +139,7 @@ function Portrait({ person, name, media, treeId, canEdit, onAdd, onOpen }: {
   return (
     // Initials on the sex colour, the same tile the loading paint and Home show; it
     // fills the 4:3 frame at any width (the portrait narrows to 220px below 1024px).
-    <span className={cx('relative grid place-items-center rounded-card overflow-hidden', avatarClass(person.Sex))}>
+    <span className={cx('relative grid place-items-center overflow-hidden', avatarClass(person.Sex))}>
       <span role="img" aria-label={name} className="cover-portrait__initials serif">{getInitials(person.FirstName, person.LastName)}</span>
       {canEdit && (
         <button type="button" className="hero-portrait-invite" onClick={onAdd} aria-label={tp('add_portrait')}>

@@ -12,7 +12,6 @@
 import type { Family, Person, PersonWithRelations } from '@/lib/db/schema';
 import { HeroIdentityEditor } from '@/app/people/view/HeroIdentityEditor';
 import { NamesPanel, type NameVariant } from '@/app/components/person-form/NamesPanel';
-import { FamilyTypePanel } from '@/app/families/view/desktop/FamilyTypePanel';
 import InlineMarriageEditor from '@/app/families/view/InlineMarriageEditor';
 import { ChildrenList } from '@/app/families/view/sections';
 import type { PartnerPerson } from '@/app/families/view/useFamilyDetail';
@@ -145,11 +144,6 @@ export default function A11yHarnessContent() {
                     onRemove={async () => {}}
                     onSetPrimary={async () => {}}
                 />
-            </section>
-
-            <section>
-                <h2 className="text-lg font-bold text-text mb-3">FamilyTypePanel</h2>
-                <FamilyTypePanel type="Marriage" onSave={async () => true} onCancel={noop} />
             </section>
 
             <section>

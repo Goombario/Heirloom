@@ -78,7 +78,7 @@ function PortraitHalf({ half, data, secondNameOn, isZoomedOut }: { half: Half; d
     const shownAge = data.showAgeIndicator ? age : null;
     const handlers = useHalfHandlers(data, personId);
     return (
-        <div {...handlers} className={halfClass(half)} style={{ width: HALF_WIDTH, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+        <div {...handlers} data-person-id={personId || undefined} className={halfClass(half)} style={{ width: HALF_WIDTH, display: 'flex', flexDirection: 'column', position: 'relative' }}>
             <div className="relative flex items-center justify-center overflow-hidden" style={{ width: '100%', height: PHOTO_HEIGHT, flexShrink: 0 }}>
                 {p.photoMediaId != null ? (
                     <ProfileImage
@@ -168,7 +168,7 @@ function BarRow({ half, data, isZoomedOut }: { half: Half; data: FlowNodeData; i
     const { displayName, initials, status } = personCardModel(p);
     const handlers = useHalfHandlers(data, personId);
     return (
-        <div {...handlers} className={`${halfClass(half)} gap-2 px-2.5`} style={{ height: BAR_ROW, display: 'flex', alignItems: 'center' }}>
+        <div {...handlers} data-person-id={personId || undefined} className={`${halfClass(half)} gap-2 px-2.5`} style={{ height: BAR_ROW, display: 'flex', alignItems: 'center' }}>
             <div className="flex items-center justify-center overflow-hidden" style={{ width: BAR_AVATAR, height: BAR_AVATAR, flexShrink: 0 }}>
                 {p.photoMediaId != null ? (
                     <ProfileImage

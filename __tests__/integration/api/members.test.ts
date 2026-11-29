@@ -4,6 +4,9 @@ import { PATCH, DELETE } from '@/app/api/members/[id]/route';
 import { GET as LOG } from '@/app/api/members/log/route';
 import { GET as ME } from '@/app/api/members/me/route';
 import { GET as CHECK } from '@/app/api/members/check/route';
+import { GET as STORAGE, PUT as STORAGE_PUT } from '@/app/api/members/storage/route';
+import { getOwnerQuota } from '@/lib/services/media-quota';
+import { resolveDefaultTree } from '@/lib/db/queries/trees';
 import { getUserFromRequest } from '@/lib/auth/get-user-from-request';
 import { auth } from '@/lib/auth/auth';
 import { admitSignIn } from '@/lib/auth/membership';
@@ -218,6 +221,81 @@ describeIf('Members API (ADR 0029)', () => {
     expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: true });
     as(memberCaller);
     expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: false });
+  });
+
+  describe('per-person media limits (#292, #288)', () => {
+    const KEY = 'media_default_limit_bytes';
+    let saved: string | null = null;
+    beforeAll(async () => {
+      saved = ((await query(`SELECT "Value" FROM "MembershipMeta" WHERE "Key" = $1`, [KEY])).rows[0] as { Value: string } | undefined)?.Value ?? null;
+    });
+    afterAll(async () => {
+      if (saved === null) await query(`DELETE FROM "MembershipMeta" WHERE "Key" = $1`, [KEY]);
+      else await query(`UPDATE "MembershipMeta" SET "Value" = $2 WHERE "Key" = $1`, [KEY, saved]);
+    });
+    const patchLimit = (id: number, mediaLimit: unknown) =>
+      PATCH(createRequest(`/api/members/${id}`, { method: 'PATCH', body: { mediaLimit } }), { params: Promise.resolve({ id: String(id) }) });
+
+    it('widens an older instance\'s admin log action list at startup', async () => {
+      await query(`ALTER TABLE "MemberLog" DROP CONSTRAINT "MemberLog_Action_check"`);
+      await query(`ALTER TABLE "MemberLog" ADD CONSTRAINT "MemberLog_Action_check" CHECK ("Action" IN ('invited', 'seeded')) NOT VALID`);
+      await initializeMembershipSchema(exec);
+      const def = (await query(`SELECT pg_get_constraintdef(oid) AS "d" FROM pg_constraint WHERE conname = 'MemberLog_Action_check'`)).rows[0] as { d: string };
+      expect(def.d).toContain('default_limit_changed');
+      expect(def.d).toContain('role_changed');
+    });
+
+    it('sets their own limit, no limit, then the default again, and logs each change with what it was', async () => {
+      const id = await addActive(TEST_USER_2, 'member');
+      const res = await patchLimit(id, { mode: 'own', bytes: 1024 * 1024 * 1024 });
+      expect(res.status).toBe(200);
+      expect((await parseResponse<{ member: { MediaLimitBytes: number; MediaUnlimited: boolean } }>(res)).member)
+        .toMatchObject({ MediaLimitBytes: 1024 * 1024 * 1024, MediaUnlimited: false });
+      expect((await patchLimit(id, { mode: 'none' })).status).toBe(200);
+      expect((await patchLimit(id, { mode: 'default' })).status).toBe(200);
+
+      const rows = (await query(`SELECT "Action", "Detail" FROM "MemberLog" WHERE "MemberId" = $1 ORDER BY "Id"`, [id])).rows as
+        { Action: string; Detail: { from: { mode: string; bytes: number | null }; to: { mode: string; bytes: number | null } } }[];
+      expect(rows.map((r) => r.Action)).toEqual(['limit_changed', 'limit_changed', 'limit_changed']);
+      expect(rows[0].Detail).toMatchObject({ from: { mode: 'default' }, to: { mode: 'own', bytes: 1024 * 1024 * 1024 } });
+      expect(rows[1].Detail).toMatchObject({ from: { mode: 'own', bytes: 1024 * 1024 * 1024 }, to: { mode: 'none', bytes: null } });
+      expect(rows[2].Detail).toMatchObject({ from: { mode: 'none' }, to: { mode: 'default' } });
+      // The list carries the limit as a number.
+      const list = await parseResponse<{ members: { Id: number; MediaLimitBytes: number | null; MediaUnlimited: boolean }[] }>(await LIST());
+      expect(list.members.find((m) => m.Id === id)).toMatchObject({ MediaLimitBytes: null, MediaUnlimited: false });
+    });
+
+    it('rejects a bad limit and refuses a non-admin', async () => {
+      const id = await addActive(TEST_USER_2, 'member');
+      expect((await patchLimit(id, { mode: 'own' })).status).toBe(400);
+      expect((await patchLimit(id, { mode: 'own', bytes: -5 })).status).toBe(400);
+      expect((await patchLimit(id, { mode: 'some' })).status).toBe(400);
+      expect((await patchLimit(id, 'own')).status).toBe(400);
+      expect((await PATCH(createRequest(`/api/members/${id}`, { method: 'PATCH', body: { role: 'admin', mediaLimit: { mode: 'none' } } }),
+        { params: Promise.resolve({ id: String(id) }) })).status).toBe(400);
+      as(memberCaller);
+      expect((await patchLimit(id, { mode: 'none' })).status).toBe(403);
+      expect((await STORAGE()).status).toBe(403);
+    });
+
+    it('changes the default, which the overview and the upload check both read', async () => {
+      const put = await STORAGE_PUT(createRequest('/api/members/storage', { method: 'PUT', body: { defaultLimitBytes: 2000 } }));
+      expect(put.status).toBe(200);
+      const overview = await parseResponse<{ defaultLimitBytes: number; defaultSaved: boolean; totalBytes: number }>(await STORAGE());
+      expect(overview).toMatchObject({ defaultLimitBytes: 2000, defaultSaved: true });
+      const entry = (await parseResponse<{ entries: { Action: string; Detail: { to: { bytes: number } } }[] }>(await LOG(createRequest('/api/members/log')))).entries[0];
+      expect(entry).toMatchObject({ Action: 'default_limit_changed', Detail: { to: { bytes: 2000 } } });
+
+      // TEST_USER has no own limit, so the saved default applies to their trees.
+      const treeId = await resolveDefaultTree(TEST_USER.id);
+      expect(await getOwnerQuota(treeId)).toMatchObject({ ownerId: TEST_USER.id, limitBytes: 2000 });
+      const me = (await memberRow(TEST_USER.email))!.Id;
+      await patchLimit(me, { mode: 'none' });
+      expect(await getOwnerQuota(treeId)).toMatchObject({ limitBytes: null });
+      await patchLimit(me, { mode: 'own', bytes: 3000 });
+      expect(await getOwnerQuota(treeId)).toMatchObject({ limitBytes: 3000 });
+      expect((await STORAGE_PUT(createRequest('/api/members/storage', { method: 'PUT', body: { defaultLimitBytes: 'lots' } }))).status).toBe(400);
+    });
   });
 
   describe('sign-in admission', () => {

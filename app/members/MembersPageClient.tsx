@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import {
   Badge, Button, CopperPill, CoverBand, DataTable, EmptyState, FilterChip, InlineDataError, ListToolbar, MobileListHeader, PageShell,
-  TablePanel, showErrorToast, showSuccessToast, type Column,
+  SegmentedControl, TablePanel, showErrorToast, showSuccessToast, type Column,
 } from '@/app/components/ui';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { Plus, Shield } from '@/lib/icons';
-import type { MemberListRow, MemberRole, MemberStatus } from '@/lib/db/queries/members';
+import { formatMediaBytes } from '@/lib/media/format-bytes';
+import type { MediaLimitMode, MemberListRow, MemberRole, MemberStatus } from '@/lib/db/queries/members';
 import { AdminLog } from './AdminLog';
 import { copySignInLink } from './CopySignInLink';
 import { InviteMemberDialog } from './InviteMemberDialog';
@@ -22,9 +23,11 @@ import {
   filterMembers, InviteMemberSheet, MemberAvatar, MemberSheet, MobileMemberRows, MobileMembersFilters, type PhoneView,
 } from './MobileMembers';
 import { OrphanMediaNotice } from './OrphanMediaNotice';
-import { useMemberLog, useMembers, useOrphanMediaCheck } from './useMembers';
+import { DefaultLimitDialog, MediaLimitDialog, MediaLimitSheet } from './LimitDialogs';
+import { MobileStorage, StorageTab, limitModeOf } from './StorageTab';
+import { saveDefaultLimit, useMemberLog, useMembers, useOrphanMediaCheck, useStorageOverview } from './useMembers';
 
-type Tab = 'members' | 'log';
+type Tab = 'storage' | 'members' | 'log';
 type StatusFilter = 'all' | MemberStatus;
 
 const STATUS_TONE: Record<MemberStatus, 'green' | 'warning' | 'outline'> = {
@@ -34,10 +37,11 @@ const STATUS_TONE: Record<MemberStatus, 'green' | 'warning' | 'outline'> = {
 };
 
 /**
- * Members (#656, ADR 0029): who can sign in to this hosted site, admin only. Desktop
- * is a list page with two tabs, Members and Admin log, status chips and a ••• menu on
- * each row; the phone follows the list page kit. `?invite=` opens Invite with the
- * address filled in (Share tree's "Invite them too").
+ * Admin (#656, ADR 0029; Storage from #288 and #292): who can sign in to this hosted
+ * site and how much media space each person uses, admin only. Desktop has three tabs,
+ * Storage (first), Members and Admin log; the phone has the same three as a switch
+ * above the list kit. `?invite=` opens Invite with the address filled in (Share
+ * tree's "Invite them too").
  */
 export default function MembersPageClient() {
   const t = useTranslations('members');
@@ -50,11 +54,13 @@ export default function MembersPageClient() {
   const api = useMembers();
   const text = useMemberText();
 
-  const [tab, setTab] = useState<Tab>('members');
+  const locale = useLocale();
+  const prefill = params.get('invite') ?? '';
+  // Storage is the first tab (#288); "Invite them too" lands on Members.
+  const [tab, setTab] = useState<Tab>(() => (prefill ? 'members' : 'storage'));
   const [status, setStatus] = useState<StatusFilter>('all');
   const [phoneView, setPhoneView] = useState<PhoneView>('all');
   const [query, setQuery] = useState('');
-  const prefill = params.get('invite') ?? '';
   const [inviting, setInviting] = useState(prefill !== '');
   // "Invite them too" can arrive while this page is already open.
   useEffect(() => { if (prefill) setInviting(true); }, [prefill]);
@@ -65,9 +71,12 @@ export default function MembersPageClient() {
   const [logVersion, setLogVersion] = useState(0);
   const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
 
-  const showLog = isMobile ? phoneView === 'log' : tab === 'log';
+  const showLog = tab === 'log';
   const log = useMemberLog(showLog, logVersion);
   const orphans = useOrphanMediaCheck(showLog);
+  const storage = useStorageOverview(tab === 'storage', logVersion);
+  const [limitFor, setLimitFor] = useState<MemberListRow | null>(null);
+  const [changingDefault, setChangingDefault] = useState(false);
 
   const members = api.members;
   const activeAdmins = members.filter((m) => m.Role === 'admin' && m.Status === 'active').length;
@@ -118,6 +127,34 @@ export default function MembersPageClient() {
         showErrorToast(text.failure(err));
       }
     },
+  };
+
+  const defaultBytes = storage.overview?.defaultLimitBytes ?? null;
+  /** Change storage limit: saved, logged, and the row refreshed. A refusal stays open with a toast. */
+  const saveLimit = async (m: MemberListRow, mode: MediaLimitMode, bytes?: number) => {
+    try {
+      await api.setMediaLimit(m.Id, mode, bytes);
+      changed();
+      setLimitFor(null);
+      const name = memberName(m);
+      showSuccessToast(mode === 'none'
+        ? t('done_limit_none', { name })
+        : mode === 'default'
+          ? t('done_limit_default', { name })
+          : t('done_limit_own', { name, size: formatMediaBytes(bytes ?? 0, locale) }));
+    } catch (err) {
+      showErrorToast(text.failure(err));
+    }
+  };
+  const saveDefault = async (bytes: number) => {
+    try {
+      await saveDefaultLimit(bytes);
+      changed();
+      setChangingDefault(false);
+      showSuccessToast(t('done_default', { size: formatMediaBytes(bytes, locale) }));
+    } catch (err) {
+      showErrorToast(text.failure(err));
+    }
   };
 
   const columns: Column<MemberListRow>[] = [
@@ -197,13 +234,18 @@ export default function MembersPageClient() {
   ];
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: 'storage', label: t('tab_storage') },
     { id: 'members', label: t('tab_members'), count: members.length },
     { id: 'log', label: t('tab_log') },
   ];
   const onTabKey = (e: React.KeyboardEvent, id: Tab) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
-    const next = id === 'members' ? 'log' : 'members';
+    const ids = tabs.map((x) => x.id);
+    const at = ids.indexOf(id);
+    const next = e.key === 'Home' ? ids[0]
+      : e.key === 'End' ? ids[ids.length - 1]
+        : ids[(at + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
     setTab(next);
     tabRefs.current.get(next)?.focus();
   };
@@ -217,6 +259,7 @@ export default function MembersPageClient() {
     <div className="hidden md:block mb-4">
       <CoverBand
         variant="short"
+        eyebrow={t('eyebrow')}
         title={t('title')}
         meta={api.load === 'ready' ? <><span className="tabular-nums">{t('count', { count: members.length })}</span> · {t('subtitle')}</> : t('subtitle')}
       />
@@ -238,18 +281,44 @@ export default function MembersPageClient() {
   return (
     <PageShell {...shell}>
       {band}
-      {/* Phone */}
-      <MobileMembersFilters query={query} onQuery={setQuery} view={phoneView} onView={setPhoneView} />
-      {phoneView === 'log' ? (
+      {/* Phone: Storage | Members | Log (#288) */}
+      <div className="md:hidden px-4 pt-3 pb-1">
+        <SegmentedControl
+          fullWidth
+          aria-label={t('tabs_label')}
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+          options={[
+            { v: 'storage', l: t('tab_storage') },
+            { v: 'members', l: t('tab_members') },
+            { v: 'log', l: t('tab_log_short') },
+          ]}
+        />
+      </div>
+      {tab === 'storage' && (
+        <MobileStorage
+          members={members}
+          overview={storage.overview}
+          failed={storage.failed}
+          onRetry={changed}
+          onOpen={setLimitFor}
+          onChangeDefault={() => setChangingDefault(true)}
+        />
+      )}
+      {tab === 'members' && (
+        <>
+          <MobileMembersFilters query={query} onQuery={setQuery} view={phoneView} onView={setPhoneView} />
+          <MobileMemberRows rows={phoneRows} meId={currentUserId} onOpen={(m) => { setOpenEmail(null); setOpenId(m.Id); }} />
+        </>
+      )}
+      {tab === 'log' && (
         <div className="md:hidden pt-2">
           <OrphanMediaNotice check={orphans.check} failed={orphans.failed} />
           <AdminLog entries={log.entries} failed={log.failed} onRetry={changed} />
         </div>
-      ) : (
-        <MobileMemberRows rows={phoneRows} meId={currentUserId} onOpen={(m) => { setOpenEmail(null); setOpenId(m.Id); }} />
       )}
       <div className="h-24 md:hidden" aria-hidden="true" />
-      <CopperPill floating icon={<Plus aria-hidden="true" />} onClick={() => setInviting(true)}>{t('invite_short')}</CopperPill>
+      {tab === 'members' && <CopperPill floating icon={<Plus aria-hidden="true" />} onClick={() => setInviting(true)}>{t('invite_short')}</CopperPill>}
       <MemberSheet
         member={isMobile ? openMember : null}
         lastAdmin={openMember ? isLastAdmin(openMember) : false}
@@ -290,7 +359,19 @@ export default function MembersPageClient() {
           })}
         </div>
 
-        {tab === 'members' ? (
+        {tab === 'storage' ? (
+          <div role="tabpanel" id="members-panel-storage" aria-labelledby="members-tab-storage">
+            <StorageTab
+              members={members}
+              overview={storage.overview}
+              failed={storage.failed}
+              meId={currentUserId}
+              onRetry={changed}
+              onChangeLimit={setLimitFor}
+              onChangeDefault={() => setChangingDefault(true)}
+            />
+          </div>
+        ) : tab === 'members' ? (
           <div role="tabpanel" id="members-panel-members" aria-labelledby="members-tab-members" className="grid gap-4">
             <ListToolbar
               search={deskQuery}
@@ -322,6 +403,20 @@ export default function MembersPageClient() {
         )}
       </div>
 
+      {limitFor && defaultBytes !== null && (isMobile ? (
+        <MediaLimitSheet member={limitFor} defaultBytes={defaultBytes} onClose={() => setLimitFor(null)} onSave={(mode, bytes) => saveLimit(limitFor, mode, bytes)} />
+      ) : (
+        <MediaLimitDialog member={limitFor} defaultBytes={defaultBytes} onClose={() => setLimitFor(null)} onSave={(mode, bytes) => saveLimit(limitFor, mode, bytes)} />
+      ))}
+      {changingDefault && defaultBytes !== null && (
+        <DefaultLimitDialog
+          defaultBytes={defaultBytes}
+          onDefault={members.filter((m) => m.Status !== 'revoked' && limitModeOf(m) === 'default').length}
+          isPhone={isMobile}
+          onClose={() => setChangingDefault(false)}
+          onSave={saveDefault}
+        />
+      )}
       <InviteMemberDialog
         open={!isMobile && inviting}
         initialEmail={prefill}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterTreePeople, bestModeFor } from '@/app/tree/tree-page-helpers';
+import { filterTreePeople, bestModeFor, keepModeFor } from '@/app/tree/tree-page-helpers';
 
 // Characterization tests — lock the tree search + best-mode logic before extracting it.
 
@@ -38,4 +38,19 @@ describe('bestModeFor', () => {
     expect(bestModeFor({ hasAncestors: false, hasDescendants: false })).toBe('descendants');
     expect(bestModeFor(undefined)).toBe('descendants');
   });
+});
+
+describe('keepModeFor (#308)', () => {
+    const both = { hasAncestors: true, hasDescendants: true };
+    it('keeps the current view when the person can fill it', () => {
+        expect(keepModeFor('ancestors', both)).toBe('ancestors');
+        expect(keepModeFor('descendants', both)).toBe('descendants');
+        expect(keepModeFor('focus', both)).toBe('focus');
+    });
+    it('falls back to the best view when they cannot', () => {
+        expect(keepModeFor('ancestors', { hasAncestors: false, hasDescendants: true })).toBe('descendants');
+        expect(keepModeFor('descendants', { hasAncestors: true, hasDescendants: false })).toBe('focus');
+        expect(keepModeFor('focus', { hasAncestors: false, hasDescendants: true })).toBe('descendants');
+        expect(keepModeFor('ancestors', undefined)).toBe('descendants');
+    });
 });

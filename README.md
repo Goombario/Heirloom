@@ -65,7 +65,7 @@ and query layers, tree-scoped data access, the database schema and the API.
 
 ## Getting started
 
-You need Node.js 24 or later (26 LTS recommended, as CI uses) and npm 11.16 or later.
+You need Node.js 26 or later (the LTS major CI uses) and npm 11.16 or later. Since 1.3.1, `npm ci` refuses older Node (`engine-strict`).
 
 ### Try it without any setup
 

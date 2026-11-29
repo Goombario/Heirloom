@@ -1,5 +1,6 @@
 import { query } from '@/lib/db/connection';
 import type { Queryable } from './audit-capture';
+import { DEFAULT_MEDIA_LIMIT_KEY } from './media-quota';
 
 /**
  * The one home for "Members" / "MemberLog" SQL (hosted membership, ADR 0029). Hosted
@@ -13,7 +14,25 @@ export type MemberRole = 'admin' | 'member';
 export type MemberStatus = 'invited' | 'active' | 'revoked';
 type MemberOrigin = 'invite' | 'bootstrap' | 'seed';
 export type MemberLogAction =
-    | 'invited' | 'accepted' | 'cancelled' | 'role_changed' | 'revoked' | 'restored' | 'bootstrap' | 'seeded';
+    | 'invited' | 'accepted' | 'cancelled' | 'role_changed' | 'revoked' | 'restored' | 'bootstrap' | 'seeded'
+    | 'limit_changed' | 'default_limit_changed';
+
+/** A person's media limit as the Storage tab sets it (#292): the default, their own, or none. */
+export type MediaLimitMode = 'default' | 'own' | 'none';
+
+/** One side of a limit change in the admin log; `bytes` is the size that applied then. */
+export interface MediaLimitSetting {
+    mode: MediaLimitMode;
+    bytes: number | null;
+}
+
+/** What the admin log keeps about a limit change. */
+export interface MediaLimitLogDetail {
+    from: MediaLimitSetting;
+    to: MediaLimitSetting;
+    /** A default change: how many people use the default. */
+    onDefault?: number;
+}
 
 export interface MemberRow {
     Id: number;
@@ -29,6 +48,10 @@ export interface MemberRow {
     ActivatedAt: string | null;
     LastSignInAt: string | null;
     RevokedAt: string | null;
+    /** Their own media limit (#292), or null for the default. */
+    MediaLimitBytes: number | null;
+    /** No media limit at all. */
+    MediaUnlimited: boolean;
 }
 
 /** A row for the Members page: the person's name, who invited them, what trees they reach. */
@@ -54,8 +77,12 @@ export interface MemberLogRow {
     ActorId: number | null;
     ActorName: string | null;
     ActorEmail: string | null;
+    Detail: MediaLimitLogDetail | null;
     CreatedAt: string;
 }
+
+/** `m.*` with the BIGINT limit read as a number (pg returns BIGINT as text). */
+const MEMBER_COLUMNS = `m.*, m."MediaLimitBytes"::float8 AS "MediaLimitBytes"`;
 
 const run = (exec?: Queryable): Queryable => exec ?? { query: (sql, params) => query(sql, params) };
 
@@ -86,18 +113,18 @@ export async function hasAnyMembers(): Promise<boolean> {
 }
 
 export async function getMemberByGoogleId(googleId: string, exec?: Queryable): Promise<MemberRow | null> {
-    const result = await run(exec).query(`SELECT * FROM "Members" WHERE "GoogleId" = $1`, [googleId]);
+    const result = await run(exec).query(`SELECT ${MEMBER_COLUMNS} FROM "Members" m WHERE m."GoogleId" = $1`, [googleId]);
     return (result.rows[0] as MemberRow | undefined) ?? null;
 }
 
 export async function getMemberByEmail(email: string, exec?: Queryable): Promise<MemberRow | null> {
-    const result = await run(exec).query(`SELECT * FROM "Members" WHERE "Email" = $1`, [email]);
+    const result = await run(exec).query(`SELECT ${MEMBER_COLUMNS} FROM "Members" m WHERE m."Email" = $1`, [email]);
     return (result.rows[0] as MemberRow | undefined) ?? null;
 }
 
 /** Locks the row for the rest of the transaction. */
 export async function getMemberForUpdate(id: number, exec: Queryable): Promise<MemberRow | null> {
-    const result = await exec.query(`SELECT * FROM "Members" WHERE "Id" = $1 FOR UPDATE`, [id]);
+    const result = await exec.query(`SELECT ${MEMBER_COLUMNS} FROM "Members" m WHERE m."Id" = $1 FOR UPDATE`, [id]);
     return (result.rows[0] as MemberRow | undefined) ?? null;
 }
 
@@ -134,7 +161,7 @@ export async function insertInvitation(
         `INSERT INTO "Members" ("Email", "Role", "Status", "Origin", "InvitedBy")
          VALUES ($1, $2, 'invited', 'invite', $3)
          ON CONFLICT ("Email") DO NOTHING
-         RETURNING *`,
+         RETURNING *, "MediaLimitBytes"::float8 AS "MediaLimitBytes"`,
         [input.email, input.role, input.invitedBy],
     );
     return (result.rows[0] as MemberRow | undefined) ?? null;
@@ -142,7 +169,7 @@ export async function insertInvitation(
 
 export async function updateMemberRole(id: number, role: MemberRole, exec: Queryable): Promise<MemberRow> {
     const result = await exec.query(
-        `UPDATE "Members" SET "Role" = $2, "UpdatedAt" = CURRENT_TIMESTAMP WHERE "Id" = $1 RETURNING *`,
+        `UPDATE "Members" SET "Role" = $2, "UpdatedAt" = CURRENT_TIMESTAMP WHERE "Id" = $1 RETURNING *, "MediaLimitBytes"::float8 AS "MediaLimitBytes"`,
         [id, role],
     );
     return result.rows[0] as MemberRow;
@@ -156,7 +183,7 @@ export async function updateMemberStatus(id: number, status: 'active' | 'revoked
                 "RevokedAt" = CASE WHEN $2 = 'revoked' THEN CURRENT_TIMESTAMP ELSE NULL END,
                 "UpdatedAt" = CURRENT_TIMESTAMP
           WHERE "Id" = $1 AND "UserId" IS NOT NULL
-          RETURNING *`,
+          RETURNING *, "MediaLimitBytes"::float8 AS "MediaLimitBytes"`,
         [id, status],
     );
     return result.rows[0] as MemberRow;
@@ -183,7 +210,7 @@ export async function activateInvitation(
                 "ActivatedAt" = CURRENT_TIMESTAMP, "LastSignInAt" = CURRENT_TIMESTAMP,
                 "UpdatedAt" = CURRENT_TIMESTAMP
           WHERE "Id" = $1 AND "Status" = 'invited'
-          RETURNING *`,
+          RETURNING *, "MediaLimitBytes"::float8 AS "MediaLimitBytes"`,
         [id, user.userId, user.googleId],
     );
     return (result.rows[0] as MemberRow | undefined) ?? null;
@@ -194,19 +221,68 @@ export async function touchMemberSignIn(id: number): Promise<void> {
 }
 
 export async function insertMemberLog(
-    entry: { action: MemberLogAction; memberId: number | null; email: string | null; role?: MemberRole | null; actorId: number | null },
+    entry: {
+        action: MemberLogAction; memberId: number | null; email: string | null; role?: MemberRole | null; actorId: number | null;
+        detail?: MediaLimitLogDetail | null;
+    },
     exec: Queryable,
 ): Promise<void> {
     await exec.query(
-        `INSERT INTO "MemberLog" ("Action", "MemberId", "Email", "Role", "ActorId") VALUES ($1, $2, $3, $4, $5)`,
-        [entry.action, entry.memberId, entry.email, entry.role ?? null, entry.actorId],
+        `INSERT INTO "MemberLog" ("Action", "MemberId", "Email", "Role", "ActorId", "Detail") VALUES ($1, $2, $3, $4, $5, $6)`,
+        [entry.action, entry.memberId, entry.email, entry.role ?? null, entry.actorId, entry.detail ? JSON.stringify(entry.detail) : null],
     );
+}
+
+/** Set one person's media limit (#292): `bytes` null with `unlimited` false is the default. */
+export async function updateMemberMediaLimit(
+    id: number,
+    limit: { bytes: number | null; unlimited: boolean },
+    exec: Queryable,
+): Promise<MemberRow> {
+    const result = await exec.query(
+        `UPDATE "Members" m
+            SET "MediaLimitBytes" = $2, "MediaUnlimited" = $3, "UpdatedAt" = CURRENT_TIMESTAMP
+          WHERE m."Id" = $1
+          RETURNING ${MEMBER_COLUMNS}`,
+        [id, limit.unlimited ? null : limit.bytes, limit.unlimited],
+    );
+    return result.rows[0] as MemberRow;
+}
+
+/** How many people take the default limit: members without their own limit or No limit. */
+export async function countMembersOnDefaultLimit(exec: Queryable): Promise<number> {
+    const result = await exec.query(
+        `SELECT COUNT(*)::int AS "n" FROM "Members"
+          WHERE "MediaLimitBytes" IS NULL AND NOT "MediaUnlimited" AND "Status" <> 'revoked'`,
+        [],
+    );
+    return (result.rows[0] as { n: number }).n;
+}
+
+/** Save the default per-person media limit an admin chose. */
+export async function saveDefaultMediaLimit(bytes: number, exec: Queryable): Promise<void> {
+    await exec.query(
+        `INSERT INTO "MembershipMeta" ("Key", "Value") VALUES ($1, $2)
+         ON CONFLICT ("Key") DO UPDATE SET "Value" = EXCLUDED."Value"`,
+        [DEFAULT_MEDIA_LIMIT_KEY, String(bytes)],
+    );
+}
+
+/** Media on this server: every stored byte, and how many trees hold it. */
+export async function getServerMediaTotals(): Promise<{ bytes: number; trees: number }> {
+    const result = await query(
+        `SELECT (SELECT COALESCE(SUM("FileSize"), 0) FROM "Media")::float8 AS "bytes",
+                (SELECT COUNT(*) FROM "Trees")::int AS "trees"`,
+        [],
+    );
+    const row = result.rows[0] as { bytes: number; trees: number };
+    return { bytes: Number(row.bytes) || 0, trees: row.trees };
 }
 
 /** Every row, with what each person reaches through tree ownership and sharing, and the media bytes of the trees they own. */
 export async function listMembers(): Promise<MemberListRow[]> {
     const result = await query(
-        `SELECT m.*, u."Name" AS "Name",
+        `SELECT ${MEMBER_COLUMNS}, u."Name" AS "Name",
                 inv."Name" AS "InvitedByName", inv."Email" AS "InvitedByEmail",
                 COALESCE(owned.n, 0)::int AS "TreesOwned",
                 COALESCE(sh.edit, 0)::int AS "TreesEdit",

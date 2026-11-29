@@ -18,6 +18,7 @@ function getClients(): Promise<Clients> {
     clientsPromise = (async (): Promise<Clients> => {
       const { withCacheInvalidation } = await import('./cache-invalidation');
       const { withNameOrder } = await import('./name-order');
+      const { withTrailDeletes } = await import('@/lib/trail/trailDeletes');
       if (DATA_MODE === 'local') {
         const { LocalDataClient } = await import('./local');
         const { withDurableWrites, durableBatch } = await import('./local/durable-writes');
@@ -25,14 +26,14 @@ function getClients(): Promise<Clients> {
         rememberDefaultTree();
         const local = new LocalDataClient();
         // Same instance, without the per-write flush: a batch flushes once (#1259).
-        const batchClient = withNameOrder(withCacheInvalidation(local));
+        const batchClient = withTrailDeletes(withNameOrder(withCacheInvalidation(local)));
         return {
-          client: withNameOrder(withCacheInvalidation(withDurableWrites(local))),
+          client: withTrailDeletes(withNameOrder(withCacheInvalidation(withDurableWrites(local)))),
           batch: (run) => durableBatch(batchClient, run),
         };
       }
       const { HttpDataClient } = await import('./http');
-      const client = withNameOrder(withCacheInvalidation(new HttpDataClient()));
+      const client = withTrailDeletes(withNameOrder(withCacheInvalidation(new HttpDataClient())));
       return { client, batch: (run) => run(client) };
     })().catch((err) => {
       // Don't cache a rejected promise — a transient failure (e.g. a code-split

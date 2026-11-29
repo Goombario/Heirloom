@@ -154,8 +154,8 @@ describe('overwrite confirmation is bound to its tree', () => {
 describe('import progress and result (ST-1, FR-3)', () => {
   it('shows each reported step, then the result, then a clean form for another file', async () => {
     let finish: (value: unknown) => void = () => {};
-    state.importGedcom.mockImplementation(({ onProgress }: { onProgress: (step: string) => void }) => {
-      onProgress('people');
+    state.importGedcom.mockImplementation(({ onProgress }: { onProgress: (progress: { step: string; done?: number; total?: number }) => void }) => {
+      onProgress({ step: 'people', done: 1200, total: 4824 });
       return new Promise((resolve) => { finish = resolve; });
     });
     state.suggestions.mockResolvedValue([{ type: 'duplicates', count: 4, href: '/people?filter=duplicates' }]);
@@ -166,7 +166,9 @@ describe('import progress and result (ST-1, FR-3)', () => {
     expect(screen.getByText('import_browser_note')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'import_n {"count":4824}' }));
 
-    expect(await screen.findByText('3 / 6')).toBeInTheDocument();
+    // The people phase reports its own count, and the bar moves by weighted phase (#314).
+    expect(await screen.findByText('n_of_total {"current":1200,"total":4824}')).toBeInTheDocument();
+    expect(Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeGreaterThan(0);
     expect(screen.getAllByText('import_step_people').length).toBeGreaterThan(0);
 
     await act(async () => {

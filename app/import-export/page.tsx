@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { clearHandedImport, peekHandedImport } from './recoveryHandoff';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DATA_MODE, getDataClient } from '@/lib/data';
@@ -10,7 +11,7 @@ import { ValidationError } from '@/lib/validation';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
 import { useUnsavedChangesGuard } from '@/app/components/UnsavedChangesProvider';
-import type { GedcomImportStep } from '@/lib/gedcom/import-steps';
+import type { GedcomImportProgress } from '@/lib/gedcom/import-steps';
 import type { GedcomDryRunResponse, SpreadsheetDryRunResponse, SpreadsheetImportResponse, SkippedRecord, TreeCounts, MediaImportItem, MediaExportPreflight, ExportArtifact, GedcomExportOptions } from '@/lib/data/types';
 import { findMissingMedia, findMissingMediaRefs, normalizeArchivePath, type ArchiveMediaEntry } from '@/lib/gedcom/media-match';
 import { contentTypeForExtension } from '@/lib/media/allowed-extensions';
@@ -33,10 +34,15 @@ interface MediaExportPreflightState {
 }
 
 export default function ImportExportPage() {
-    const [file, setFile] = useState<File | null>(null);
+    // A .zip backup chosen on the recovery screen (#294) arrives here already picked,
+    // into a database that was just cleared, so Merge (nothing to overwrite) is set.
+    const [file, setFile] = useState<File | null>(peekHandedImport);
     // No mode is pre-selected: Overwrite is destructive, so the user has to pick one
     // before Preview or Import will run (FL-1).
-    const [mode, setMode] = useState<'overwrite' | 'merge' | null>(null);
+    const [mode, setMode] = useState<'overwrite' | 'merge' | null>(() => (peekHandedImport() ? 'merge' : null));
+    // Held until the page moves on to another file: the page can remount while the
+    // fresh database settles, and the remount picks the same file up again.
+    useEffect(() => { if (file !== peekHandedImport()) clearHandedImport(); }, [file]);
     const [loading, setLoading] = useState(false);
     const [importProgress, setImportProgress] = useState<{ current: number; total: number } | null>(null);
     const [result, setResult] = useState<GedcomImportResult | null>(null);
@@ -66,7 +72,7 @@ export default function ImportExportPage() {
     // replaces, and an empty tree gets no warning (FR-2). `counts: null` = the read
     // failed, which keeps the warning (without numbers).
     const [treeCounts, setTreeCounts] = useState<{ treeId: number | null; counts: TreeCounts | null } | null>(null);
-    const [importStep, setImportStep] = useState<GedcomImportStep | null>(null);
+    const [gedcomProgress, setGedcomProgress] = useState<GedcomImportProgress | null>(null);
     const [duplicateReport, setDuplicateReport] = useState<{ treeId: number | null; count: number } | null>(null);
     // The data checks' count over the target tree once the import completes (FR-3, #835).
     const [checksReport, setChecksReport] = useState<{ treeId: number | null; count: number } | null>(null);
@@ -233,7 +239,7 @@ export default function ImportExportPage() {
 
         setLoading(true);
         setImportProgress(null);
-        setImportStep(null);
+        setGedcomProgress(null);
         setError(null);
         setResult(null);
         setDuplicateReport(null);
@@ -341,7 +347,7 @@ export default function ImportExportPage() {
                 sourcesJson: sourcesJsonText || undefined,
                 placesJson: placesJsonText || undefined,
                 archiveManifest,
-                onProgress: setImportStep,
+                onProgress: setGedcomProgress,
             }, activeTreeId);
 
             setRecoverySeed({ treeId: activeTreeId, items: data.mediaItems, archive: isZip ? file : null });
@@ -357,7 +363,7 @@ export default function ImportExportPage() {
         } finally {
             setLoading(false);
             setImportProgress(null);
-            setImportStep(null);
+            setGedcomProgress(null);
         }
     }
 
@@ -567,7 +573,7 @@ export default function ImportExportPage() {
         previewing,
         loading,
         checkingTree,
-        importStep,
+        gedcomProgress,
         importProgress,
         preview: dryRunPreview,
         previewSidecars,

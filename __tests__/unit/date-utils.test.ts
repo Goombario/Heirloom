@@ -87,6 +87,28 @@ describe('formatYearForDisplay', () => {
     expect(formatYearForDisplay(null)).toBe('?');
     expect(formatYearForDisplay(undefined)).toBe('?');
   });
+
+  // #38: B.C. and short years read the same way the data checks do.
+  it.each([
+    ['500 BC', '500 BC'],
+    ['44 B.C.', '44 BC'],
+    ['12 BCE', '12 BC'],
+    ['ABT 44 BC', '~44 BC'],
+    ['9 AD', '9'],
+    ['870', '870'],
+    ['ABT 950', '~950'],
+    ['MAR 870', '870'],
+    ['26 AUG 1819', '1819'],
+    ['13 JAN 1712/13', '1712'], // a dual year shows its first year, deliberately
+    ['BET 44 BC AND 30 BC', '~44 BC'],
+  ])('reads %s as %s', (raw, year) => {
+    expect(formatYearForDisplay(raw)).toBe(year);
+  });
+
+  it('keeps the 4-digit fallback for text it cannot parse', () => {
+    expect(formatYearForDisplay('circa 1880?')).toBe('1880');
+    expect(formatYearForDisplay('(about the 1880s)')).toBe('?');
+  });
 });
 
 describe('formatYearOrEmpty', () => {
@@ -101,6 +123,7 @@ describe('formatYearOrEmpty', () => {
     expect(formatYearOrEmpty(null)).toBe('');
     expect(formatYearOrEmpty(undefined)).toBe('');
     expect(formatYearOrEmpty('ABT unknown')).toBe('');
+    expect(formatYearOrEmpty('0')).toBe('');
   });
 });
 
