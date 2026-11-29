@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { computeStandardLayout } from '@/lib/tree/layout/standardLayout';
 import { withStepFamilies } from '@/lib/tree/layout/stepFamilies';
-import { PERSON_CARD_WIDTH, MARRIAGE_JOIN_SIZE } from '@/lib/tree/geometry';
+import { PERSON_CARD_WIDTH } from '@/lib/tree/geometry';
 import type { TreeNode, Spouse, FlowNode, LayoutOutput } from '@/app/components/tree/types';
 
 // #350: with the Display option on, a partner's other marriages are drawn faded
@@ -51,16 +51,12 @@ describe('one partner with one other marriage', () => {
     expect(line.style?.strokeDasharray).toBe('5,5');
   });
 
-  test("that marriage's child drops faded from the gap before the other spouse", () => {
+  test("that marriage's child hangs faded from the other spouse's card", () => {
     const d = card(out, 4);
     expect(d.data.person).toMatchObject({ step: true });
     const e = lineTo(out, 4);
-    const join = out.nodes.find((n) => n.id === e.source)!;
-    expect(join.type).toBe('marriageJoin');
-    expect(join.data.joinOf).toEqual([2, 3]);
-    const jx = join.position.x + MARRIAGE_JOIN_SIZE / 2;
-    expect(jx).toBeGreaterThan(card(out, 2).position.x + PERSON_CARD_WIDTH);
-    expect(jx).toBeLessThan(card(out, 3).position.x);
+    // Not from the join: a drop there could land on a sibling's line.
+    expect(e.source).toBe(card(out, 3).id);
     expect(e.style?.strokeDasharray).toBe('6,4');
     expect(e.data?.shapeIndex).toBeUndefined();
   });
@@ -79,15 +75,12 @@ describe('one partner with one other marriage', () => {
 
 describe('one partner with two other marriages', () => {
   const out = layout(walter(true));
-  test('each other spouse follows in turn, each marriage dropping from the gap before it', () => {
+  test('each other spouse follows in turn, each over their own child', () => {
     const [c, h, i] = [card(out, 2), card(out, 3), card(out, 7)];
     expect(c.position.x).toBeLessThan(h.position.x);
     expect(h.position.x).toBeLessThan(i.position.x);
-    const join = out.nodes.find((n) => n.id === lineTo(out, 8).source)!;
-    expect(join.data.joinOf).toEqual([2, 7]);
-    const jx = join.position.x + MARRIAGE_JOIN_SIZE / 2;
-    expect(jx).toBeGreaterThan(h.position.x + PERSON_CARD_WIDTH);
-    expect(jx).toBeLessThan(i.position.x);
+    expect(lineTo(out, 4).source).toBe(h.id);
+    expect(lineTo(out, 8).source).toBe(i.id);
     noOverlap(out);
   });
 });
@@ -96,7 +89,7 @@ describe('below the start person, and off', () => {
   test('a partner further down the tree gets the same', () => {
     const out = layout(p(10, 'Root', 1820, { children: [walter()] }));
     expect(card(out, 3).data.person).toMatchObject({ stepOf: 2 });
-    expect(out.nodes.find((n) => n.id === lineTo(out, 4).source)!.data.joinOf).toEqual([2, 3]);
+    expect(lineTo(out, 4).source).toBe(card(out, 3).id);
     noOverlap(out);
   });
 

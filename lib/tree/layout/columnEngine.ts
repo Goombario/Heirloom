@@ -582,7 +582,11 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         // the two parents. A child with one known parent keeps the parent's card.
         const spouseIdx = childData.otherParentId ? parentData.spouses.findIndex((s) => s.id === childData.otherParentId) : -1;
         const join = spouseIdx !== -1 ? marriageJoins.get(node.parent)?.[spouseIdx] : undefined;
-        if (join) {
+        if (childData.step && spouseIdx !== -1 && parentSpouseIds[spouseIdx]) {
+          // A faded step-child (#350) hangs from its own faded parent's card: a
+          // drop from the marriage's join could land on a sibling's line.
+          sourceId = parentSpouseIds[spouseIdx];
+        } else if (join) {
           sourceId = join;
           shapeIndex = ownSpouses(parentData.spouses).indexOf(parentData.spouses[spouseIdx]);
           joinDepth = cardDepth / 2 - laneOf(parentData.spouses, parentData.spouses[spouseIdx]);
@@ -607,8 +611,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '6,4' }
           : { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
         ...(oneParent ? { data: { oneParent: true as const } }
-          // A faded step-child (#350): dashed from its own marriage, no branch shape.
-          : childData.step ? { data: { ...(joinDepth !== undefined ? { joinDepth } : {}) } }
+          // A faded step-child (#350): dashed from its faded parent, no branch shape.
+          : childData.step ? {}
           : parentMultiSpouse || joinDepth !== undefined
           ? { data: { ...(parentMultiSpouse ? { shapeIndex } : {}), ...(joinDepth !== undefined ? { joinDepth } : {}) } }
           : {}),
