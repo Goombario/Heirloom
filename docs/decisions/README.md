@@ -130,3 +130,4 @@ What this makes easy, what it makes hard, and what invariant must now be maintai
 | [0053](0053-a-person-has-a-name-prefix-surname-prefix-and-suffix.md) | A person has a name prefix, surname prefix and suffix | people / gedcom |
 | [0054](0054-saved-searches-are-each-members-own-and-shared-by-link.md) | Saved searches are each member's own, and shared by link | people / search |
 | [0055](0055-the-hosted-media-limit-is-per-person.md) | The hosted media limit is per person, set by an admin | media / hosting |
+| [0056](0056-a-patch-release-never-changes-the-schema.md) | A patch release never changes the database schema | releases / database |
