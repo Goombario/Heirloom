@@ -12,7 +12,11 @@ It runs three ways from the same code:
 | **Static site** (any static host) | Each visitor's own browser (PostgreSQL compiled to WebAssembly) | None | One person, no server to run |
 | **Desktop app** (Windows and Linux) | The computer it is installed on | None | One person, offline |
 
-[SELF_HOSTING.md](SELF_HOSTING.md) covers setting up each one.
+[SELF_HOSTING.md](SELF_HOSTING.md) covers setting up each one. For the hosted server, the
+[Railway template](https://railway.com/deploy/heirloom) sets up the app, its database and its
+media volume in one click:
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/heirloom)
 
 ## Features
 
