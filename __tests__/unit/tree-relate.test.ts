@@ -47,13 +47,6 @@ describe('drawing the path', () => {
     expect(r.edge.get(out.edges.find((e) => e.type === 'spouse')!.id)).toBe('dim');
   });
 
-  test('a couple card stays lit when one half is on the path', () => {
-    const out = computeStandardLayout(tree, 'descendants', 'vertical', false, 'normal', 'compact', 'couple');
-    const r = relateRoles(out.nodes, out.edges, { first: 5, second: 6 }, path);
-    expect(r.node.get('person-1')).toBe('on');
-    expect([...r.edge.values()].filter((v) => v === 'on')).toHaveLength(4);
-  });
-
   test('before person 2 is picked nothing fades', () => {
     const out = computeStandardLayout(tree, 'descendants');
     const r = relateRoles(out.nodes, out.edges, { first: 5, second: null }, []);

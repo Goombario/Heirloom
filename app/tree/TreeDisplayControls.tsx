@@ -6,7 +6,7 @@ import { SegmentedControl } from '@/app/components/ui/SegmentedControl';
 import { SelectField } from '@/app/components/ui/Select';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { cx } from '@/app/components/ui/cx';
-import { TREE_SPACINGS, TREE_ARRANGEMENTS, TREE_PARTNERS, type TreeSpacing, type TreeArrangement, type TreePartners } from '@/lib/tree/geometry';
+import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
 
 /** Mini pedigree glyph flowing downward — the vertical (portrait-card) layout. */
 function TreeIconVertical() {
@@ -65,13 +65,13 @@ export interface TreeDisplayProps {
     /** Gaps between cards and generations (#249); Normal is today's. */
     spacing: TreeSpacing;
     onSpacingChange: (v: TreeSpacing) => void;
-    /** Compact (today) or Even (#250); the help line follows the view. */
+    /** Compact (today) or Even (#250). */
     arrangement: TreeArrangement;
     onArrangementChange: (v: TreeArrangement) => void;
-    /** Own cards (today) or One couple card (#248); focus keeps own cards. */
-    partners: TreePartners;
-    onPartnersChange: (v: TreePartners) => void;
-    /** The tree's view, for the Arrangement help line; focus has no arrangement. */
+    /** The Even ancestors chart's dashed slots for unknown parents. */
+    showGaps: boolean;
+    onShowGapsChange: (v: boolean) => void;
+    /** The tree's view; focus has no arrangement. */
     view: 'descendants' | 'ancestors' | 'focus';
 }
 
@@ -95,7 +95,7 @@ export function TreeDisplayControls({
     barZoomThreshold, onBarZoomThresholdChange,
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
-    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, partners, onPartnersChange, view,
+    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, view,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -152,9 +152,7 @@ export function TreeDisplayControls({
                     onChange={(v) => onArrangementChange(v as TreeArrangement)}
                     options={TREE_ARRANGEMENTS.map((v) => ({ v, l: t(`arrangement_${v}`) }))}
                 />
-                <div className="muted text-xs mt-1">
-                    {view === 'focus' ? t('arrangement_focus_na') : view === 'ancestors' ? t('arrangement_help_ancestors') : t('arrangement_help_descendants')}
-                </div>
+                {view === 'focus' && <div className="muted text-xs mt-1">{t('arrangement_focus_na')}</div>}
             </div>
 
             <div>
@@ -166,19 +164,6 @@ export function TreeDisplayControls({
                     onChange={(v) => onSpacingChange(v as TreeSpacing)}
                     options={TREE_SPACINGS.map((v) => ({ v, l: t(`spacing_${v}`) }))}
                 />
-            </div>
-
-            <div>
-                <div className="eyebrow mb-2">{t('partners')}</div>
-                <SegmentedControl
-                    fullWidth
-                    aria-label={t('partners')}
-                    disabled={view === 'focus'}
-                    value={partners}
-                    onChange={(v) => onPartnersChange(v as TreePartners)}
-                    options={TREE_PARTNERS.map((v) => ({ v, l: t(`partners_${v}`) }))}
-                />
-                <div className="muted text-xs mt-1">{view === 'focus' ? t('partners_focus_na') : t('partners_help')}</div>
             </div>
 
             {showDepth && (
@@ -216,7 +201,6 @@ export function TreeDisplayControls({
                     onChange={(v) => onUnderNameChange(v as TreeUnderName)}
                     options={underNameOptions}
                 />
-                <div className="muted text-xs mt-1">{t('under_name_help')}</div>
             </div>
 
             <div>
@@ -228,14 +212,13 @@ export function TreeDisplayControls({
                     options={secondNameOptions}
                     disabled={secondNameDisabled}
                 />
-                <div className="muted text-xs mt-1">
-                    {secondNameDisabled ? t('second_name_vertical_only') : t('second_name_help')}
-                </div>
+                {secondNameDisabled && <div className="muted text-xs mt-1">{t('second_name_vertical_only')}</div>}
             </div>
 
             <DisplaySwitch label={t('show_ages')} checked={showAges} onChange={onShowAgesChange} />
             <DisplaySwitch label={t('show_living_status')} checked={showStatus} onChange={onShowStatusChange} />
-            <DisplaySwitch label={t('colorblind_mode')} description={t('colorblind_mode_help')} checked={colorblind} onChange={onColorblindChange} />
+            <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />
+            <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />
 
             {/* DEBUG — horizontal-bar review aid. Dev-only; not shipped. Tunes the
                 zoom-out threshold live. */}
@@ -264,23 +247,19 @@ export function TreeDisplayControls({
 }
 
 /** One on/off row in the Display controls. */
-function DisplaySwitch({ label, description, checked, onChange }: { label: string; description?: string; checked: boolean; onChange: (v: boolean) => void }) {
+function DisplaySwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
     const labelId = useId();
-    const descriptionId = useId();
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
-            // Named by the label alone; the description is read as a description.
             aria-labelledby={labelId}
-            aria-describedby={description ? descriptionId : undefined}
             onClick={() => onChange(!checked)}
             className="flex w-full items-center gap-3 text-left cursor-pointer rounded-[6px] focus-ring"
         >
             <span className="flex-1 min-w-0">
                 <span id={labelId} className="block text-sm font-medium text-text">{label}</span>
-                {description && <span id={descriptionId} className="block muted text-xs mt-0.5">{description}</span>}
             </span>
             <span
                 aria-hidden="true"

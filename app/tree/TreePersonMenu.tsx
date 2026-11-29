@@ -18,7 +18,7 @@ const MENU_W = 256;
 export interface TreePersonMenuActions {
     open: () => void;
     focus: () => void;
-    /** Desktop only: "How is … related to…" (#256). */
+    /** Desktop only: Check relation (#256). */
     relate?: () => void;
     /** Editors only. */
     quickEdit?: () => void;
@@ -28,8 +28,8 @@ export interface TreePersonMenuActions {
 
 /**
  * A person card's menu on the tree (#257, option B): the name and dates, then
- * Open person page, Focus here, How is … related to…, Quick edit, Add a
- * relative › and Copy link. A popover at the pointer; a bottom sheet after a
+ * Open page, Focus here, Check relation, Quick edit, Add a relative › and
+ * Copy link. A popover at the pointer; a bottom sheet after a
  * long press on a phone. View only trees leave out the editing items.
  */
 export function TreePersonMenu({ request, name, lifespan, actions, onClose }: {
@@ -104,9 +104,9 @@ function PersonPopover({ request, name, lifespan, actions, onClose }: {
                     }}
                     className="tree-person-menu">
                     <Header name={name} lifespan={lifespan} />
-                    <Item icon={<ArrowUpRight className="w-4 h-4" />} label={t('open_page')} hint={t('key_enter')} onSelect={run(actions.open)} />
-                    <Item icon={<Target className="w-4 h-4" />} label={t('focus_here')} hint="F" onSelect={run(actions.focus)} />
-                    {actions.relate && <Item icon={<LinkIcon className="w-4 h-4" />} label={t('relate', { name })} hint={t('key_shift_click')} onSelect={run(actions.relate)} />}
+                    <Item icon={<ArrowUpRight className="w-4 h-4" />} label={t('open_page')} onSelect={run(actions.open)} />
+                    <Item icon={<Target className="w-4 h-4" />} label={t('focus_here')} onSelect={run(actions.focus)} />
+                    {actions.relate && <Item icon={<LinkIcon className="w-4 h-4" />} label={t('relate')} onSelect={run(actions.relate)} />}
                     {(actions.quickEdit || actions.addRelative) && <div role="separator" className="my-1 h-px bg-border-light" />}
                     {actions.quickEdit && <Item icon={<Pencil className="w-4 h-4" />} label={t('quick_edit')} onSelect={run(actions.quickEdit)} />}
                     {actions.addRelative && (
@@ -139,12 +139,11 @@ function PersonPopover({ request, name, lifespan, actions, onClose }: {
     );
 }
 
-function Item({ icon, label, hint, onSelect }: { icon?: React.ReactNode; label: string; hint?: string; onSelect: () => void }) {
+function Item({ icon, label, onSelect }: { icon?: React.ReactNode; label: string; onSelect: () => void }) {
     return (
         <button type="button" role="menuitem" tabIndex={-1} onClick={onSelect} className={itemClass}>
             {icon && <span className="text-text-muted shrink-0 grid" aria-hidden="true">{icon}</span>}
             <span className="flex-1 min-w-0 truncate">{label}</span>
-            {hint && <kbd className="font-sans text-meta text-text-muted">{hint}</kbd>}
         </button>
     );
 }
