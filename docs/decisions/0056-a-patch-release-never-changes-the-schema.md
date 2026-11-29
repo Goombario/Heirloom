@@ -40,3 +40,18 @@ changes ship only in releases people move to on purpose.
 - The rule protects hosted self-hosters, who choose their line. It does little for the static site,
   whose visitors get whatever the maintainer deploys, or for desktop users, who install a release
   by hand; those rely on the backup prompts and the upgrade gate (#811).
+- The rule gives people the chance to back up; it doesn't back anything up. An automatic backup
+  before a schema upgrade is #355.
+
+## Alternatives considered
+
+- **Allow "safe" schema changes in a patch.** Additive changes, such as a new table or column or a
+  redefined SQL function (#315 redefines two sort functions), could be argued to be harmless in a
+  patch. Rejected: whether a change is safe is a judgement call made under release pressure, and
+  even an additive change can't be undone by rolling the code back. The hosted server runs older
+  code against a newer database without refusing it, so a "safe" change that turns out not to be
+  leaves the self-hoster with no clean way back. A version number costs nothing; a blanket rule
+  needs no judgement.
+- **Schema changes only in a major release.** Stricter than needed: self-hosters pin a minor line,
+  so a minor release is already one they move to on purpose. Requiring a major would make every
+  schema change a 2.0, 3.0 and so on.
