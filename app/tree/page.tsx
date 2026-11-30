@@ -23,13 +23,13 @@ import type { TreeRootFace } from './TreeControlBar';
 import { findDrawnPerson } from './tree-page-helpers';
 import type { PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
 import { TreePersonMenu, type TreePersonMenuActions } from './TreePersonMenu';
-import { addRelativeHref } from '@/app/people/view/addRoleParam';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
 import { useTreeRelate } from './useTreeRelate';
 import { TreeRelateCard, TreeRelateHint } from './TreeRelateCard';
 import { drawnPeople } from '@/lib/tree/relate';
 import { GapParentFinder, type GapPick } from './GapParentFinder';
+import { RelativeFinder, type RelativePick } from './RelativeFinder';
 
 const TreeVisualization = dynamic(() => import('@/app/components/tree/TreeVisualization'), {
   ssr: false,
@@ -57,7 +57,6 @@ function TreePageContent() {
   // Focus view is vertical-only (Phase 1). useTreeData also commits 'vertical' to the
   // stored preference on entering focus; this guard covers the render before that
   // effect lands, so the canvas never flashes bars.
-  const effectiveOrientation = mode === 'focus' ? 'vertical' : orientation;
   // Every action that replaces the sidebar/focused person (search, canvas
   // double-click, and the sidebar's Focus person button) comes through this
   // one callback. The sidebar editor is registered in the shared provider, so
@@ -94,6 +93,8 @@ function TreePageContent() {
   const tMenu = useTranslations('treePersonMenu');
   const canEdit = activePermission != null && activePermission !== 'view';
   const [menu, setMenu] = useState<PersonMenuRequest | null>(null);
+  const [relativePick, setRelativePick] = useState<RelativePick | null>(null);
+  const closeRelative = useCallback(() => setRelativePick(null), []);
   const [focusNameKey, setFocusNameKey] = useState(0);
   // Focus view's tree is only the paternal chain, so the people search every drawn tree.
   const ft = treeData?.focusTrees;
@@ -108,7 +109,8 @@ function TreePageContent() {
       if (selectedPersonId !== id) handlePersonClick(id);
       setFocusNameKey((n) => n + 1);
     } : undefined,
-    addRelative: canEdit ? (role) => { if (guardNavigation()) router.push(addRelativeHref(id, role)); } : undefined,
+    // The finder opens at the card, so the reader stays on the tree (#336).
+    addRelative: canEdit && menu ? (role) => { if (guardNavigation()) setRelativePick({ personId: id, role, anchor: menu.card }); } : undefined,
     copyLink: () => {
       const url = `${window.location.origin}/people/view?id=${id}`;
       if (!navigator.clipboard) { showErrorToast(tMenu('link_copy_failed')); return; }
@@ -123,7 +125,7 @@ function TreePageContent() {
   const {
     colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
     secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
-    showGaps, setShowGaps,
+    showGaps, setShowGaps, stepFamilies, setStepFamilies,
   } = useTreeDisplayPrefs();
 
   const phase = useLoadPhase(loading);
@@ -164,9 +166,8 @@ function TreePageContent() {
   const canFocus = (currentPersonInfo?.hasAncestors || currentPersonInfo?.hasDescendants) ?? false;
   // One settings bundle for the Display menu and the Display sheet below lg (#936).
   const display: TreeDisplayProps = {
-    orientation: effectiveOrientation,
+    orientation: orientation,
     onOrientationChange: setOrientation,
-    orientationDisabled: mode === 'focus',
     barZoomThreshold,
     onBarZoomThresholdChange: setBarZoomThreshold,
     depth,
@@ -188,6 +189,8 @@ function TreePageContent() {
     onArrangementChange: setArrangement,
     showGaps,
     onShowGapsChange: setShowGaps,
+    stepFamilies,
+    onStepFamiliesChange: setStepFamilies,
     view: mode,
   };
 
@@ -271,7 +274,7 @@ function TreePageContent() {
             <TreeVisualization
               treeData={displayTree ?? treeData.tree}
               mode={mode}
-              orientation={effectiveOrientation}
+              orientation={orientation}
               focusTrees={displayFocusTrees}
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}
@@ -289,6 +292,7 @@ function TreePageContent() {
               spacing={spacing}
               arrangement={arrangement}
               showGaps={showGaps}
+              stepFamilies={stepFamilies}
               relate={isMobile ? undefined : relating.relate}
               cardFacts={treeData.cardFacts}
               barZoomThreshold={barZoomThreshold}
@@ -314,6 +318,16 @@ function TreePageContent() {
                 canUndo={activePermission === 'owner' || activePermission === 'edit'}
                 onChanged={handleSidebarDataChanged}
                 onClose={() => setGapPick(null)}
+              />
+            )}
+            {relativePick && (
+              <RelativeFinder
+                key={`${relativePick.personId}-${relativePick.role}`}
+                pick={relativePick}
+                treeId={activeTreeId}
+                canUndo={activePermission === 'owner' || activePermission === 'edit'}
+                onChanged={handleSidebarDataChanged}
+                onClose={closeRelative}
               />
             )}
             {!isMobile && (

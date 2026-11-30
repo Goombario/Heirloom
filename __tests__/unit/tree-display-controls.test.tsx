@@ -6,11 +6,11 @@ import en from '@/messages/en.json';
 import { TreeDisplayControls, type TreeDisplayProps } from '@/app/tree/TreeDisplayControls';
 
 const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
-    orientation: 'vertical', onOrientationChange: vi.fn(), orientationDisabled: false,
+    orientation: 'vertical', onOrientationChange: vi.fn(),
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), view: 'descendants', ...over,
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), view: 'descendants', ...over,
 });
 const renderControls = (p: TreeDisplayProps) => render(
     <NextIntlClientProvider locale="en" messages={en}><TreeDisplayControls {...p} /></NextIntlClientProvider>,
@@ -27,12 +27,6 @@ describe('TreeDisplayControls', () => {
         fireEvent.change(slider, { target: { value: '2' } });
         fireEvent.keyUp(slider);
         expect(p.onDepthCommit).toHaveBeenCalledWith(2);
-    });
-
-    it('disables orientation in focus view and says why', () => {
-        renderControls(props({ orientationDisabled: true }));
-        expect(screen.getByText(en.treeView.orientation_focus_na)).toBeTruthy();
-        expect((screen.getByRole('radio', { name: new RegExp(en.treeView.layout_horizontal) }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     // "Show ages" moved here from Options › Experimental (#271).
@@ -113,6 +107,21 @@ describe('TreeDisplayControls', () => {
         expect(sw.getAttribute('aria-checked')).toBe('true');
         fireEvent.click(sw);
         expect(p.onShowGapsChange).toHaveBeenCalledWith(false);
+    });
+
+    // #350: off by default, descendants only.
+    it("turns partners' other marriages on, in descendants only", () => {
+        const p = props();
+        renderControls(p);
+        const sw = screen.getByRole('switch', { name: en.treeView.show_step_families });
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        fireEvent.click(sw);
+        expect(p.onStepFamiliesChange).toHaveBeenCalledWith(true);
+    });
+
+    it("has no other-marriages switch in ancestors", () => {
+        renderControls(props({ view: 'ancestors' }));
+        expect(screen.queryByRole('switch', { name: en.treeView.show_step_families })).toBeNull();
     });
 
     // #12: the line under the name, Dates by default, for both orientations.

@@ -36,7 +36,19 @@ type T = ReturnType<typeof useTranslations<'mobileAddPerson'>>;
  * opens their page, where everything else (cause of death, children, notes) is added.
  * Everything is written on Save by usePersonForm, the phone sheet's own logic.
  */
-export function AddPersonDialog({ open, onClose, treeId }: { open: boolean; onClose: () => void; treeId: number | null }) {
+/**
+ * Adding a relative from a tree card (#336): the dialog opens with the typed name,
+ * says the relationship instead of offering parents and a partner, and on Save
+ * hands the new person back to be linked, so the reader stays on the tree.
+ */
+export interface RelativeLink {
+  title: string;
+  relation: string;
+  initialName: { first: string; last: string };
+  onCreated: (created: { id: number; auditIds: number[]; name: string; sex: string | null }) => Promise<void>;
+}
+
+export function AddPersonDialog({ open, onClose, treeId, relative }: { open: boolean; onClose: () => void; treeId: number | null; relative?: RelativeLink }) {
   // A fresh form each time it opens.
   const [opened, setOpened] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
@@ -45,14 +57,16 @@ export function AddPersonDialog({ open, onClose, treeId }: { open: boolean; onCl
     if (open) setOpened((n) => n + 1);
   }
   if (!open) return null;
-  return <AddPersonBody key={opened} onClose={onClose} treeId={treeId} />;
+  return <AddPersonBody key={opened} onClose={onClose} treeId={treeId} relative={relative} />;
 }
 
-function AddPersonBody({ onClose, treeId }: { onClose: () => void; treeId: number | null }) {
+function AddPersonBody({ onClose, treeId, relative }: { onClose: () => void; treeId: number | null; relative?: RelativeLink }) {
   const t = useTranslations('addPersonDialog');
   const tm = useTranslations('mobileAddPerson');
   const tc = useTranslations('common');
-  const fm = usePersonForm({ mode: 'new' });
+  const fm = usePersonForm(relative
+    ? { mode: 'new', initialName: relative.initialName, onCreated: relative.onCreated }
+    : { mode: 'new' });
   const { form, setField, firstNameRef } = fm;
   const ids = useId();
   const [statusAsk, setStatusAsk] = useState<'0' | '' | null>(null);
@@ -64,7 +78,7 @@ function AddPersonBody({ onClose, treeId }: { onClose: () => void; treeId: numbe
 
   const save = (addAnother: boolean) => { if (canSave) void fm.submit({ addAnother }); };
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); save(true); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); save(!relative); }
   };
 
   const setStatus = (v: Status) => {
@@ -99,14 +113,14 @@ function AddPersonBody({ onClose, treeId }: { onClose: () => void; treeId: numbe
       <FormDialog
         open
         onClose={onClose}
-        title={t('title')}
+        title={relative?.title ?? t('title')}
         dirty={fm.isDirty}
         busy={fm.saving}
-        footerStart={<Button variant="ghost" disabled={!canSave} onClick={() => save(true)} title="Ctrl+Enter">{t('save_another')}</Button>}
+        footerStart={relative ? undefined : <Button variant="ghost" disabled={!canSave} onClick={() => save(true)} title="Ctrl+Enter">{t('save_another')}</Button>}
         footer={(close) => (
           <>
             <Button variant="ghost" onClick={close}>{tc('cancel')}</Button>
-            <Button variant="primary" disabled={!canSave} onClick={() => save(false)}>{fm.saving ? tc('saving') : t('save_open')}</Button>
+            <Button variant="primary" disabled={!canSave} onClick={() => save(false)}>{fm.saving ? tc('saving') : relative ? tc('save') : t('save_open')}</Button>
           </>
         )}
       >
@@ -191,7 +205,9 @@ function AddPersonBody({ onClose, treeId }: { onClose: () => void; treeId: numbe
             </FieldColumns>
           </div>
 
-          <Family fm={fm} treeId={treeId} given={given} ids={ids} />
+          {relative
+            ? <FormBlock title={t('relationship')} className="pt-5"><p className="m-0 text-base text-text">{relative.relation}</p></FormBlock>
+            : <Family fm={fm} treeId={treeId} given={given} ids={ids} />}
         </div>
       </FormDialog>
 

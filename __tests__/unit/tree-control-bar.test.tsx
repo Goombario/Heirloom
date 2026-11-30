@@ -11,10 +11,10 @@ vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activeTreeId: 1
 vi.mock('@/app/components/PersonAvatar', () => ({ default: () => <span data-testid="avatar" /> }));
 
 const display: TreeDisplayProps = {
-    orientation: 'vertical', onOrientationChange: vi.fn(), orientationDisabled: false,
+    orientation: 'vertical', onOrientationChange: vi.fn(),
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 3, maxDepth: 3, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(), showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), view: 'descendants',
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), view: 'descendants',
 };
 
 function search(): ReturnType<typeof useTreeSearch> {

@@ -3061,8 +3061,19 @@ html.dark .research-ws__side { background: transparent; }
    contents fade, the card keeps a dashed outline, and a pill above it pans there. */
 .tree-card--repeat { box-shadow: none; outline: 2px dashed var(--color-text-muted); outline-offset: 3px; }
 .tree-card--repeat > * { opacity: 0.5; }
+/* A partner's other marriage, drawn faded (#350): a dashed outline and a faded
+   photo, but the name and dates keep full contrast. */
+.tree-card--step { box-shadow: none; border-style: dashed; border-color: var(--color-text-muted); }
+.tree-card--step img, .tree-card--step [class*="avatar-"] { opacity: 0.45; }
 .tree-repeat-chip { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 1; white-space: nowrap; padding: 1px 8px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-card); color: var(--color-text-secondary); font-size: 11px; line-height: 16px; cursor: pointer; }
 .tree-repeat-chip:hover { color: var(--color-text); border-color: var(--color-text-muted); }
+/* The stacked-card hint (#349): two card edges behind a partner card, offset up
+   and right by --stack-step each. The card paints over the button, so only the
+   edges show; they are the button's hit area. */
+.tree-card-stack { position: absolute; inset: 0; transform: translate(calc(var(--stack-step) * 2), calc(var(--stack-step) * -2)); padding: 0; border: 0; background: none; border-radius: 0.5rem; cursor: pointer; }
+.tree-card-stack__edge { position: absolute; inset: 0; border: 1px solid var(--color-text-muted); border-radius: 0.5rem; background: var(--color-card); }
+.tree-card-stack__edge:not(.tree-card-stack__edge--far) { transform: translate(calc(var(--stack-step) * -1), var(--stack-step)); }
+.tree-card-stack:hover .tree-card-stack__edge, .tree-card-stack:focus-visible .tree-card-stack__edge { border-color: var(--color-text); }
 /* "How are they related?" (#256): the path in copper, the two people with a 1 and 2
    badge and a thick outline, people between a thin one, everyone else faded. */
 .tree-card--path { outline: 2px solid var(--color-primary); outline-offset: 1px; }

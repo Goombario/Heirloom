@@ -3154,7 +3154,7 @@
     "loading": "Chargement de l'arbre généalogique...",
     "title": "Vue de l'arbre",
     "rooted_at": "enraciné sur",
-    "add_parent_for": "Ajouter {side, select, father {un père} mother {une mère} other {un parent}} pour {name}",
+    "add_parent_for": "Ajouter un parent pour {name}",
     "this_person": "cette personne",
     "no_tree": "Aucune donnée d'arbre",
     "no_tree_desc": "Ajoutez des personnes pour commencer votre arbre généalogique.",
@@ -3191,11 +3191,11 @@
     "orientation": "Disposition",
     "layout_vertical": "Vertical",
     "layout_horizontal": "Horizontal",
-    "orientation_focus_na": "L'horizontal n'est pas disponible en vue focalisée.",
     "depth": "Profondeur",
     "show_ages": "Afficher les âges",
     "show_living_status": "Afficher le statut vivant ou décédé",
     "show_empty_slots": "Afficher les parents manquants",
+    "show_step_families": "Afficher les autres mariages des conjoints",
     "colorblind_mode": "Mode daltonien",
     "second_name": "Deuxième nom",
     "second_name_none": "Aucun",
@@ -3210,6 +3210,7 @@
     "find_in_tree": "Trouver une personne dans l’arbre",
     "repeat_pill": "Aussi dans cet arbre",
     "repeat_title": "Aller à la carte complète de cette personne",
+    "other_marriages": "Afficher les autres mariages de {name}",
     "under_name": "Sous le nom",
     "under_name_dates": "Dates",
     "under_name_occupation": "Profession",
@@ -3231,7 +3232,16 @@
     "relate_show_whole": "Afficher tout le chemin",
     "relate_pick": "Cliquez sur une personne pour voir son lien avec {name}",
     "relate_cancel": "Annuler (Échap)",
-    "relate_shift_hint": "Maj est enfoncée : cliquez sur une deuxième personne. Échap efface."
+    "relate_shift_hint": "Maj est enfoncée : cliquez sur une deuxième personne. Échap efface.",
+    "add_relative_for": "Ajouter un proche pour {name}",
+    "relative_role": "Lien",
+    "relative_family": "Famille",
+    "family_with": "Avec {names}",
+    "family_no_other_parent": "Pas d’autre parent",
+    "names_pair": "{a} et {b}",
+    "add_role_for": "{role, select, parent {Ajouter un parent pour {name}} partner {Ajouter un conjoint pour {name}} child {Ajouter un enfant pour {name}} other {Ajouter un frère ou une sœur pour {name}}}",
+    "relation_of": "{role, select, parent {Parent de {names}} partner {Conjoint de {names}} child {Enfant de {names}} other {Frère ou sœur de {names}}}",
+    "role_sibling_short": "Frère/sœur"
   },
   "personDetail": {
     "family_eyebrow": "Famille {surname}",
@@ -5493,7 +5503,8 @@
     "find_partner": "Trouver un conjoint",
     "find_partner_hint": "Un conjoint ou partenaire de {name}",
     "more_on_page": "Les enfants, les notes et la cause du décès s’ajoutent sur sa page après l’enregistrement.",
-    "cite_short": "Citer"
+    "cite_short": "Citer",
+    "relationship": "Lien de parenté"
   },
   "newFamilyDialog": {
     "save_open": "Enregistrer et ouvrir",

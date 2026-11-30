@@ -110,7 +110,16 @@ type CitationMap = Record<string, CitationRow[]>;
 type AttachTarget = { factTable: string; factId: number; factLabel: string };
 
 export type UsePersonFormProps =
-    | { mode: 'new'; personId?: undefined; initialPerson?: undefined }
+    | {
+        mode: 'new'; personId?: undefined; initialPerson?: undefined;
+        /** A name typed elsewhere (the tree's relative finder, #336), filled in on open. */
+        initialName?: { first: string; last: string };
+        /**
+         * Replaces opening the new person's page after Save: the tree links them and
+         * stays put (#336). Gets the creation's audit ids for Undo.
+         */
+        onCreated?: (created: { id: number; auditIds: number[]; name: string; sex: string | null }) => Promise<void> | void;
+    }
     | { mode: 'edit'; personId: number; initialPerson?: PersonWithRelations };
 
 export interface UsePersonForm {
@@ -252,7 +261,10 @@ export function usePersonForm(props: UsePersonFormProps): UsePersonForm {
     const isMobile = useIsMobile();
     const { reportError, redirectIfUnauthorized } = useErrorToast();
 
-    const [form, setForm] = useState<PersonFormState>(emptyForm);
+    const [form, setForm] = useState<PersonFormState>(() => (props.mode === 'new' && props.initialName
+        ? { ...emptyForm, FirstName: props.initialName.first, LastName: props.initialName.last }
+        : emptyForm));
+    const onCreated = props.mode === 'new' ? props.onCreated : undefined;
     const [savedForm, setSavedForm] = useState<PersonFormState>(emptyForm);
     // New mode only — see the `noteDraft` doc on UsePersonForm.
     const [noteDraft, setNoteDraft] = useState('');
@@ -766,6 +778,12 @@ export function usePersonForm(props: UsePersonFormProps): UsePersonForm {
                     scrollToTop(true);
                     firstNameRef.current?.focus();
                 });
+            } else if (isNew && onCreated) {
+                await onCreated({
+                    id: newPersonId, auditIds: savedPerson.auditIds ?? [],
+                    name: [form.FirstName, form.LastName].map((x) => x.trim()).filter(Boolean).join(' '), sex: form.Sex || null,
+                });
+                setSaving(false);
             } else {
                 if (!isNew) setSavedForm(form);
                 router.push(`/people/view?id=${newPersonId}`);
@@ -784,7 +802,7 @@ export function usePersonForm(props: UsePersonFormProps): UsePersonForm {
         attachAsPartner, selectedSpouse, marriageDate, marriagePlace,
         newParent, newSpouse, children,
         birthPlaceResolution, deathPlaceResolution, marriagePlaceResolution,
-        flushPlaceResolution, router, t, redirectIfUnauthorized,
+        flushPlaceResolution, router, t, redirectIfUnauthorized, onCreated,
     ]);
 
     const remove = useCallback(async () => {

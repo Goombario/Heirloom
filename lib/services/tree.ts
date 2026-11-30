@@ -4,7 +4,7 @@ import { NotFoundError } from '@/lib/data/errors';
 import { formatYearForDisplay, parseDateComponents } from '@/lib/date-utils';
 import { displayFullName } from '@/lib/utils/names';
 import type { Person, Family } from '@/lib/db/schema';
-import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
+import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
 import { getTreeCardNameVariants } from '@/lib/db/queries/name-variants';
 import { getTreeCardFacts, type TreeCardFactRow } from '@/lib/db/queries/tree-card-facts';
 import { primaryPhotoJoin } from '@/lib/db/queries/media-tags';
@@ -20,15 +20,32 @@ type TreePerson = Pick<Person, 'Id' | 'FirstName' | 'LastName' | 'Sex' | 'BirthD
   Nickname: string | null;
   AllNames: string | null;
 };
-type TreeFamily = Pick<Family, 'Id' | 'Partner1Id' | 'Partner2Id'>;
+type TreeFamily = Pick<Family, 'Id' | 'Partner1Id' | 'Partner2Id' | 'MarriageDate'>;
 
 /** Normalised helper — Partner1Id is canonical; HusbandId/WifeId are legacy aliases. */
 function p1(fam: TreeFamily): number | null { return fam.Partner1Id; }
 function p2(fam: TreeFamily): number | null { return fam.Partner2Id; }
 
 interface PersonWithFamilies extends TreePerson {
-  familiesAsHusband: (TreeFamily & { wife?: TreePerson; children?: TreePerson[] })[];
-  familiesAsWife: (TreeFamily & { husband?: TreePerson; children?: TreePerson[] })[];
+  /** Every family the person is a partner in, in marriage order (#348). */
+  families: (TreeFamily & { partner?: TreePerson; children: TreePerson[] })[];
+}
+
+/** A comparable key for a marriage date, or null when it has no readable year. */
+function marriageKey(date: string | null | undefined): number | null {
+  const d = parseDateComponents(date);
+  return d ? d.year * 10000 + (d.month ?? 0) * 100 + (d.day ?? 0) : null;
+}
+
+/**
+ * Families in marriage order, earliest first (#348). An undated marriage keeps
+ * its stored slot: the dated ones are sorted among the slots they already held.
+ */
+export function inMarriageOrder<F extends { MarriageDate?: string | null }>(fams: F[]): F[] {
+  const keyed = fams.map((f) => ({ f, key: marriageKey(f.MarriageDate) }));
+  const dated = keyed.filter((k) => k.key !== null).sort((a, b) => a.key! - b.key!);
+  let next = 0;
+  return keyed.map((k) => (k.key === null ? k.f : dated[next++].f));
 }
 
 export interface GetTreeServiceParams {
@@ -74,7 +91,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
        WHERE p."TreeId" = $1`,
       [treeId]
     ),
-    query(`SELECT f."Id", f."Partner1Id", f."Partner2Id" FROM "Families" f WHERE f."TreeId" = $1`, [treeId]),
+    query(`SELECT f."Id", f."Partner1Id", f."Partner2Id", f."MarriageDate" FROM "Families" f WHERE f."TreeId" = $1 ORDER BY f."Id"`, [treeId]),
     query(
       `SELECT fp."FamiliesAsChildId", fp."ChildrenId" FROM "FamilyPerson" fp
        INNER JOIN "Families" f ON fp."FamiliesAsChildId" = f."Id"
@@ -139,7 +156,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
   const personMap = new Map<number, PersonWithFamilies>();
   for (const p of allPeople) {
-    personMap.set(p.Id, { ...p, familiesAsHusband: [], familiesAsWife: [] });
+    personMap.set(p.Id, { ...p, families: [] });
   }
 
   for (const fam of allFamilies) {
@@ -149,16 +166,13 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
     const famP1 = p1(fam); const famP2 = p2(fam);
     if (famP1 && personMap.has(famP1)) {
-      personMap.get(famP1)!.familiesAsHusband.push({
-        ...fam, wife: famP2 ? personMap.get(famP2) : undefined, children,
-      });
+      personMap.get(famP1)!.families.push({ ...fam, partner: famP2 ? personMap.get(famP2) : undefined, children });
     }
-    if (famP2 && personMap.has(famP2)) {
-      personMap.get(famP2)!.familiesAsWife.push({
-        ...fam, husband: famP1 ? personMap.get(famP1) : undefined, children,
-      });
+    if (famP2 && famP2 !== famP1 && personMap.has(famP2)) {
+      personMap.get(famP2)!.families.push({ ...fam, partner: famP1 ? personMap.get(famP1) : undefined, children });
     }
   }
+  for (const person of personMap.values()) person.families = inMarriageOrder(person.families);
 
   let root: PersonWithFamilies | undefined;
   if (id) root = personMap.get(id);
@@ -247,6 +261,15 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     return parseDateComponents(p.BirthDate)?.year;
   }
 
+  function spouseOf(partner: TreePerson, children: TreePerson[]): TreeNode['spouses'][number] {
+    return {
+      id: partner.Id, name: displayFullName(partner), photoMediaId: photoMap.get(partner.Id) ?? null,
+      ...getFocal(partner.Id), sex: partner.Sex, lifespan: lifespanOf(partner),
+      age: computeAge(partner), birthYear: birthYearOf(partner),
+      isDeceased: deceased(partner.IsDeceased), hasChildren: children.length > 0,
+    };
+  }
+
   function buildNode(
     p: PersonWithFamilies,
     otherParentId?: number,
@@ -265,8 +288,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
     const children: TreeNode[] = [];
     if (stopAtId === undefined || p.Id !== stopAtId) {
-      const allFams = [...p.familiesAsHusband, ...p.familiesAsWife];
-      for (const fam of allFams) {
+      for (const fam of p.families) {
         const nextOtherParentId = p1(fam) === p.Id ? p2(fam) : p1(fam);
         for (const child of fam.children || []) {
           if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
@@ -280,26 +302,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
     const spouses: TreeNode['spouses'] = [];
     const processedSpouseIds = new Set<number>();
-    for (const fam of p.familiesAsHusband) {
-      if (fam.wife && !processedSpouseIds.has(fam.wife.Id) && !excludeAsSpouse.has(fam.wife.Id)) {
-        processedSpouseIds.add(fam.wife.Id);
-        spouses.push({
-          id: fam.wife.Id, name: displayFullName(fam.wife), photoMediaId: photoMap.get(fam.wife.Id) ?? null,
-          ...getFocal(fam.wife.Id), sex: fam.wife.Sex, lifespan: lifespanOf(fam.wife),
-          age: computeAge(fam.wife), birthYear: birthYearOf(fam.wife),
-          isDeceased: deceased(fam.wife.IsDeceased), hasChildren: (fam.children?.length || 0) > 0,
-        });
-      }
-    }
-    for (const fam of p.familiesAsWife) {
-      if (fam.husband && !processedSpouseIds.has(fam.husband.Id) && !excludeAsSpouse.has(fam.husband.Id)) {
-        processedSpouseIds.add(fam.husband.Id);
-        spouses.push({
-          id: fam.husband.Id, name: displayFullName(fam.husband), photoMediaId: photoMap.get(fam.husband.Id) ?? null,
-          ...getFocal(fam.husband.Id), sex: fam.husband.Sex, lifespan: lifespanOf(fam.husband),
-          age: computeAge(fam.husband), birthYear: birthYearOf(fam.husband),
-          isDeceased: deceased(fam.husband.IsDeceased), hasChildren: (fam.children?.length || 0) > 0,
-        });
+    for (const fam of p.families) {
+      if (fam.partner && !processedSpouseIds.has(fam.partner.Id) && !excludeAsSpouse.has(fam.partner.Id)) {
+        processedSpouseIds.add(fam.partner.Id);
+        spouses.push(spouseOf(fam.partner, fam.children));
       }
     }
 
@@ -334,26 +340,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     }
 
     if (isRoot) {
-      for (const fam of p.familiesAsHusband) {
-        if (fam.wife && !processedSpouseIds.has(fam.wife.Id)) {
-          processedSpouseIds.add(fam.wife.Id);
-          spouses.push({
-            id: fam.wife.Id, name: displayFullName(fam.wife), photoMediaId: photoMap.get(fam.wife.Id) ?? null,
-            ...getFocal(fam.wife.Id), sex: fam.wife.Sex, lifespan: lifespanOf(fam.wife),
-            age: computeAge(fam.wife), birthYear: birthYearOf(fam.wife),
-            isDeceased: deceased(fam.wife.IsDeceased), hasChildren: (fam.children?.length || 0) > 0,
-          });
-        }
-      }
-      for (const fam of p.familiesAsWife) {
-        if (fam.husband && !processedSpouseIds.has(fam.husband.Id)) {
-          processedSpouseIds.add(fam.husband.Id);
-          spouses.push({
-            id: fam.husband.Id, name: displayFullName(fam.husband), photoMediaId: photoMap.get(fam.husband.Id) ?? null,
-            ...getFocal(fam.husband.Id), sex: fam.husband.Sex, lifespan: lifespanOf(fam.husband),
-            age: computeAge(fam.husband), birthYear: birthYearOf(fam.husband),
-            isDeceased: deceased(fam.husband.IsDeceased), hasChildren: (fam.children?.length || 0) > 0,
-          });
+      for (const fam of p.families) {
+        if (fam.partner && !processedSpouseIds.has(fam.partner.Id)) {
+          processedSpouseIds.add(fam.partner.Id);
+          spouses.push(spouseOf(fam.partner, fam.children));
         }
       }
     }
@@ -499,7 +489,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
   const currentPersonIsRoot = !childIds.has(root.Id);
   const currentPersonIsLeaf = !parentIds.has(root.Id);
   const currentPersonHasSpouses =
-    root.familiesAsHusband.length > 0 || root.familiesAsWife.length > 0;
+    root.families.length > 0;
 
   let suggestedMode: 'descendants' | 'ancestors' | 'focus' = mode === 'focus' ? 'focus' : mode;
   // An EXPLICIT ?mode=focus is never second-guessed. Without this, the heuristics
@@ -512,7 +502,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       suggestedMode = 'focus';
     } else if (currentPersonIsRoot && currentPersonIsLeaf) {
       if (currentPersonHasSpouses) {
-        const spouseWithTree = [...root.familiesAsHusband, ...root.familiesAsWife].find(fam => {
+        const spouseWithTree = root.families.find(fam => {
           const spouseId = p1(fam) === root!.Id ? p2(fam) : p1(fam);
           if (!spouseId) return false;
           return childIds.has(spouseId) || parentIds.has(spouseId);
@@ -552,6 +542,16 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
             })
       : undefined;
 
+  markOtherMarriages([treeData, ...(focusTrees ? [focusTrees.center, ...('left' in focusTrees ? [focusTrees.left, focusTrees.right] : [])] : [])], personMap, {
+    spouse: (partner) => spouseOf(partner, []),
+    child: (person, repeat) => ({
+      id: person.Id, name: displayFullName(person), photoMediaId: photoMap.get(person.Id) ?? null,
+      ...getFocal(person.Id), sex: person.Sex, lifespan: lifespanOf(person), age: computeAge(person),
+      birthYear: birthYearOf(person), isDeceased: deceased(person.IsDeceased), spouses: [],
+      ...(repeat ? { repeat: true } : {}),
+    }),
+  });
+
   return {
     tree: treeData,
     roots,
@@ -564,6 +564,58 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     cardNames,
     cardFacts,
   };
+}
+
+/**
+ * The stacked-card hint (#349): flag a partner card whose person has another
+ * marriage that isn't drawn on this chart. A marriage counts as drawn when that
+ * couple appears together anywhere in the payload; a family with no other
+ * partner counts when it has children.
+ *
+ * Each such marriage with a known partner also rides along as
+ * `Spouse.otherFamilies` (#350): that partner and their children, one level
+ * deep, for the Display menu's faded step-family. A child already on the chart
+ * comes as a repeat (#13).
+ */
+function markOtherMarriages(
+  trees: (TreeNode | null | undefined)[],
+  personMap: Map<number, PersonWithFamilies>,
+  build: { spouse: (p: TreePerson) => Spouse; child: (p: TreePerson, repeat: boolean) => TreeNode },
+): void {
+  const drawn = new Set<string>();
+  const drawnPeople = new Set<number>();
+  const couple = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const walk = (n: TreeNode | null | undefined, visit: (n: TreeNode) => void) => {
+    if (!n) return;
+    visit(n);
+    n.children?.forEach((c) => walk(c, visit));
+  };
+  for (const t of trees) {
+    walk(t, (n) => {
+      drawnPeople.add(n.id);
+      n.spouses.forEach((s) => { drawn.add(couple(n.id, s.id)); drawnPeople.add(s.id); });
+    });
+  }
+  for (const t of trees) {
+    walk(t, (n) => {
+      for (const s of n.spouses) {
+        const others = (personMap.get(s.id)?.families ?? []).filter((f) => {
+          const partnerId = f.partner?.Id;
+          if (partnerId === n.id) return false;
+          return partnerId === undefined ? f.children.length > 0 : !drawn.has(couple(s.id, partnerId));
+        });
+        if (others.length === 0) continue;
+        s.otherMarriage = true;
+        const withPartner = others.filter((f) => f.partner);
+        if (withPartner.length > 0) {
+          s.otherFamilies = withPartner.map((f) => ({
+            partner: build.spouse(f.partner!),
+            children: f.children.map((c) => build.child(c, drawnPeople.has(c.Id))),
+          }));
+        }
+      }
+    });
+  }
 }
 
 /** The town of a place name: its first part ("Lviv" of "Lviv, Lviv Oblast, Ukraine"). */

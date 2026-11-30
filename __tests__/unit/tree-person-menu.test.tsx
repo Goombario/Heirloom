@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import { LONG_PRESS_MS, usePersonMenuGestures, type PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
 import { TreePersonMenu, type TreePersonMenuActions } from '@/app/tree/TreePersonMenu';
-import { addRelativeHref, addRoleFrom } from '@/app/people/view/addRoleParam';
+import { addRoleFrom } from '@/app/people/view/addRoleParam';
 
 vi.mock('@/app/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
 
@@ -141,10 +141,9 @@ describe('tree person menu (#257)', () => {
     });
 });
 
-describe('add a relative link', () => {
+describe('the person page ?add= role', () => {
     it('round-trips the role and ignores anything else', () => {
-        const href = addRelativeHref(7, 'partner');
-        expect(addRoleFrom(new URL(href, 'http://x').searchParams)).toBe('partner');
+        expect(addRoleFrom(new URLSearchParams('id=7&add=partner'))).toBe('partner');
         expect(addRoleFrom(new URLSearchParams('add=cousin'))).toBeNull();
     });
 });

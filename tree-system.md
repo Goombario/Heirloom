@@ -228,19 +228,14 @@ laid out left-to-right instead of the portrait `PersonNode`.
   the date and lets the name wrap to two lines at a scaled size
   (`getZoomedOutFontSize`, shared via `personCardModel`). Threshold + date color
   are dev-tunable via a `Debug · bar` block in `TreeDisplayControls` (dev-only).
-- **Focus is vertical-only (Phase 1).** Its layout is axis-committed to horizontal
-  (left=paternal / right=maternal, Pass 3/3b corrects along X), so the toggle is
-  disabled in focus and `computeFocusLayout` never receives `orientation`.
-  Entering focus adopts `'vertical'` as the **session** orientation (effect in
-  `useTreeData`) rather than only overriding it at render time. It deliberately
-  does NOT persist — focus is often entered via the server's `suggestedMode`, so
-  writing `localStorage` there would silently rewrite a horizontal user's saved
-  preference; a reload restores whatever they actually chose. Previously the
-  session value survived focus untouched, so leaving focus via a direction toggle
-  snapped the canvas back to bars — which read as "the Root View toggle forced
-  horizontal layout" (Review 6, tranche 6). A direction toggle must never change
-  the orientation you are looking at. `page.tsx` keeps `effectiveOrientation` as a
-  same-render guard so the canvas cannot flash bars before that effect lands.
+- **Focus follows the orientation too (#337, option A).** `computeFocusLayout`
+  takes `orientation`: horizontal runs the same three passes with bar geometry
+  (pre-transpose a bar spans `BAR_CARD_HEIGHT` across and `BAR_CARD_WIDTH` along
+  the generation axis, so Pass 3/3b use that width), then `transposeToHorizontal`
+  without the mirror. Ancestors sit left of the focus person and descendants
+  right, the paternal side above and the maternal below, and partners stack under
+  the person as in the other horizontal views. The toggle is never disabled and
+  entering focus no longer switches the session to vertical.
 - UI: a Vertical/Horizontal segmented control in `TreeDisplayControls`, between
   Direction and Depth. At lg and up the control bar's Display menu (`TreeControlBar`,
   #71) opens it in a white popover, and below lg the header's Display button opens the same component in a bottom sheet
@@ -273,9 +268,9 @@ One engine pass (`computeColumnLayout`) does, in order:
      (#1180); only a multi-spouse parent's own lanes are coloured, one per partner
 6. `d3.tree().separation()` uses `columnSeparation()` (`_width` values + sibling/branch gaps; sibling vs cousin argument order and mirror handling live in that one exported function)
 7. Emit person + spouse cards and spouse/parent-child edges; orientation `'up'` (ancestors) inverts Y and flips edge handles
-   - Marriage joins (#304, downward trees): each marriage with a child shown gets an unmarked `marriageJoin` node (`MarriageJoinNode`, `data.joinOf`) on its own spouse lane, centred in the gap before that partner's card (set after mirroring, from the cards). That marriage's children's lines leave from it, carrying `data.joinDepth` so `BranchEdge` runs the bus below the parents' row. A child with one known parent keeps the line from the parent's card. Ancestors are unchanged
-   - Compact ancestors (#307, orientation `'up'`, no cluster, and not an Even pedigree chart): each card with an unknown parent (by `parentSlots`, the Even chart's father/mother order), inside the chart's depth and never on a repeat, gets a `parentStub` node (`data.placeholder` + `data.stub` + `gapOf`) in the generation gap above it, a quarter of the way along the card for the father and three quarters for the mother. It takes no layout room; `ParentStubNode` draws a dashed stub and a ring that editors can click to add the parent, as an Even slot (#305)
-8. Root room (#249, descendants only, `rootRoom`): when the start person has two or more partners with children, each such partner's card centres over their own children (kept a partner gap apart, in partner order), partners without children follow the last, and the start person sits just before the first partner. One partner keeps the usual stack. This applies at every Spacing step
+   - Marriage joins (#304, downward trees): each marriage with a child shown gets an unmarked `marriageJoin` node (`MarriageJoinNode`, `data.joinOf`) on its own spouse lane, centred in the gap before that partner's card (set after mirroring, from the cards). That marriage's children's lines leave from it, carrying `data.joinDepth` so `BranchEdge` runs the bus below the parents' row. A child with one known parent (no `otherParentId`, or one not among the partners) keeps the line from the parent's card, dashed and with no branch colour or shape (`data.oneParent`, #309 fix A), so it reads as neither marriage's child; a parent drawn with no partner keeps solid lines. Ancestors are unchanged
+   - Compact ancestors (#307, orientation `'up'`, no cluster, and not an Even pedigree chart): each card with an unknown parent (by `parentSlots`, the Even chart's father/mother order), inside the chart's depth and never on a repeat, gets a `parentStub` node (`data.placeholder` + `data.stub` + `gapOf`) in the generation gap above it, a quarter of the way along the card for the father and three quarters for the mother. It takes no layout room; `ParentStubNode` draws a dashed stub and a ring that editors can click to add the parent, as an Even slot (#305). Slots, stubs and the finder they open say "Add a parent for …" and never set the new parent's sex: the side only places the card and picks the family slot (Partner1 or Partner2)
+8. Root room (#249, descendants only, `rootRoom`): when the start person has two or more partners with children, each such partner's card centres over their own children (kept a partner gap apart, in partner order: the tree service lists a person's partners, and so their children, in marriage order, earliest first, with an undated marriage keeping its stored slot (`inMarriageOrder`, #348)), partners without children follow the last, and the start person sits just before the first partner. One partner keeps the usual stack. This applies at every Spacing step
 9. Settle ids (#13): cards are emitted under provisional ids, then named. A spouse card names its partner (`-of<partner>`), so a woman who married two brothers in turn stands in full beside each. A person the service reached a second time (`TreeNode.repeat`, pedigree collapse: cousins marry, so their child sits under both) becomes a repeat card, `-again<n>`, with `data.repeatOf` = the id of their full card (their main card, else their first spouse card). Edges are rewritten to the settled ids
 10. Optional mirror (`mirrorLeftEdge`) and anchor shift
 
@@ -343,6 +338,16 @@ The left tree is x-flipped so it fans leftward. After the flip, spouse cards end
 ## Repeat cards (#13)
 
 A repeat card (`FlowNodeData.repeatOf` set) is drawn faded with a dashed outline (`.tree-card--repeat`) and an "Also in this tree" chip above it (`RepeatPill.tsx`). The chip, and a click anywhere on the card, pans to the full card (`useJumpToCard`, at least `READABLE_ZOOM`). A repeat opens no sidebar, so it has no Add or Edit of its own, and never shows the selected outline. Its lines still go to its own place in the tree, so every person's parents stay directly above them. Locked mockup: option B in every view (issue #13).
+
+## Another marriage not drawn (#349)
+
+The tree follows one bloodline, so a partner's other marriages (and step-children) are not drawn. The service flags a partner `Spouse.otherMarriage` when their person has another family that isn't drawn on this chart (`markOtherMarriages` in `lib/services/tree.ts`: a family with a different partner counts unless that couple appears together anywhere in the payload; a family with no other partner counts when it has children). The partner card (portrait and bar) then shows two card edges behind it, up and to the right (`OtherMarriagesStack`, `.tree-card-stack`), adding no text and no width. The stack is a real button named "Show {name}'s other marriages" that re-roots the tree on that partner, the same as a double-click. Not on repeat cards. Locked choice: C3 on #309.
+
+With the Display menu's "Show partners' other marriages" (#350, descendants only, `treeStepFamilies`, off by default) those marriages are drawn instead. The service sends each one with a known partner as `Spouse.otherFamilies` (the partner and their children, one level deep; a child already on the chart comes as a repeat). `withStepFamilies` (`lib/tree/layout/stepFamilies.ts`) folds them into the tree before layout: the other spouse becomes an extra partner card right after the partner it married (`Spouse.stepOf`), and its children extra children (`TreeNode.step`) whose `otherParentId` is that spouse, sorted after the person's own children. The column engine then treats them as any partner, except that the other spouse sits on the middle lane on its own dashed line from the partner, its children hang on dashed lines from that spouse's own card (a drop from the marriage's join could land on a sibling's line, such as a one-parent child's), its lines carry no branch colour or shape, and the person's own lanes and colours ignore it. The cards are `.tree-card--step` (dashed outline, faded photo, full-contrast text), and a click re-roots on that person. The partner's stack hint goes, since its marriages are drawn. Locked choice: C5 on #309.
+
+## Add a relative from a card (#336)
+
+A card's menu (#257) *Add a relative › Parent / Partner / Child / Brother or sister* opens `RelativeFinder` (`app/tree/RelativeFinder.tsx`) at the card, the same `PersonFinder` the empty parent slots use (#305), with a role switch and, for a child or a sibling of several families, a Family choice above the search (`PersonFinder`'s `header`). `relativeChoices.ts` holds the pure part: a child's choices are each marriage plus "No other parent" (the person's partnerless family, else a new one), starting on the latest marriage; a sibling picks a parent family; a parent fills a free slot as `gapParentPlan` does; a partner makes a new family. Picking someone runs the link plan (`runLinkPlan`); "Create … as a new person" opens the Add person dialog (the sheet on a phone) through its `relative` prop, with the typed words as the name, the relationship as a fixed line instead of the family finders, and sex blank. Its Save creates the person through `usePersonForm`'s `onCreated`, which replaces opening their page, then links them. Either way the tree reloads in place and the toast's Undo takes back the person and the links. On a phone the finder sits inline in a bottom sheet (`inline`).
 
 ## How two people are related (#256)
 

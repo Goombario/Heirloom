@@ -24,7 +24,7 @@ describe('PedigreeGapNode', () => {
     it('is a named button for editors that reports its child and side', () => {
         const onAddParent = vi.fn();
         renderGap({ onAddParent });
-        fireEvent.click(screen.getByRole('button', { name: 'Add a mother for Ivy Holm' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add a parent for Ivy Holm' }));
         expect(onAddParent).toHaveBeenCalledWith(gapOf, expect.any(HTMLElement));
     });
 

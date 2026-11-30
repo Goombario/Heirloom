@@ -149,7 +149,7 @@ const edgeTypes: EdgeTypes = {
 interface TreeVisualizationProps {
   treeData: TreeNode;
   mode?: 'descendants' | 'ancestors' | 'focus';
-  /** Card orientation for descendants/ancestors (focus is always vertical). */
+  /** Card orientation, focus view included (#337). */
   orientation?: 'vertical' | 'horizontal';
   focusTrees?: FocusTrees;
   onReady?: (instance: ReactFlowInstance) => void;
@@ -176,6 +176,8 @@ interface TreeVisualizationProps {
   /** Display › Empty parent slots: the Even ancestors chart's dashed slots for
    *  unknown parents. Decoration only; the slots keep their space when hidden. */
   showGaps?: boolean;
+  /** Display › Partners' other marriages (#350): draw them faded. A layout input. */
+  stepFamilies?: boolean;
   /** "How are they related?" (#256): the two people and the path between them
    *  (empty until it is known). Decoration only; never a layout input. */
   relate?: { pair: RelatePair; path: number[] };
@@ -203,7 +205,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -225,11 +227,10 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // nodes in the effect below, so opening the sidebar never re-runs d3.
   const layoutModeId = focusTrees ? 'focus' : (mode === 'focus' ? 'descendants' : mode);
   // The second name line is portrait-only: bar cards (horizontal) keep today's look.
-  // Focus is always laid out vertically, whatever `orientation` says.
-  const secondName = secondNameType != null && (layoutModeId === 'focus' || orientation === 'vertical');
+  const secondName = secondNameType != null && orientation === 'vertical';
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
-    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement },
+    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies },
   );
 
   // React Flow state management

@@ -101,7 +101,8 @@ export default function BranchEdge({
     offset: stalkOffset(horizontal ? targetX - sourceX : targetY - sourceY),
   });
 
-  const shapeIndex = data?.shapeIndex ?? 0;
+  // A child with one known parent (#309 fix A) carries no shape: it belongs to neither marriage.
+  const shapeIndex = data?.shapeIndex;
   const colorblindMode = data?.colorblindMode ?? false;
   const color = (style.stroke as string) || '#374151';
 
@@ -135,7 +136,7 @@ export default function BranchEdge({
         style={style}
         className="react-flow__edge-path"
       />
-      {colorblindMode && (
+      {colorblindMode && shapeIndex !== undefined && (
         <>
           {/* Just after the source (parent/spouse) handle */}
           <ShapeMarker index={shapeIndex} x={sourceMarkerX} y={sourceMarkerY} color={color} scale={markerScale} />

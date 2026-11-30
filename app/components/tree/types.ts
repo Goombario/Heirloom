@@ -39,6 +39,8 @@ export interface TreeNode {
   /** The person was already reached elsewhere in this tree (pedigree collapse):
    *  a stub with no spouses or relatives, drawn as a faded repeat card (#13). */
   repeat?: true;
+  /** A partner's child from another marriage, drawn faded (#350). */
+  step?: true;
 }
 
 /**
@@ -78,6 +80,14 @@ export interface Spouse {
   birthYear?: number;
   isDeceased?: boolean | null;
   hasChildren: boolean;
+  /** This partner had another marriage that isn't drawn on this chart (#349):
+   *  the card shows a stack behind it that re-roots the tree on them. */
+  otherMarriage?: true;
+  /** Those other marriages with a known partner (#350): the partner and their
+   *  children, one level deep, drawn faded when the Display option is on. */
+  otherFamilies?: { partner: Spouse; children: TreeNode[] }[];
+  /** A partner's other spouse drawn faded beside them (#350): whose partner. */
+  stepOf?: number;
 }
 
 /**
@@ -246,6 +256,9 @@ export interface BranchEdgeData {
   snapTo?: number;
   /** A dotted line to an empty pedigree slot (#306): an unknown parent, not a person. */
   missing?: boolean;
+  /** A child with one known parent beside a parent drawn with a partner (#309
+   *  fix A): dashed, from the parent's own card, with no shape marker. */
+  oneParent?: true;
   /** A line from a marriage join (#304): how far the join sits inside the parents'
    *  row, so the bus to the children runs below the cards, not through them. */
   joinDepth?: number;
