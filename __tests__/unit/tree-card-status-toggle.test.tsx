@@ -100,6 +100,25 @@ describe('tree repeat card', () => {
     }
 });
 
+// A faded step card (#350): a click opens the panel like any card, a double-click re-roots.
+describe('tree step card', () => {
+    for (const [name, Card] of [['portrait card', PersonNode], ['bar card', PersonBarNode]] as const) {
+        it(`${name}: click selects, double-click re-roots, selection shows`, () => {
+            const onPersonClick = vi.fn();
+            const onPersonDoubleClick = vi.fn();
+            const { container } = renderCard(Card, { person: { ...person, step: true }, onPersonClick, onPersonDoubleClick, isSidebarSelected: true } as Partial<FlowNodeData>);
+            const card = container.querySelector<HTMLElement>('.bg-card')!;
+            expect(card.className).toContain('tree-card--step');
+            expect(card.className).toContain('tree-card--picked');
+            card.click();
+            expect(onPersonClick).toHaveBeenCalledWith(7, { shift: false });
+            expect(onPersonDoubleClick).not.toHaveBeenCalled();
+            card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+            expect(onPersonDoubleClick).toHaveBeenCalledWith(7);
+        });
+    }
+});
+
 // The same person on two full cards (#13): a link button that names the partner.
 describe('tree twin card badge', () => {
     for (const [name, Card] of [['portrait card', PersonNode], ['bar card', PersonBarNode]] as const) {
