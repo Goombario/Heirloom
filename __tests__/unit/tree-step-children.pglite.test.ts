@@ -56,10 +56,13 @@ beforeAll(async () => {
   for (const [n, s, b] of [
     ['Tom', 'M', '1950'], ['Ann', 'F', '1951'], ['Bea', 'F', '1952'],
     ['Cal', 'M', '1975'], ['Dee', 'F', '1977'], ['Eve', 'F', '1976'], ['Fay', 'F', '1979'],
+    ['Hal', 'M', '1974'], ['Ivy', 'F', '2001'],
   ] as const) ids[n] = await person(n, s, b);
   await family(ids.Tom, ids.Ann, '1974', [[ids.Cal, 'Birth', 'Birth'], [ids.Dee, 'Birth', 'Birth']]);
   await family(ids.Tom, ids.Bea, '2001', [[ids.Eve, 'Step', 'Birth'], [ids.Fay, 'Step', 'Birth']]);
   await family(null, ids.Bea, null, [[ids.Eve, 'Birth', 'Birth'], [ids.Fay, 'Birth', 'Birth']]);
+  // Eve married Hal and had Ivy: Tom's step-grandchild.
+  await family(ids.Hal, ids.Eve, '2000', [[ids.Ivy, 'Birth', 'Birth']]);
 });
 
 const tree = async (id: number) =>
@@ -89,8 +92,20 @@ describe("the step-parent's own chart", () => {
   it('draws both of his marriages on solid lines', async () => {
     const out = computeStandardLayout(await tree(ids.Tom), 'descendants', 'vertical');
     const marriages = out.edges.filter((e) => e.type === 'spouse');
-    expect(marriages).toHaveLength(2);
-    expect(marriages.every((e) => e.style?.strokeDasharray === undefined)).toBe(true);
+    expect(marriages.filter((e) => e.source === out.nodes.find((n) => n.type === 'person' && n.data.person.id === ids.Tom && !n.data.isSpouse)!.id)).toHaveLength(2);
+    const tomCard = out.nodes.find((n) => n.type === 'person' && n.data.person.id === ids.Tom && !n.data.isSpouse)!;
+    expect(marriages.filter((e) => e.source === tomCard.id).every((e) => e.style?.strokeDasharray === undefined)).toBe(true);
+  });
+
+  it("dashes the step-child's own marriage and her children's lines too", async () => {
+    const out = computeStandardLayout(await tree(ids.Tom), 'descendants', 'vertical');
+    const card = (id: number) => out.nodes.find((n) => n.type === 'person' && n.data.person.id === id)!;
+    const eveMarriage = out.edges.find((e) => e.type === 'spouse' && e.target === card(ids.Hal).id)!;
+    expect(eveMarriage.style?.strokeDasharray).toBe('5,5');
+    const ivyLine = out.edges.find((e) => e.target === card(ids.Ivy).id && e.type !== 'spouse')!;
+    expect(ivyLine.style?.strokeDasharray).toBe('6,4');
+    // His own children's lines stay solid.
+    expect(out.edges.find((e) => e.target === card(ids.Cal).id && e.type !== 'spouse')!.style?.strokeDasharray).toBeUndefined();
   });
 
   it("gives the partner no other-marriages hint for her children already drawn", async () => {
@@ -117,7 +132,10 @@ describe("the birth parent's chart", () => {
       expect(line.source).toBe(bea.id);
       expect(line.style?.strokeDasharray).toBeUndefined();
     }
-    expect(out.edges.find((e) => e.type === 'spouse')?.style?.strokeDasharray).toBeUndefined();
+    // Her own line, grandchildren included, is solid in her chart.
+    expect(out.edges.filter((e) => e.type === 'spouse').every((e) => e.style?.strokeDasharray === undefined)).toBe(true);
+    const ivy = out.nodes.find((n) => n.type === 'person' && n.data.person.id === ids.Ivy)!;
+    expect(out.edges.find((e) => e.target === ivy.id && e.type !== 'spouse')!.style?.strokeDasharray).toBeUndefined();
   });
 
   it("still sends the partner's first marriage for the faded step-family", async () => {

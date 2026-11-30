@@ -441,6 +441,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
   root.each((node) => {
     const personData = node.data;
+    // A step-child's own line (#350): its marriages and its descendants' lines are
+    // no bloodline of the viewed person either, so they are dashed too.
+    const onStepLine = node.ancestors().some((a) => !!a.data.step);
     const d3X = node.x ?? 0;
     const rawY0 = node.y ?? 0;
     const rawY = orientation === 'up' ? maxY - rawY0 : rawY0;
@@ -551,7 +554,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           source: mainId,
           target: spouseIds[idx],
           type: 'spouse',
-          style: { stroke: connectorColor, strokeWidth: 2 },
+          style: onStepLine
+            ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' }
+            : { stroke: connectorColor, strokeWidth: 2 },
           data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses },
           sourceHandle: 'right',
           targetHandle: 'left',
@@ -617,7 +622,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         source: sourceId,
         target: mainId,
         type: parentMultiSpouse ? 'branch' : 'smoothstep',
-        style: dashed
+        style: dashed || onStepLine
           ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '6,4' }
           : oneParent || childData.step ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2 }
           : { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
