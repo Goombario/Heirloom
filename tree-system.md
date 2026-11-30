@@ -364,7 +364,7 @@ Desktop only. Shift-click a card (the person open in the panel is person 1, so o
 ## Multi-Spouse Rendering
 
 - **BranchEdge**: drawn for each child; color = `_branchColor`; in colorblind mode a shape marker is drawn at the midpoint cycling square→circle→triangle→diamond
-- **SpouseEdge**: horizontal connector, always solid for a person's own partners (a childless couple too); only a partner's faded other spouse (#350) gets a dashed one; each additional spouse offset vertically by `LANE_STEP = 14px` and rendered with a fade-to-dark gradient so lanes are visually distinct. A multi-spouse parent's lanes take one branch colour per partner; every other spouse connector is the plain `--color-tree-edge` (#1180)
+- **SpouseEdge**: horizontal connector, always solid for a person's own partners (a childless couple too); only a partner's faded other spouse (#350) gets a dashed one; each additional spouse offset vertically by `LANE_STEP = 14px` so lanes are visually distinct (no gradient: a faded middle read badly over long spouse gaps). A multi-spouse parent's lanes take one branch colour per partner; every other spouse connector is the plain `--color-tree-edge` (#1180)
 
 ---
 
