@@ -341,3 +341,43 @@ describe('Pass 3b — side trees do not overlap each other', () => {
     });
   });
 });
+
+// ── Dedup keeps a spouse beside each of two partners (#13) ────────────────────
+// Invented family: brothers Tom and Sam, sons of Olga, married Rosa in turn.
+// Sam and Rosa had a son. Focus on the son: CENTER is Olga's subtree, so Rosa
+// is a spouse card beside each brother there, and both must survive dedup.
+
+describe('dedup — a spouse beside two partners in one subtree', () => {
+  const node = (id: number, name: string, extra: Partial<TreeNode> = {}): TreeNode =>
+    ({ id, name, photoMediaId: null, spouses: [], ...extra });
+  const sp = (id: number, name: string, hasChildren: boolean): Spouse => ({ id, name, photoMediaId: null, hasChildren });
+
+  const focusTrees: FocusTrees = {
+    stage: 'D',
+    focusPersonId: 7,
+    leftParentId: 3,
+    rightParentId: 4,
+    center: node(1, 'Olga', {
+      birthYear: 1830,
+      children: [
+        node(2, 'Tom', { birthYear: 1850, spouses: [sp(4, 'Rosa', false)] }),
+        node(3, 'Sam', { birthYear: 1852, spouses: [sp(4, 'Rosa', true)], children: [node(7, 'Son', { birthYear: 1881, otherParentId: 4 })] }),
+      ],
+    }),
+    left: node(1, 'Olga', { birthYear: 1830, children: [node(3, 'Sam', { birthYear: 1852 })] }),
+    right: node(5, 'Ida', { birthYear: 1832, children: [node(4, 'Rosa', { birthYear: 1853 })] }),
+  };
+
+  it('keeps Rosa beside each brother, each on its own marriage line', () => {
+    const out = computeFocusLayout(focusTrees);
+    const rosa = out.nodes.filter((n) => n.type === 'person' && n.data.person.id === 4);
+    expect(rosa).toHaveLength(2);
+    const marriages = out.edges.filter((e) => e.type === 'spouse' && rosa.some((r) => r.id === e.target));
+    expect(marriages.map((e) => e.source).sort()).toEqual(['person-2', 'person-3']);
+  });
+
+  it("still drops the side tree's copy of a person the centre already shows", () => {
+    const out = computeFocusLayout(focusTrees);
+    expect(out.nodes.filter((n) => n.type === 'person' && n.data.person.id === 3)).toHaveLength(1);
+  });
+});

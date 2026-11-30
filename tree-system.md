@@ -314,6 +314,8 @@ Pass 3 only separates each side tree from CENTER; on rows where CENTER has no no
 
 Priority: **CENTER > LEFT > RIGHT**. The father (leaf of LEFT) and mother (leaf of RIGHT) are both in CENTER, so CENTER's copies win and the side-tree leaves are removed.
 
+Dedup only removes copies from another subtree. Inside one subtree, a spouse card beside a second partner keeps its own id (`person-<id>-spouse<n>-of<partner>`, no cluster prefix), as in descendants (#13): a woman who married brothers in turn stands beside each. Edges and `repeatOf` follow the kept id.
+
 ### Mirror / spouse handles
 
 The left tree is x-flipped so it fans leftward. After the flip, spouse cards end up to the **right** of their main node, same as the non-mirrored trees. Spouse edges therefore always use `sourceHandle: 'right'` → `targetHandle: 'left'` regardless of which subtree they come from.
