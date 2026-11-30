@@ -1,5 +1,35 @@
 [
   {
+    "version": "1.3.2",
+    "items": [
+      {
+        "en": "Add a parent, partner, child, brother or sister from a person's menu on the tree, without leaving the tree.",
+        "fr": "Ajoutez un parent, un conjoint, un enfant, un frère ou une sœur depuis le menu d'une personne dans l'arbre, sans quitter l'arbre.",
+        "ru": "Добавляйте родителя, супруга, ребёнка, брата или сестру из меню человека на древе, не покидая древо."
+      },
+      {
+        "en": "Focus view now works horizontally too: ancestors on the left, descendants on the right.",
+        "fr": "La vue Focus fonctionne aussi à l'horizontale : les ancêtres à gauche, les descendants à droite.",
+        "ru": "Режим «Фокус» теперь бывает и горизонтальным: предки слева, потомки справа."
+      },
+      {
+        "en": "A new Display option, “Show partners’ other marriages”, draws a partner's other spouses and their children faded beside them.",
+        "fr": "Une nouvelle option d'affichage, « Afficher les autres mariages des conjoints », dessine en estompé les autres conjoints et leurs enfants.",
+        "ru": "Новый параметр вида «Показывать другие браки супругов» бледно рисует других супругов и их детей."
+      },
+      {
+        "en": "Tree lines are clearer: partners in marriage order, children joined between both parents, a dashed line for a child with one known parent, and marks for unknown parents in Compact ancestors.",
+        "fr": "Les liens de l'arbre sont plus clairs : conjoints dans l'ordre des mariages, enfants reliés entre leurs deux parents, trait pointillé pour un enfant dont un seul parent est connu, et repères pour les parents inconnus en ascendance compacte.",
+        "ru": "Линии древа стали понятнее: супруги идут в порядке браков, дети соединены между обоими родителями, у ребёнка с одним известным родителем линия пунктирная, а в компактной схеме предков отмечены неизвестные родители."
+      },
+      {
+        "en": "B.C. dates and years before 1000 now sort in order instead of last.",
+        "fr": "Les dates av. J.-C. et les années avant l'an 1000 se trient désormais dans l'ordre au lieu d'être placées à la fin.",
+        "ru": "Даты до н. э. и годы до 1000-го теперь сортируются по порядку, а не попадают в конец."
+      }
+    ]
+  },
+  {
     "version": "1.3.1",
     "items": [
       {
