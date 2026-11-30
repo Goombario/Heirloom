@@ -36,3 +36,15 @@ export function withStepFamilies(node: TreeNode): TreeNode {
   const all = [...(children ?? []), ...extraChildren];
   return { ...node, spouses: out, children: all.length > 0 ? all : undefined };
 }
+
+/**
+ * Display › "Show step-children" off: drop the person's own stepchildren (a child
+ * recorded as their stepchild, `TreeNode.step`, with everything below them) from
+ * every generation. Pure: it returns a new tree and leaves the payload alone.
+ */
+export function withoutStepChildren(node: TreeNode): TreeNode {
+  if (!node.children) return node;
+  const kept = node.children.filter((c) => !c.step).map(withoutStepChildren);
+  if (kept.length === node.children.length && kept.every((c, i) => c === node.children![i])) return node;
+  return { ...node, children: kept.length > 0 ? kept : undefined };
+}

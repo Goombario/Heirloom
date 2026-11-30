@@ -73,6 +73,8 @@ export interface TreeDisplayProps {
     /** A partner's other marriages, drawn faded (#350); descendants only. */
     stepFamilies: boolean;
     onStepFamiliesChange: (v: boolean) => void;
+    stepChildren: boolean;
+    onStepChildrenChange: (v: boolean) => void;
     /** The tree's view; focus has no arrangement. */
     view: 'descendants' | 'ancestors' | 'focus';
 }
@@ -97,7 +99,7 @@ export function TreeDisplayControls({
     barZoomThreshold, onBarZoomThresholdChange,
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
-    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, view,
+    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, view,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -216,6 +218,7 @@ export function TreeDisplayControls({
             <DisplaySwitch label={t('show_ages')} checked={showAges} onChange={onShowAgesChange} />
             <DisplaySwitch label={t('show_living_status')} checked={showStatus} onChange={onShowStatusChange} />
             <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />
+            {view !== 'ancestors' && <DisplaySwitch label={t('show_step_children')} checked={stepChildren} onChange={onStepChildrenChange} />}
             {view === 'descendants' && <DisplaySwitch label={t('show_step_families')} checked={stepFamilies} onChange={onStepFamiliesChange} />}
             <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />
 

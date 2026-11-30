@@ -178,6 +178,8 @@ interface TreeVisualizationProps {
   showGaps?: boolean;
   /** Display › Partners' other marriages (#350): draw them faded. A layout input. */
   stepFamilies?: boolean;
+  /** Display › Show step-children: the person's own stepchildren. */
+  stepChildren?: boolean;
   /** "How are they related?" (#256): the two people and the path between them
    *  (empty until it is known). Decoration only; never a layout input. */
   relate?: { pair: RelatePair; path: number[] };
@@ -205,7 +207,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, stepChildren = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -230,7 +232,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   const secondName = secondNameType != null && orientation === 'vertical';
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
-    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies },
+    { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies, stepChildren },
   );
 
   // React Flow state management

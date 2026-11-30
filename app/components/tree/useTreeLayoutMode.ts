@@ -20,8 +20,9 @@ export function useTreeLayoutMode(modeId: string, input: TreeLayoutInput): Layou
   const spacing = input.spacing ?? 'normal';
   const arrangement = input.arrangement ?? 'compact';
   const stepFamilies = input.stepFamilies ?? false;
+  const stepChildren = input.stepChildren ?? true;
   return useMemo(
-    () => getLayoutMode(modeId).compute({ tree, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies }),
-    [modeId, tree, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies],
+    () => getLayoutMode(modeId).compute({ tree, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies, stepChildren }),
+    [modeId, tree, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies, stepChildren],
   );
 }
