@@ -17,7 +17,8 @@
  *
  * Canonical identity (dedup): cluster prefix and spouse suffix stripped —
  * `center-person-42-spouse0-of7` and `right-person-42` are the same person and
- * dedup to `person-42`. A repeat card (`-again<n>`) is its own canonical id,
+ * dedup to `person-42` (focus dedup keeps a second spouse card from the same
+ * subtree under its full unprefixed id instead). A repeat card (`-again<n>`) is its own canonical id,
  * cluster and all: it is drawn on purpose where the person is reached again, so
  * dedup never folds it into the full card (#13). The sibling suffix is preserved: sibling cards exist
  * only in ancestors mode, which never dedups, and the same person can appear

@@ -36,3 +36,20 @@ export function withStepFamilies(node: TreeNode): TreeNode {
   const all = [...(children ?? []), ...extraChildren];
   return { ...node, spouses: out, children: all.length > 0 ? all : undefined };
 }
+
+/**
+ * Display › "Show step-children" off: drop the person's own stepchildren (a child
+ * recorded as their stepchild, `TreeNode.step`, with everything below them) from
+ * every generation. The partner they hang from (their birth parent) gets the
+ * stacked-card hint (`otherMarriage`, #349) instead, since those children now
+ * sit off the chart. Pure: it returns a new tree and leaves the payload alone.
+ */
+export function withoutStepChildren(node: TreeNode): TreeNode {
+  if (!node.children) return node;
+  const kept = node.children.filter((c) => !c.step).map(withoutStepChildren);
+  const dropped = node.children.filter((c) => c.step);
+  if (dropped.length === 0 && kept.every((c, i) => c === node.children![i])) return node;
+  const birthParents = new Set(dropped.map((c) => c.otherParentId));
+  const spouses = node.spouses?.map((sp) => (birthParents.has(sp.id) && !sp.otherMarriage ? { ...sp, otherMarriage: true as const } : sp));
+  return { ...node, spouses, children: kept.length > 0 ? kept : undefined };
+}

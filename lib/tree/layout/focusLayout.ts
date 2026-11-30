@@ -30,7 +30,7 @@ import {
   type TreeSpacing,
   personCardHeight,
 } from '@/lib/tree/geometry';
-import { nodeKeyToId, canonicalNodeId } from '@/lib/tree/keys';
+import { nodeKeyToId, canonicalNodeId, parseNodeId } from '@/lib/tree/keys';
 import { computeColumnLayout, layoutBounds, transposeToHorizontal } from './columnEngine';
 
 // Canonical (dedup) identity comes from the shared NodeKey codec:
@@ -270,6 +270,9 @@ function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeS
   type Cluster = 'center' | 'left' | 'right';
   const nodeMap = new Map<string, FlowNode>();
   const nodeCluster = new Map<string, Cluster>();
+  // A kept card's id when it isn't the canonical one (a second spouse card).
+  const finalIdOf = new Map<string, string>();
+  const idOf = (id: string) => finalIdOf.get(id) ?? toCanonical(id);
 
   for (const [result, cluster] of [
     [centerResult, 'center'],
@@ -278,13 +281,26 @@ function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeS
   ] as [typeof centerResult, Cluster][]) {
     for (const node of result.nodes) {
       const cid = toCanonical(node.id);
-      if (!nodeMap.has(cid)) {
-        // A repeat card points at its full card, which dedup renames too (#13).
-        const data = node.data.repeatOf ? { ...node.data, repeatOf: toCanonical(node.data.repeatOf) } : node.data;
-        nodeMap.set(cid, { ...node, id: cid, data });
-        nodeCluster.set(cid, cluster);
+      let id = cid;
+      if (nodeMap.has(cid)) {
+        // Inside one subtree, a spouse beside a second partner is a card of its
+        // own, as in descendants (#13): a woman who married brothers in turn
+        // stands beside each. Only copies from another subtree are dropped.
+        const key = parseNodeId(node.id);
+        const second = key?.role === 'spouse' && key.ofPartner !== undefined && nodeCluster.get(cid) === cluster
+          ? nodeKeyToId({ ...key, cluster: undefined })
+          : undefined;
+        if (!second || nodeMap.has(second)) continue;
+        id = second;
+        finalIdOf.set(node.id, id);
       }
+      nodeMap.set(id, { ...node, id });
+      nodeCluster.set(id, cluster);
     }
+  }
+  // A repeat card points at its full card, which dedup renames too (#13).
+  for (const [id, node] of nodeMap) {
+    if (node.data.repeatOf) nodeMap.set(id, { ...node, data: { ...node.data, repeatOf: idOf(node.data.repeatOf) } });
   }
 
   // ── Edge remapping + deduplication ────────────────────────────────────
@@ -301,8 +317,8 @@ function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeS
     ...leftResult.edges,
     ...rightResult.edges,
   ]) {
-    const src = toCanonical(edge.source);
-    const tgt = toCanonical(edge.target);
+    const src = idOf(edge.source);
+    const tgt = idOf(edge.target);
 
     if (!nodeMap.has(src) || !nodeMap.has(tgt)) continue;
 

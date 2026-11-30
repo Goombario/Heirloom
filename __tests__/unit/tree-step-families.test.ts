@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { computeStandardLayout } from '@/lib/tree/layout/standardLayout';
-import { withStepFamilies } from '@/lib/tree/layout/stepFamilies';
+import { withStepFamilies, withoutStepChildren } from '@/lib/tree/layout/stepFamilies';
 import { PERSON_CARD_WIDTH } from '@/lib/tree/geometry';
 import type { TreeNode, Spouse, FlowNode, LayoutOutput } from '@/app/components/tree/types';
 
@@ -98,5 +98,40 @@ describe('below the start person, and off', () => {
     const plain = computeStandardLayout(t, 'descendants', 'vertical');
     expect(plain.nodes.some((n) => n.data.person.id === 3)).toBe(false);
     expect(withStepFamilies(p(1, 'Solo', 1900))).toEqual(p(1, 'Solo', 1900));
+  });
+});
+
+describe("Display › Show step-children off", () => {
+  const tom = p(1, 'Tom', 1950, {
+    spouses: [sp(2, 'Bea')],
+    children: [
+      p(5, 'Cal', 1975, { otherParentId: 2 }),
+      p(6, 'Eve', 1976, { otherParentId: 2, step: true, children: [p(9, 'Ivy', 2001)] }),
+    ],
+  });
+
+  test('drops the stepchild and everything below her, keeping his own children', () => {
+    const out = withoutStepChildren(tom);
+    expect(out.children?.map((c) => c.id)).toEqual([5]);
+  });
+
+  test('stacks the card of the partner the hidden stepchild hangs from', () => {
+    const out = withoutStepChildren(tom);
+    expect(out.spouses?.[0].otherMarriage).toBe(true);
+    expect(tom.spouses?.[0].otherMarriage).toBeUndefined();
+  });
+
+  test('a partner with no hidden children gets no stack', () => {
+    const t = p(1, 'Tom', 1950, {
+      spouses: [sp(2, 'Bea'), sp(3, 'Ann')],
+      children: [p(5, 'Cal', 1975, { otherParentId: 3 }), p(6, 'Eve', 1976, { otherParentId: 2, step: true })],
+    });
+    const out = withoutStepChildren(t);
+    expect(out.spouses?.map((s) => !!s.otherMarriage)).toEqual([true, false]);
+  });
+
+  test('leaves a tree with no stepchildren untouched', () => {
+    const plain = p(1, 'Tom', 1950, { children: [p(5, 'Cal', 1975)] });
+    expect(withoutStepChildren(plain)).toBe(plain);
   });
 });

@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useReactFlow } from 'reactflow';
+import { Users } from 'lucide-react';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 
 /**
@@ -32,6 +33,29 @@ export function RepeatPill({ onJump }: { onJump: () => void }) {
       onDoubleClick={(e) => e.stopPropagation()}
     >
       {t('repeat_pill')}
+    </button>
+  );
+}
+
+/**
+ * The same person on another full card (#13): a woman who married brothers in
+ * turn stands beside each. A small button (two people) on the card's top-right corner
+ * pans to her other card. Selecting either card already outlines both.
+ */
+export function TwinBadge({ name, twin }: { name: string; twin: { nodeId: string; besideName?: string } }) {
+  const t = useTranslations('treeView');
+  const jump = useJumpToCard(twin.nodeId);
+  const label = twin.besideName ? t('twin_beside', { name, partner: twin.besideName }) : t('twin_elsewhere', { name });
+  return (
+    <button
+      type="button"
+      className="tree-twin-badge nodrag nopan focus-ring"
+      aria-label={label}
+      title={label}
+      onClick={(e) => { e.stopPropagation(); jump(); }}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <Users size={14} strokeWidth={2.5} aria-hidden="true" />
     </button>
   );
 }

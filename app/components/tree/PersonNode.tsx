@@ -8,7 +8,7 @@ import { PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
 import { personCardModel, getZoomedOutFontSize } from './personCardModel';
 import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
-import { RepeatPill, useJumpToCard } from './RepeatPill';
+import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
 import { OtherMarriagesStack } from './OtherMarriagesStack';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
@@ -51,14 +51,14 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   const { lifespan } = person;
 
   const repeatOf = data.repeatOf;
-  // A partner's other marriage, drawn faded (#350): a click re-roots on them.
-  const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step);
+  // A step-child or a partner's other marriage, drawn faded (#350). A click opens
+  // them in the panel like any card; a double-click re-roots on them.
+  const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step) || !!data.stepLine;
   // Another marriage not drawn here (#349): a stack behind the card re-roots on them.
   const stacked = !repeatOf && !!data.isSpouse && 'otherMarriage' in person && !!person.otherMarriage && !!personId && !!data.onPersonDoubleClick;
   const jumpToFull = useJumpToCard(repeatOf);
   const handleClick = (e: React.MouseEvent) => {
     if (repeatOf) { jumpToFull(); return; }
-    if (faded) { if (personId) data.onPersonDoubleClick?.(personId); return; }
     if (personId && data.onPersonClick) {
       data.onPersonClick(personId, { shift: e.shiftKey });
     }
@@ -86,12 +86,13 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
       {stacked && <OtherMarriagesStack name={displayName} step={4} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
+      {!repeatOf && data.twins?.[0] && <TwinBadge name={displayName} twin={data.twins[0]} />}
       <div
         data-person-id={personId || undefined}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         className={`bg-card rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow overflow-hidden border border-border ${
-          repeatOf ? 'tree-card--repeat' : faded ? 'tree-card--step' : data.isSidebarSelected ? 'tree-card--picked' : data.isSelected ? 'tree-card--target' : ''
+          repeatOf ? 'tree-card--repeat' : `${faded ? 'tree-card--step ' : ''}${data.isSidebarSelected ? 'tree-card--picked' : data.isSelected ? 'tree-card--target' : ''}`
         }${relateClass(data.relate)}`}
         style={{ width: `${PERSON_CARD_WIDTH}px`, height: `${personCardHeight(secondNameOn)}px`, display: 'flex', flexDirection: 'column', position: 'relative' }}
       >

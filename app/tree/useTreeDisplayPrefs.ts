@@ -30,6 +30,7 @@ export function useTreeDisplayPrefs() {
     const [arrangement, setArrangementState] = useState<TreeArrangement>('compact');
     const [showGaps, setShowGapsState] = useState(true);
     const [stepFamilies, setStepFamiliesState] = useState(false);
+    const [stepChildren, setStepChildrenState] = useState(false);
 
     // Read persisted prefs after mount (server render + first client paint use the
     // defaults, so there is no hydration mismatch).
@@ -46,6 +47,7 @@ export function useTreeDisplayPrefs() {
             setArrangementState((TREE_ARRANGEMENTS as readonly string[]).includes(storedArrangement ?? '') ? storedArrangement as TreeArrangement : 'compact');
             setShowGapsState(localStorage.getItem('treeShowGaps') !== 'false');
             setStepFamiliesState(localStorage.getItem('treeStepFamilies') === 'true');
+            setStepChildrenState(localStorage.getItem('treeStepChildren') === 'true');
             // Partners › One couple card (#248), dropped after 1.3.1-rc.2.
             localStorage.removeItem('treePartners');
             // Debug-only card styles with no switch anywhere, removed by #271.
@@ -116,8 +118,16 @@ export function useTreeDisplayPrefs() {
         else localStorage.removeItem('treeStepFamilies');
     }, []);
 
+    // A person's own stepchildren, faded on dashed lines: off unless turned on.
+    const setStepChildren = useCallback((value: boolean) => {
+        setStepChildrenState(value);
+        if (value) localStorage.setItem('treeStepChildren', 'true');
+        else localStorage.removeItem('treeStepChildren');
+    }, []);
+
     return {
         stepFamilies, setStepFamilies,
+        stepChildren, setStepChildren,
         showGaps, setShowGaps,
         arrangement, setArrangement,
         spacing, setSpacing,

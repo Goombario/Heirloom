@@ -441,6 +441,10 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
   root.each((node) => {
     const personData = node.data;
+    // A step-child's own line (#350): its marriages and its descendants are no
+    // bloodline of the viewed person either, so their lines are dashed and their
+    // cards faded (`data.stepLine`) too.
+    const onStepLine = node.ancestors().some((a) => !!a.data.step);
     const d3X = node.x ?? 0;
     const rawY0 = node.y ?? 0;
     const rawY = orientation === 'up' ? maxY - rawY0 : rawY0;
@@ -461,6 +465,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         person: personData,
         isSpouse: false,
         isSelected: isSelectedFor(personData.id, isRootNode),
+        ...(onStepLine ? { stepLine: true as const } : {}),
       },
       isSpouseNode: false,
     });
@@ -495,6 +500,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
             // A faded other spouse's lines are that partner's marriage (#350).
             parentPersonId: sp.stepOf ?? personData.id,
             ...(focusPersonId !== undefined ? { isSelected: sp.id === focusPersonId } : {}),
+            ...(onStepLine ? { stepLine: true as const } : {}),
           },
           isSpouseNode: true,
         });
@@ -534,7 +540,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         // Spouse cards always end up to the RIGHT of their main card on canvas
         // (mirrored trees pre-flip), so connectors always run right→left.
         // A faded other spouse (#350) hangs off the partner it married, on a
-        // dashed line of its own.
+        // dashed line of its own. A person's own marriages are always solid,
+        // with or without children.
         const stepFrom = sp.stepOf !== undefined ? personData.spouses!.findIndex((o) => o.id === sp.stepOf && o.stepOf === undefined) : -1;
         edges.push(stepFrom >= 0 ? {
           id: `${prefix}spouse-${sp.stepOf}-${sp.id}-step`,
@@ -550,7 +557,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           source: mainId,
           target: spouseIds[idx],
           type: 'spouse',
-          style: { stroke: connectorColor, strokeWidth: 2, strokeDasharray: sp.hasChildren ? '0' : '5,5' },
+          style: onStepLine
+            ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' }
+            : { stroke: connectorColor, strokeWidth: 2 },
           data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses },
           sourceHandle: 'right',
           targetHandle: 'left',
@@ -573,9 +582,13 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
       // From a marriage join, the distance to the parents' row edge (#304).
       let joinDepth: number | undefined;
       // A child with one known parent, beside a parent drawn with a partner (#309
-      // fix A): a dashed line from the parent's own card, with no branch shape, so
-      // it can't be read as either marriage's child.
+      // fix A): a line from the parent's own card, with no branch shape, so it
+      // can't be read as either marriage's child. Starting on one card says "this
+      // parent's alone", so it is solid; it stays dashed only where a marriage's
+      // children share its bus, as a solid line there would merge with theirs.
       let oneParent = false;
+      // Dashed: a step-child's line, or a one-parent line on a shared bus.
+      let dashed = false;
 
       if (orientation === 'down' && parentData.spouses?.length) {
         // Separate cards (#304): the line drops from the marriage's join, between
@@ -583,15 +596,20 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         const spouseIdx = childData.otherParentId ? parentData.spouses.findIndex((s) => s.id === childData.otherParentId) : -1;
         const join = spouseIdx !== -1 ? marriageJoins.get(node.parent)?.[spouseIdx] : undefined;
         if (childData.step && spouseIdx !== -1 && parentSpouseIds[spouseIdx]) {
-          // A faded step-child (#350) hangs from its own faded parent's card: a
-          // drop from the marriage's join could land on a sibling's line.
+          // A faded step-child hangs from its birth parent's card: a drop from the
+          // marriage's join could land on a sibling's line. Dashed, for the
+          // person's own stepchild and a partner's other marriage (#350) alike: the
+          // viewed person isn't their parent.
           sourceId = parentSpouseIds[spouseIdx];
+          dashed = true;
         } else if (join) {
           sourceId = join;
           shapeIndex = ownSpouses(parentData.spouses).indexOf(parentData.spouses[spouseIdx]);
           joinDepth = cardDepth / 2 - laneOf(parentData.spouses, parentData.spouses[spouseIdx]);
         } else {
           oneParent = true;
+          dashed = node.parent.children!.some((c) => c !== node && !c.data.step && c.data.otherParentId !== undefined
+            && parentData.spouses!.some((s) => s.id === c.data.otherParentId && s.stepOf === undefined));
         }
       } else if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
         // Multi-spouse: connect from the specific spouse so branches read apart.
@@ -607,11 +625,12 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         source: sourceId,
         target: mainId,
         type: parentMultiSpouse ? 'branch' : 'smoothstep',
-        style: oneParent || childData.step
+        style: dashed || onStepLine
           ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '6,4' }
+          : oneParent || childData.step ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2 }
           : { stroke: childData._branchColor || 'var(--color-tree-edge)', strokeWidth: 2 },
         ...(oneParent ? { data: { oneParent: true as const } }
-          // A faded step-child (#350): dashed from its faded parent, no branch shape.
+          // A step-child hangs from its birth parent's card, with no branch shape.
           : childData.step ? {}
           : parentMultiSpouse || joinDepth !== undefined
           ? { data: { ...(parentMultiSpouse ? { shapeIndex } : {}), ...(joinDepth !== undefined ? { joinDepth } : {}) } }
@@ -754,8 +773,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     ...(n.data.placeholder || n.join ? { selectable: false, focusable: false, draggable: false } : {}),
   }));
 
-  // A one-parent child's dashed line shares the bus height with the marriages'
-  // lines; draw it first so their solid lines paint over it where they run together.
+  // A one-parent child's line can share the bus height with the marriages' lines
+  // (then it is dashed); draw it first so their solid lines paint over it.
   const oneParentFirst = [...edges.filter((e) => e.data?.oneParent), ...edges.filter((e) => !e.data?.oneParent)];
 
   return { nodes, edges: oneParentFirst };

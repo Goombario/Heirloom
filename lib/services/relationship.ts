@@ -24,6 +24,8 @@ interface FamilyRow {
 interface FamilyPersonRow {
   FamiliesAsChildId: number;
   ChildrenId: number;
+  Partner1Relationship: string | null;
+  Partner2Relationship: string | null;
 }
 
 export interface GetRelationshipParams {
@@ -34,7 +36,19 @@ export interface GetRelationshipParams {
   currentUserId: number;
 }
 
-/** GET /api/relationship logic: BFS over the family graph to find shortest path. */
+type Step = 'spouse' | 'parent' | 'child';
+interface Parents { blood: Map<number, Set<number>>; step: Map<number, Set<number>> }
+/** One edge of the family graph: `rel` is how the neighbour relates to this person
+ *  ("child" = this person is the neighbour's child). `step` marks a stepchild link
+ *  (#982, FTM's `_FREL` / `_MREL` Step). */
+interface Edge { to: number; rel: Step; step: boolean }
+
+/**
+ * GET /api/relationship logic. A blood relation is named before any path through
+ * a marriage: two cousins whose parents also married into each other's family are
+ * cousins, not step-siblings, even when the marriage path is shorter. Order:
+ * spouses, then the shortest blood path, then the shortest path of any kind.
+ */
 export async function getRelationshipService(
   params: GetRelationshipParams
 ): Promise<RelationshipResult> {
@@ -56,7 +70,7 @@ export async function getRelationshipService(
     ),
     query('SELECT "Id", "Partner1Id", "Partner2Id", "HusbandId", "WifeId" FROM "Families" WHERE "TreeId" = $1', [treeId]),
     query(
-      `SELECT fp."FamiliesAsChildId", fp."ChildrenId" FROM "FamilyPerson" fp
+      `SELECT fp."FamiliesAsChildId", fp."ChildrenId", fp."Partner1Relationship", fp."Partner2Relationship" FROM "FamilyPerson" fp
        INNER JOIN "Families" f ON fp."FamiliesAsChildId" = f."Id"
        WHERE f."TreeId" = $1`,
       [treeId]
@@ -66,116 +80,199 @@ export async function getRelationshipService(
   const people = peopleRes.rows as PersonNameRow[];
   const peopleMap = new Map(people.map((p) => [p.Id, p]));
   const families = familiesRes.rows as FamilyRow[];
+  const familyById = new Map(families.map((f) => [f.Id, f]));
   const familyPersons = fpRes.rows as FamilyPersonRow[];
 
-  const graph = new Map<number, Set<number>>();
-  const relationshipType = new Map<string, string>();
+  const graph = new Map<number, Edge[]>();
+  const link = (a: number, b: number, rel: Step, step: boolean) => {
+    let edges = graph.get(a);
+    if (!edges) graph.set(a, edges = []);
+    if (!edges.some((e) => e.to === b && e.rel === rel)) edges.push({ to: b, rel, step });
+  };
+  /** Each person's blood and step parents, for telling half-siblings apart. */
+  const parents: Parents = { blood: new Map(), step: new Map() };
 
   for (const family of families) {
     const fp1 = family.Partner1Id ?? family.HusbandId ?? null;
     const fp2 = family.Partner2Id ?? family.WifeId ?? null;
     if (fp1 && fp2) {
-      if (!graph.has(fp1)) graph.set(fp1, new Set());
-      if (!graph.has(fp2)) graph.set(fp2, new Set());
-      graph.get(fp1)!.add(fp2);
-      graph.get(fp2)!.add(fp1);
-      relationshipType.set(`${fp1}-${fp2}`, 'spouse');
-      relationshipType.set(`${fp2}-${fp1}`, 'spouse');
+      link(fp1, fp2, 'spouse', false);
+      link(fp2, fp1, 'spouse', false);
     }
   }
 
   for (const fp of familyPersons) {
-    const family = families.find((f) => f.Id === fp.FamiliesAsChildId);
+    const family = familyById.get(fp.FamiliesAsChildId);
     if (!family) continue;
     const childId = fp.ChildrenId;
-    if (!graph.has(childId)) graph.set(childId, new Set());
-    const fp1 = family.Partner1Id ?? family.HusbandId ?? null;
-    const fp2 = family.Partner2Id ?? family.WifeId ?? null;
-
-    if (fp1) {
-      if (!graph.has(fp1)) graph.set(fp1, new Set());
-      graph.get(fp1)!.add(childId);
-      graph.get(childId)!.add(fp1);
-      relationshipType.set(`${fp1}-${childId}`, 'parent');
-      relationshipType.set(`${childId}-${fp1}`, 'child');
-    }
-    if (fp2) {
-      if (!graph.has(fp2)) graph.set(fp2, new Set());
-      graph.get(fp2)!.add(childId);
-      graph.get(childId)!.add(fp2);
-      relationshipType.set(`${fp2}-${childId}`, 'parent');
-      relationshipType.set(`${childId}-${fp2}`, 'child');
+    const slots: [number | null, string | null][] = [
+      [family.Partner1Id ?? family.HusbandId ?? null, fp.Partner1Relationship],
+      [family.Partner2Id ?? family.WifeId ?? null, fp.Partner2Relationship],
+    ];
+    for (const [parentId, rel] of slots) {
+      if (!parentId) continue;
+      const step = rel === 'Step';
+      link(parentId, childId, 'parent', step);
+      link(childId, parentId, 'child', step);
+      const byChild = step ? parents.step : parents.blood;
+      let set = byChild.get(childId);
+      if (!set) byChild.set(childId, set = new Set());
+      set.add(parentId);
     }
   }
 
-  const visited = new Set<number>();
-  const queue: Array<{ id: number; path: number[] }> = [{ id: person1Id, path: [person1Id] }];
-  visited.add(person1Id);
+  const toResult = (ids: number[], edges: Edge[]): RelationshipResult => {
+    const path = ids.map((id, idx) => {
+      const person = peopleMap.get(id);
+      const name = person ? displayFullName(person) : 'Unknown';
+      return { id, name, relationship: idx === 0 ? 'Start' : edges[idx - 1].rel };
+    });
+    return { path, relationship: describeRelationship(edges, parents, ids), degree: path.length - 1 };
+  };
 
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (current.id === person2Id) {
-      const path = current.path.map((id, idx) => {
-        const person = peopleMap.get(id);
-        const name = person ? displayFullName(person) : 'Unknown';
-        let rel = 'Start';
-        if (idx > 0) {
-          const prevId = current.path[idx - 1];
-          rel = relationshipType.get(`${prevId}-${id}`) || 'related';
-        }
-        return { id, name, relationship: rel };
-      });
-      return {
-        path,
-        relationship: describeRelationship(path.map((p) => p.relationship)),
-        degree: path.length - 1,
-      };
-    }
-    const neighbors = graph.get(current.id) ?? new Set<number>();
-    for (const neighbor of neighbors) {
-      if (!visited.has(neighbor)) {
-        visited.add(neighbor);
-        queue.push({ id: neighbor, path: [...current.path, neighbor] });
-      }
-    }
-  }
+  const spouse = (graph.get(person1Id) ?? []).find((e) => e.to === person2Id && e.rel === 'spouse');
+  if (spouse) return toResult([person1Id, person2Id], [spouse]);
+
+  const blood = bloodPath(graph, person1Id, person2Id);
+  if (blood) return toResult(blood.ids, blood.edges);
+  const any = shortestPath(graph, person1Id, person2Id);
+  if (any) return toResult(any.ids, any.edges);
 
   return { path: [], relationship: 'No relationship found', degree: -1 };
 }
 
-function describeRelationship(steps: string[]): string {
-  if (steps.length <= 1) return 'Same person';
-  const relations = steps.slice(1);
-  const hasSpousePrefix = relations[0] === 'spouse';
-  const hasSpouseSuffix = relations[relations.length - 1] === 'spouse';
-  const core = relations.filter((r) => r !== 'spouse');
-  if (core.length === 0) return 'Spouse';
+function unwind(prev: Map<number | string, { key: number | string; id: number; edge: Edge }>, from: number | string, to: number | string, toId: number) {
+  const ids = [toId];
+  const edges: Edge[] = [];
+  for (let cur = to; cur !== from;) {
+    const p = prev.get(cur)!;
+    edges.unshift(p.edge);
+    ids.unshift(p.id);
+    cur = p.key;
+  }
+  return { ids, edges };
+}
+
+/**
+ * The shortest blood path: up through parents, then down through children, never
+ * across a marriage or a stepchild link, and never down then up again (that goes
+ * through a co-parent, who is no blood relation).
+ */
+function bloodPath(graph: Map<number, Edge[]>, from: number, to: number): { ids: number[]; edges: Edge[] } | null {
+  const start = `${from}:up`;
+  const prev = new Map<number | string, { key: number | string; id: number; edge: Edge }>();
+  const seen = new Set<string>([start]);
+  const queue: [number, 'up' | 'down'][] = [[from, 'up']];
+  while (queue.length > 0) {
+    const [id, phase] = queue.shift()!;
+    const key = `${id}:${phase}`;
+    if (id === to) return unwind(prev, start, key, to);
+    for (const e of graph.get(id) ?? []) {
+      if (e.rel === 'spouse' || e.step || (phase === 'down' && e.rel === 'child')) continue;
+      const next: 'up' | 'down' = e.rel === 'child' ? 'up' : 'down';
+      const nextKey = `${e.to}:${next}`;
+      if (seen.has(nextKey)) continue;
+      seen.add(nextKey);
+      prev.set(nextKey, { key, id, edge: e });
+      queue.push([e.to, next]);
+    }
+  }
+  return null;
+}
+
+/** The shortest path of any kind; among equally short ones, the fewest marriages. */
+function shortestPath(graph: Map<number, Edge[]>, from: number, to: number): { ids: number[]; edges: Edge[] } | null {
+  const prev = new Map<number | string, { key: number | string; id: number; edge: Edge }>();
+  const depth = new Map<number, number>([[from, 0]]);
+  const marriages = new Map<number, number>([[from, 0]]);
+  const queue = [from];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    if (id === to) return unwind(prev, from, to, to);
+    const d = depth.get(id)!;
+    for (const e of graph.get(id) ?? []) {
+      const m = marriages.get(id)! + (e.rel === 'spouse' ? 1 : 0);
+      if (!depth.has(e.to)) {
+        depth.set(e.to, d + 1);
+        queue.push(e.to);
+      } else if (depth.get(e.to) !== d + 1 || m >= marriages.get(e.to)!) {
+        continue;
+      }
+      marriages.set(e.to, m);
+      prev.set(e.to, { key: id, id, edge: e });
+    }
+  }
+  return null;
+}
+
+function describeRelationship(edges: Edge[], parents: Parents, ids: number[]): string {
+  if (edges.length === 0) return 'Same person';
+  const hasSpousePrefix = edges[0].rel === 'spouse';
+  const hasSpouseSuffix = edges[edges.length - 1].rel === 'spouse';
+  const core = edges.filter((e) => e.rel !== 'spouse');
+  if (core.length === 0) return edges.length === 1 ? 'Spouse' : `${edges.length}-step relationship`;
 
   let up = 0;
   let down = 0;
   let switchedToDown = false;
-  for (const step of core) {
-    if (step === 'child') {
+  for (const e of core) {
+    if (e.rel === 'child') {
       if (switchedToDown) {
-        return formatWithInLaw(`${relations.length}-step relationship`, hasSpousePrefix, hasSpouseSuffix);
+        return formatWithInLaw(`${edges.length}-step relationship`, hasSpousePrefix, hasSpouseSuffix, 1, 1);
       }
       up++;
-    } else if (step === 'parent') {
+    } else {
       switchedToDown = true;
       down++;
     }
   }
-  return formatWithInLaw(getKinshipTerm(up, down), hasSpousePrefix, hasSpouseSuffix);
+  const kin = getKinshipTerm(up, down);
+
+  // A marriage inside the path (up to a parent, across to their partner, down to
+  // that partner's child) or a stepchild link: a step-relation, never blood.
+  const inner = edges.slice(1, -1).some((e) => e.rel === 'spouse');
+  if (inner || core.some((e) => e.step)) {
+    if (hasSpousePrefix || hasSpouseSuffix) return `${kin} (by marriage)`;
+    if (up === 0 || down === 0 || (up === 1 && down === 1)) return `Step-${kin.toLowerCase()}`;
+    return `${kin} (by marriage)`;
+  }
+
+  if (up === 1 && down === 1 && !hasSpousePrefix && !hasSpouseSuffix && isHalfSibling(parents, ids[0], ids[ids.length - 1])) {
+    return 'Half-sibling';
+  }
+  return formatWithInLaw(kin, hasSpousePrefix, hasSpouseSuffix, up, down);
 }
 
-function formatWithInLaw(label: string, prefix: boolean, suffix: boolean): string {
+/**
+ * Siblings who share exactly one parent, where the record shows the other parent
+ * differs: each has a second, different parent, or one's other parent is recorded
+ * as the other's step-parent. A missing parent alone proves nothing.
+ */
+function isHalfSibling(parents: Parents, a: number, b: number): boolean {
+  const pa = parents.blood.get(a) ?? new Set<number>();
+  const pb = parents.blood.get(b) ?? new Set<number>();
+  const shared = [...pa].filter((p) => pb.has(p));
+  if (shared.length !== 1) return false;
+  const otherA = [...pa].filter((p) => p !== shared[0]);
+  const otherB = [...pb].filter((p) => p !== shared[0]);
+  if (otherA.length > 0 && otherB.length > 0) return true;
+  const stepA = parents.step.get(a) ?? new Set<number>();
+  const stepB = parents.step.get(b) ?? new Set<number>();
+  return otherA.some((p) => stepB.has(p)) || otherB.some((p) => stepA.has(p));
+}
+
+/**
+ * A blood relation reached through one marriage at an end of the path. Your
+ * spouse's descendant is your step-relation (spouse's child = stepchild) and
+ * their other kin are in-laws (spouse's parent = parent-in-law). Your ancestor's
+ * spouse is your step-relation (parent's spouse = step-parent) and your other
+ * kin's spouses are in-laws (child's spouse = child-in-law). `label` names the
+ * end person relative to the start.
+ */
+function formatWithInLaw(label: string, prefix: boolean, suffix: boolean, up = 0, down = 0): string {
   if (!prefix && !suffix) return label;
-  if (prefix && !suffix) {
-    if (label === 'Child') return 'Step-child';
-    if (label === 'Parent') return 'Step-parent';
-    return `${label}-in-law`;
-  }
-  if (suffix && !prefix) return `${label}-in-law`;
+  if (prefix && !suffix) return up === 0 ? `Step-${label.toLowerCase()}` : `${label}-in-law`;
+  if (suffix && !prefix) return down === 0 ? `Step-${label.toLowerCase()}` : `${label}-in-law`;
   return `${label} (by marriage)`;
 }
 

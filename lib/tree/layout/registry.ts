@@ -13,8 +13,9 @@ import type { TreeNode, FocusTrees, LayoutOutput } from '@/app/components/tree/t
 import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
 import { computeStandardLayout } from './standardLayout';
 import { computeFocusLayout } from './focusLayout';
+import { markTwinCards } from './twinCards';
 import { snapParentDrops } from './snapDrops';
-import { withStepFamilies } from './stepFamilies';
+import { withStepFamilies, withoutStepChildren } from './stepFamilies';
 
 export interface TreeLayoutInput {
   /** Single-hierarchy input (descendants / ancestors). */
@@ -32,6 +33,9 @@ export interface TreeLayoutInput {
   arrangement?: TreeArrangement;
   /** The Display menu's faded step-family (#350): descendants only. */
   stepFamilies?: boolean;
+  /** Display › "Show step-children": false drops the person's own stepchildren
+   *  (descendants and focus). Absent = shown. */
+  stepChildren?: boolean;
 }
 
 export interface TreeLayoutMode {
@@ -42,8 +46,10 @@ export interface TreeLayoutMode {
 const MODES: Record<string, TreeLayoutMode> = {
   descendants: {
     id: 'descendants',
-    compute: ({ tree, orientation, secondName, spacing, arrangement, stepFamilies }) =>
-      computeStandardLayout(tree && stepFamilies ? withStepFamilies(tree) : tree ?? null, 'descendants', orientation, secondName, spacing, arrangement),
+    compute: ({ tree, orientation, secondName, spacing, arrangement, stepFamilies, stepChildren = true }) => {
+      const own = tree && !stepChildren ? withoutStepChildren(tree) : tree ?? null;
+      return computeStandardLayout(own && stepFamilies ? withStepFamilies(own) : own, 'descendants', orientation, secondName, spacing, arrangement);
+    },
   },
   ancestors: {
     id: 'ancestors',
@@ -54,14 +60,22 @@ const MODES: Record<string, TreeLayoutMode> = {
     // Focus follows `orientation` too (#337). Focus without focusTrees (shouldn't
     // happen — the API populates them for mode=focus) falls back to a
     // descendants layout of whatever tree we have.
-    compute: ({ tree, focusTrees, orientation, secondName, spacing }) =>
-      focusTrees ? computeFocusLayout(focusTrees, secondName, spacing, orientation) : computeStandardLayout(tree ?? null, 'descendants', orientation, secondName, spacing),
+    compute: ({ tree, focusTrees, orientation, secondName, spacing, stepChildren = true }) =>
+      focusTrees ? computeFocusLayout(stepChildren ? focusTrees : focusWithoutStepChildren(focusTrees), secondName, spacing, orientation)
+        : computeStandardLayout(tree && !stepChildren ? withoutStepChildren(tree) : tree ?? null, 'descendants', orientation, secondName, spacing),
   },
 };
 
+function focusWithoutStepChildren(f: FocusTrees): FocusTrees {
+  const prune = (t: TreeNode | null) => (t ? withoutStepChildren(t) : t);
+  return f.stage === 'D'
+    ? { ...f, center: withoutStepChildren(f.center), left: prune(f.left), right: prune(f.right) }
+    : { ...f, center: withoutStepChildren(f.center) };
+}
+
 /** Resolve a layout mode; unknown IDs fall back to descendants. Every mode's
- *  output gets the near-child drop snap (#15). */
+ *  output gets the near-child drop snap (#15) and the same-person link badges (#13). */
 export function getLayoutMode(id: string): TreeLayoutMode {
   const mode = MODES[id] ?? MODES.descendants;
-  return { id: mode.id, compute: (input) => snapParentDrops(mode.compute(input)) };
+  return { id: mode.id, compute: (input) => markTwinCards(snapParentDrops(mode.compute(input))) };
 }

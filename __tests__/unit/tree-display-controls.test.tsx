@@ -10,7 +10,7 @@ const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), view: 'descendants', ...over,
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), view: 'descendants', ...over,
 });
 const renderControls = (p: TreeDisplayProps) => render(
     <NextIntlClientProvider locale="en" messages={en}><TreeDisplayControls {...p} /></NextIntlClientProvider>,
@@ -122,6 +122,24 @@ describe('TreeDisplayControls', () => {
     it("has no other-marriages switch in ancestors", () => {
         renderControls(props({ view: 'ancestors' }));
         expect(screen.queryByRole('switch', { name: en.treeView.show_step_families })).toBeNull();
+    });
+
+    // A person's own stepchildren: off by default, in descendants and focus.
+    it('turns step-children on, in descendants and focus but not ancestors', () => {
+        const p = props();
+        renderControls(p);
+        const sw = screen.getByRole('switch', { name: en.treeView.show_step_children });
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        fireEvent.click(sw);
+        expect(p.onStepChildrenChange).toHaveBeenCalledWith(true);
+    });
+
+    it('offers the step-children switch in focus and not in ancestors', () => {
+        const focus = renderControls(props({ view: 'focus' }));
+        expect(screen.getByRole('switch', { name: en.treeView.show_step_children })).toBeTruthy();
+        focus.unmount();
+        renderControls(props({ view: 'ancestors' }));
+        expect(screen.queryByRole('switch', { name: en.treeView.show_step_children })).toBeNull();
     });
 
     // #12: the line under the name, Dates by default, for both orientations.
