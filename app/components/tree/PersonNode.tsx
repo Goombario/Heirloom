@@ -53,7 +53,7 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   const repeatOf = data.repeatOf;
   // A step-child or a partner's other marriage, drawn faded (#350). A click opens
   // them in the panel like any card; a double-click re-roots on them.
-  const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step);
+  const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step) || !!data.stepLine;
   // Another marriage not drawn here (#349): a stack behind the card re-roots on them.
   const stacked = !repeatOf && !!data.isSpouse && 'otherMarriage' in person && !!person.otherMarriage && !!personId && !!data.onPersonDoubleClick;
   const jumpToFull = useJumpToCard(repeatOf);

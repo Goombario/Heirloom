@@ -10,7 +10,7 @@ import type { FlowNode, LayoutOutput, TreeNode } from '@/app/components/tree/typ
 import { parseNodeId } from '@/lib/tree/keys';
 
 function isFullCard(n: FlowNode): boolean {
-  if (n.type !== 'person' || n.data.placeholder || n.data.repeatOf) return false;
+  if (n.type !== 'person' || n.data.placeholder || n.data.repeatOf || n.data.stepLine) return false;
   const p = n.data.person as Partial<TreeNode> & { stepOf?: number };
   return p.stepOf === undefined && !p.step && !!n.data.person.id;
 }

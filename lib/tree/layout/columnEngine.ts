@@ -441,8 +441,9 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
 
   root.each((node) => {
     const personData = node.data;
-    // A step-child's own line (#350): its marriages and its descendants' lines are
-    // no bloodline of the viewed person either, so they are dashed too.
+    // A step-child's own line (#350): its marriages and its descendants are no
+    // bloodline of the viewed person either, so their lines are dashed and their
+    // cards faded (`data.stepLine`) too.
     const onStepLine = node.ancestors().some((a) => !!a.data.step);
     const d3X = node.x ?? 0;
     const rawY0 = node.y ?? 0;
@@ -464,6 +465,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         person: personData,
         isSpouse: false,
         isSelected: isSelectedFor(personData.id, isRootNode),
+        ...(onStepLine ? { stepLine: true as const } : {}),
       },
       isSpouseNode: false,
     });
@@ -498,6 +500,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
             // A faded other spouse's lines are that partner's marriage (#350).
             parentPersonId: sp.stepOf ?? personData.id,
             ...(focusPersonId !== undefined ? { isSelected: sp.id === focusPersonId } : {}),
+            ...(onStepLine ? { stepLine: true as const } : {}),
           },
           isSpouseNode: true,
         });

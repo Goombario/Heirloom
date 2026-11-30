@@ -104,6 +104,9 @@ describe("the step-parent's own chart", () => {
     expect(eveMarriage.style?.strokeDasharray).toBe('5,5');
     const ivyLine = out.edges.find((e) => e.target === card(ids.Ivy).id && e.type !== 'spouse')!;
     expect(ivyLine.style?.strokeDasharray).toBe('6,4');
+    // Their cards are faded too; his own children's are not.
+    expect([ids.Eve, ids.Hal, ids.Ivy].every((id) => card(id).data.stepLine)).toBe(true);
+    expect(card(ids.Cal).data.stepLine).toBeUndefined();
     // His own children's lines stay solid.
     expect(out.edges.find((e) => e.target === card(ids.Cal).id && e.type !== 'spouse')!.style?.strokeDasharray).toBeUndefined();
   });
@@ -136,6 +139,7 @@ describe("the birth parent's chart", () => {
     expect(out.edges.filter((e) => e.type === 'spouse').every((e) => e.style?.strokeDasharray === undefined)).toBe(true);
     const ivy = out.nodes.find((n) => n.type === 'person' && n.data.person.id === ids.Ivy)!;
     expect(out.edges.find((e) => e.target === ivy.id && e.type !== 'spouse')!.style?.strokeDasharray).toBeUndefined();
+    expect(ivy.data.stepLine).toBeUndefined();
   });
 
   it("still sends the partner's first marriage for the faded step-family", async () => {

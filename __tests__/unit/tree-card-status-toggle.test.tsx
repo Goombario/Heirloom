@@ -103,6 +103,11 @@ describe('tree repeat card', () => {
 // A faded step card (#350): a click opens the panel like any card, a double-click re-roots.
 describe('tree step card', () => {
     for (const [name, Card] of [['portrait card', PersonNode], ['bar card', PersonBarNode]] as const) {
+        it(`${name}: a card further down a step line is faded too`, () => {
+            const { container } = renderCard(Card, { stepLine: true });
+            expect(container.querySelector('.bg-card')!.className).toContain('tree-card--step');
+        });
+
         it(`${name}: click selects, double-click re-roots, selection shows`, () => {
             const onPersonClick = vi.fn();
             const onPersonDoubleClick = vi.fn();
