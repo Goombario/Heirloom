@@ -115,6 +115,21 @@ describe("Display › Show step-children off", () => {
     expect(out.children?.map((c) => c.id)).toEqual([5]);
   });
 
+  test('stacks the card of the partner the hidden stepchild hangs from', () => {
+    const out = withoutStepChildren(tom);
+    expect(out.spouses?.[0].otherMarriage).toBe(true);
+    expect(tom.spouses?.[0].otherMarriage).toBeUndefined();
+  });
+
+  test('a partner with no hidden children gets no stack', () => {
+    const t = p(1, 'Tom', 1950, {
+      spouses: [sp(2, 'Bea'), sp(3, 'Ann')],
+      children: [p(5, 'Cal', 1975, { otherParentId: 3 }), p(6, 'Eve', 1976, { otherParentId: 2, step: true })],
+    });
+    const out = withoutStepChildren(t);
+    expect(out.spouses?.map((s) => !!s.otherMarriage)).toEqual([true, false]);
+  });
+
   test('leaves a tree with no stepchildren untouched', () => {
     const plain = p(1, 'Tom', 1950, { children: [p(5, 'Cal', 1975)] });
     expect(withoutStepChildren(plain)).toBe(plain);
