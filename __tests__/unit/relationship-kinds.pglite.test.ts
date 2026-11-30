@@ -86,6 +86,16 @@ describe('relationship names', () => {
     expect(await rel('Dot', 'Eve')).toBe('Step-sibling');
   });
 
+  it("names a parent's spouse a step-parent even with no stepchild link", async () => {
+    expect(await rel('Uma', 'Gus')).toBe('Step-child');
+    expect(await rel('Gus', 'Uma')).toBe('Step-parent');
+  });
+
+  it("names a spouse's parent a parent-in-law, and back", async () => {
+    expect(await rel('Rosa', 'Olga')).toBe('Parent-in-law');
+    expect(await rel('Olga', 'Rosa')).toBe('Child-in-law');
+  });
+
   it('still names spouses and in-laws', async () => {
     expect(await rel('Tom', 'Rosa')).toBe('Spouse');
     expect(await rel('Sam', 'Ann')).toBe('Sibling-in-law');

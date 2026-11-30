@@ -218,7 +218,7 @@ function describeRelationship(edges: Edge[], parents: Parents, ids: number[]): s
   for (const e of core) {
     if (e.rel === 'child') {
       if (switchedToDown) {
-        return formatWithInLaw(`${edges.length}-step relationship`, hasSpousePrefix, hasSpouseSuffix);
+        return formatWithInLaw(`${edges.length}-step relationship`, hasSpousePrefix, hasSpouseSuffix, 1, 1);
       }
       up++;
     } else {
@@ -240,7 +240,7 @@ function describeRelationship(edges: Edge[], parents: Parents, ids: number[]): s
   if (up === 1 && down === 1 && !hasSpousePrefix && !hasSpouseSuffix && isHalfSibling(parents, ids[0], ids[ids.length - 1])) {
     return 'Half-sibling';
   }
-  return formatWithInLaw(kin, hasSpousePrefix, hasSpouseSuffix);
+  return formatWithInLaw(kin, hasSpousePrefix, hasSpouseSuffix, up, down);
 }
 
 /**
@@ -261,14 +261,18 @@ function isHalfSibling(parents: Parents, a: number, b: number): boolean {
   return otherA.some((p) => stepB.has(p)) || otherB.some((p) => stepA.has(p));
 }
 
-function formatWithInLaw(label: string, prefix: boolean, suffix: boolean): string {
+/**
+ * A blood relation reached through one marriage at an end of the path. Your
+ * spouse's descendant is your step-relation (spouse's child = stepchild) and
+ * their other kin are in-laws (spouse's parent = parent-in-law). Your ancestor's
+ * spouse is your step-relation (parent's spouse = step-parent) and your other
+ * kin's spouses are in-laws (child's spouse = child-in-law). `label` names the
+ * end person relative to the start.
+ */
+function formatWithInLaw(label: string, prefix: boolean, suffix: boolean, up = 0, down = 0): string {
   if (!prefix && !suffix) return label;
-  if (prefix && !suffix) {
-    if (label === 'Child') return 'Step-child';
-    if (label === 'Parent') return 'Step-parent';
-    return `${label}-in-law`;
-  }
-  if (suffix && !prefix) return `${label}-in-law`;
+  if (prefix && !suffix) return up === 0 ? `Step-${label.toLowerCase()}` : `${label}-in-law`;
+  if (suffix && !prefix) return down === 0 ? `Step-${label.toLowerCase()}` : `${label}-in-law`;
   return `${label} (by marriage)`;
 }
 
