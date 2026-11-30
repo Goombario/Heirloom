@@ -3082,6 +3082,10 @@ html.dark .research-ws__side { background: transparent; }
 .tree-relate-badge { position: absolute; left: -11px; top: -11px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px var(--color-surface); pointer-events: none; }
 .tree-relate-badge--right { left: auto; right: -11px; }
 .tree-relate-badge--lower { top: auto; bottom: -11px; }
+/* #13: the same person on another full card (married brothers in turn). A link
+   button on the top-right corner pans there; the relate badge keeps the top-left. */
+.tree-twin-badge { position: absolute; right: -11px; top: -11px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--color-text-muted); border-radius: 999px; background: var(--color-card); color: var(--color-text-secondary); cursor: pointer; box-shadow: 0 0 0 2px var(--color-surface); }
+.tree-twin-badge:hover { color: var(--color-text); border-color: var(--color-text); }
 .react-flow__edge.tree-edge--dim { opacity: 0.32; }
 .tree-relate-card { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 6; width: min(600px, calc(100% - 32px)); overflow: hidden; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-card); box-shadow: 0 12px 30px rgba(28, 25, 23, 0.18); }
 .tree-relate-card__top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; padding: 16px 18px 12px; }

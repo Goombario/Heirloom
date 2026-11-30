@@ -8,7 +8,7 @@ import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT } from '@/lib/tree/geometry';
 import { personCardModel, getZoomedOutFontSize } from './personCardModel';
 import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
-import { RepeatPill, useJumpToCard } from './RepeatPill';
+import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
 import { OtherMarriagesStack } from './OtherMarriagesStack';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
@@ -82,6 +82,7 @@ const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
       {stacked && <OtherMarriagesStack name={displayName} step={3} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
+      {!repeatOf && data.twins?.[0] && <TwinBadge name={displayName} twin={data.twins[0]} />}
       <div
         data-person-id={personId || undefined}
         onClick={handleClick}

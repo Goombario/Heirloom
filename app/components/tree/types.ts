@@ -185,6 +185,10 @@ export interface FlowNodeData {
    *  that full card. The repeat is faded, has an "Also in this tree" pill that
    *  pans there, and opens no editor of its own (#13). */
   repeatOf?: string;
+  /** The person's other full cards in this layout (a woman who married brothers
+   *  in turn stands beside each, #13): a link badge pans to the first.
+   *  `besideName` names the partner that card stands beside. */
+  twins?: { nodeId: string; besideName?: string }[];
   /** An empty slot in the Even ancestors chart (#250): an unknown parent, drawn
    *  as a faint dashed box; editors can click it to add that parent (#305).
    *  `person` is a blank stand-in. */

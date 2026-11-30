@@ -3211,6 +3211,8 @@
     "repeat_pill": "Also in this tree",
     "repeat_title": "Go to this person’s full card",
     "other_marriages": "Show {name}’s other marriages",
+    "twin_beside": "{name} is also beside {partner}. Show that card",
+    "twin_elsewhere": "Show {name}’s other card in this tree",
     "under_name": "Under the name",
     "under_name_dates": "Dates",
     "under_name_occupation": "Occupation",

@@ -100,6 +100,25 @@ describe('tree repeat card', () => {
     }
 });
 
+// The same person on two full cards (#13): a link button that names the partner.
+describe('tree twin card badge', () => {
+    for (const [name, Card] of [['portrait card', PersonNode], ['bar card', PersonBarNode]] as const) {
+        it(`${name}: names the partner the other card stands beside, and opens nothing`, () => {
+            const onPersonClick = vi.fn();
+            const { getByRole } = renderCard(Card, { twins: [{ nodeId: 'person-7-spouse0-of3', besideName: 'Sam Moss' }], onPersonClick });
+            getByRole('button', { name: /also beside Sam Moss/ }).click();
+            expect(onPersonClick).not.toHaveBeenCalled();
+        });
+
+        it(`${name}: no badge on a repeat card or a card with no twin`, () => {
+            const repeat = renderCard(Card, { repeatOf: 'person-7', twins: [{ nodeId: 'person-7-spouse0-of3' }] });
+            expect(repeat.container.querySelector('.tree-twin-badge')).toBeNull();
+            repeat.unmount();
+            expect(renderCard(Card, {}).container.querySelector('.tree-twin-badge')).toBeNull();
+        });
+    }
+});
+
 // Display › Under the name (#12): a fact in place of the dates, or a blank line.
 describe('tree card line under the name', () => {
     const dated = { ...person, lifespan: { birth: '1890', death: '1960', deceased: true } };

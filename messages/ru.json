@@ -3211,6 +3211,8 @@
     "repeat_pill": "Также в этом дереве",
     "repeat_title": "Перейти к полной карточке этого человека",
     "other_marriages": "Показать другие браки: {name}",
+    "twin_beside": "{name}: другая карточка рядом с партнёром — {partner}. Показать",
+    "twin_elsewhere": "Показать другую карточку: {name}",
     "under_name": "Под именем",
     "under_name_dates": "Даты",
     "under_name_occupation": "Род занятий",

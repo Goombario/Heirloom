@@ -13,6 +13,7 @@ import type { TreeNode, FocusTrees, LayoutOutput } from '@/app/components/tree/t
 import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
 import { computeStandardLayout } from './standardLayout';
 import { computeFocusLayout } from './focusLayout';
+import { markTwinCards } from './twinCards';
 import { snapParentDrops } from './snapDrops';
 import { withStepFamilies } from './stepFamilies';
 
@@ -60,8 +61,8 @@ const MODES: Record<string, TreeLayoutMode> = {
 };
 
 /** Resolve a layout mode; unknown IDs fall back to descendants. Every mode's
- *  output gets the near-child drop snap (#15). */
+ *  output gets the near-child drop snap (#15) and the same-person link badges (#13). */
 export function getLayoutMode(id: string): TreeLayoutMode {
   const mode = MODES[id] ?? MODES.descendants;
-  return { id: mode.id, compute: (input) => snapParentDrops(mode.compute(input)) };
+  return { id: mode.id, compute: (input) => markTwinCards(snapParentDrops(mode.compute(input))) };
 }
