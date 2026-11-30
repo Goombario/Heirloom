@@ -4,7 +4,7 @@ exports[`horizontal orientation > ancestors — transposed bar layout snapshot 1
 {
   "edges": [
     {
-      "dash": "5,5",
+      "dash": undefined,
       "data": {
         "laneAxis": "y",
         "spouseIndex": 0,
@@ -170,7 +170,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
 {
   "edges": [
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "laneAxis": "y",
         "spouseIndex": 0,
@@ -185,7 +185,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
       "type": "spouse",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "laneAxis": "y",
         "spouseIndex": 1,
@@ -200,7 +200,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
       "type": "spouse",
     },
     {
-      "dash": "5,5",
+      "dash": undefined,
       "data": {
         "laneAxis": "y",
         "spouseIndex": 2,
@@ -229,7 +229,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
       "type": "branch",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "laneAxis": "y",
         "spouseIndex": 0,
@@ -398,7 +398,7 @@ exports[`tree layout parity > ancestors mode — inverted Y, sibling injection, 
 {
   "edges": [
     {
-      "dash": "5,5",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -563,7 +563,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
 {
   "edges": [
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 3,
@@ -577,7 +577,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
       "type": "spouse",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 1,
         "totalSpouses": 3,
@@ -591,7 +591,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
       "type": "spouse",
     },
     {
-      "dash": "5,5",
+      "dash": undefined,
       "data": {
         "spouseIndex": 2,
         "totalSpouses": 3,
@@ -619,7 +619,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
       "type": "branch",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -787,7 +787,7 @@ exports[`tree layout parity > focus mode — Stage A center-only fallback 1`] = 
 {
   "edges": [
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -857,7 +857,7 @@ exports[`tree layout parity > focus mode — Stage D three-tree composition with
 {
   "edges": [
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -884,7 +884,7 @@ exports[`tree layout parity > focus mode — Stage D three-tree composition with
       "type": "smoothstep",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -924,7 +924,7 @@ exports[`tree layout parity > focus mode — Stage D three-tree composition with
       "type": "smoothstep",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,
@@ -951,7 +951,7 @@ exports[`tree layout parity > focus mode — Stage D three-tree composition with
       "type": "smoothstep",
     },
     {
-      "dash": "0",
+      "dash": undefined,
       "data": {
         "spouseIndex": 0,
         "totalSpouses": 1,

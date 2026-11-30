@@ -93,7 +93,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     ),
     query(`SELECT f."Id", f."Partner1Id", f."Partner2Id", f."MarriageDate" FROM "Families" f WHERE f."TreeId" = $1 ORDER BY f."Id"`, [treeId]),
     query(
-      `SELECT fp."FamiliesAsChildId", fp."ChildrenId" FROM "FamilyPerson" fp
+      `SELECT fp."FamiliesAsChildId", fp."ChildrenId", fp."Partner1Relationship", fp."Partner2Relationship" FROM "FamilyPerson" fp
        INNER JOIN "Families" f ON fp."FamiliesAsChildId" = f."Id"
        WHERE f."TreeId" = $1`,
       [treeId]
@@ -112,7 +112,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
   const allPeople = peopleRes.rows as TreePerson[];
   const allFamilies = familiesRes.rows as TreeFamily[];
-  const familyPersons = fpRes.rows as { FamiliesAsChildId: number; ChildrenId: number }[];
+  const familyPersons = fpRes.rows as {
+    FamiliesAsChildId: number; ChildrenId: number;
+    Partner1Relationship: string | null; Partner2Relationship: string | null;
+  }[];
   const primaryPhotos = photosRes.rows as {
     Id: number; PersonId: number; FocalX?: number; FocalY?: number; FocalRadius?: number;
   }[];
@@ -129,6 +132,20 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     if (!kids) childrenByFamilyId.set(fp.FamiliesAsChildId, kids = []);
     kids.push(fp.ChildrenId);
   }
+  // Which partners of a family the child is a stepchild of (#982 values).
+  const stepLinks = new Map<string, { partner1: boolean; partner2: boolean }>();
+  for (const fp of familyPersons) {
+    const partner1 = fp.Partner1Relationship === 'Step';
+    const partner2 = fp.Partner2Relationship === 'Step';
+    if (partner1 || partner2) stepLinks.set(`${fp.FamiliesAsChildId}-${fp.ChildrenId}`, { partner1, partner2 });
+  }
+  /** Whether `childId` is `partnerId`'s stepchild in `fam`. */
+  const isStepOf = (fam: TreeFamily, childId: number, partnerId: number | null | undefined): boolean => {
+    if (!partnerId) return false;
+    const link = stepLinks.get(`${fam.Id}-${childId}`);
+    if (!link) return false;
+    return (p1(fam) === partnerId && link.partner1) || (p2(fam) === partnerId && link.partner2);
+  };
   const familiesByChildId = new Map<number, TreeFamily[]>();
   for (const fam of allFamilies) {
     for (const childId of childrenByFamilyId.get(fam.Id) ?? []) {
@@ -270,6 +287,37 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     };
   }
 
+  /**
+   * A person's children, each once, with the parent their line drops beside.
+   * A child recorded in two of the person's families (the GEDCOM lists a
+   * mother's children in her own family and again in her marriage to their
+   * stepfather) is drawn from the family where neither partner is a
+   * step-parent, else the first. A child who is the person's stepchild there
+   * (`_FREL Step`, #982) is a faded step-child hanging from their birth
+   * parent's card (#350); one who is only the partner's stepchild drops from
+   * the person alone, since the partner isn't their parent.
+   */
+  function childLinksOf(p: PersonWithFamilies): { child: TreePerson; otherParentId?: number; step: boolean }[] {
+    type Link = { fam: (typeof p.families)[number]; child: TreePerson; mine: boolean; theirs: boolean };
+    const best = new Map<number, Link>();
+    const rank = (l: Link) => (l.mine ? 2 : 0) + (l.theirs ? 1 : 0);
+    const order: number[] = [];
+    for (const fam of p.families) {
+      const other = p1(fam) === p.Id ? p2(fam) : p1(fam);
+      for (const child of fam.children || []) {
+        const link: Link = { fam, child, mine: isStepOf(fam, child.Id, p.Id), theirs: isStepOf(fam, child.Id, other) };
+        const prev = best.get(child.Id);
+        if (!prev) order.push(child.Id);
+        if (!prev || rank(link) < rank(prev)) best.set(child.Id, link);
+      }
+    }
+    return order.map((id) => {
+      const { fam, child, mine, theirs } = best.get(id)!;
+      const other = (p1(fam) === p.Id ? p2(fam) : p1(fam)) ?? undefined;
+      return { child, otherParentId: theirs && !mine ? undefined : other, step: mine };
+    });
+  }
+
   function buildNode(
     p: PersonWithFamilies,
     otherParentId?: number,
@@ -288,14 +336,12 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
     const children: TreeNode[] = [];
     if (stopAtId === undefined || p.Id !== stopAtId) {
-      for (const fam of p.families) {
-        const nextOtherParentId = p1(fam) === p.Id ? p2(fam) : p1(fam);
-        for (const child of fam.children || []) {
-          if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
-          const childPerson = personMap.get(child.Id);
-          if (childPerson) {
-            children.push(buildNode(childPerson, nextOtherParentId ?? undefined, stopAtId, excludeAsSpouse, excludeChildIds));
-          }
+      for (const { child, otherParentId: childOtherParentId, step } of childLinksOf(p)) {
+        if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
+        const childPerson = personMap.get(child.Id);
+        if (childPerson) {
+          const node = buildNode(childPerson, childOtherParentId, stopAtId, excludeAsSpouse, excludeChildIds);
+          children.push(step ? { ...node, step: true } : node);
         }
       }
     }
@@ -570,7 +616,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
  * The stacked-card hint (#349): flag a partner card whose person has another
  * marriage that isn't drawn on this chart. A marriage counts as drawn when that
  * couple appears together anywhere in the payload; a family with no other
- * partner counts when it has children.
+ * partner counts when it has a child who isn't on the chart.
  *
  * Each such marriage with a known partner also rides along as
  * `Spouse.otherFamilies` (#350): that partner and their children, one level
@@ -602,7 +648,9 @@ function markOtherMarriages(
         const others = (personMap.get(s.id)?.families ?? []).filter((f) => {
           const partnerId = f.partner?.Id;
           if (partnerId === n.id) return false;
-          return partnerId === undefined ? f.children.length > 0 : !drawn.has(couple(s.id, partnerId));
+          // A family with no other partner counts for children not on the chart:
+          // a mother's children listed again in her marriage are drawn there.
+          return partnerId === undefined ? f.children.some((c) => !drawnPeople.has(c.Id)) : !drawn.has(couple(s.id, partnerId));
         });
         if (others.length === 0) continue;
         s.otherMarriage = true;
