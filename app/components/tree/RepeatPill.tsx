@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useReactFlow } from 'reactflow';
-import { Link2 } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 
 /**
@@ -39,7 +39,7 @@ export function RepeatPill({ onJump }: { onJump: () => void }) {
 
 /**
  * The same person on another full card (#13): a woman who married brothers in
- * turn stands beside each. A small link button on the card's top-right corner
+ * turn stands beside each. A small button (two stacked cards) on the card's top-right corner
  * pans to her other card. Selecting either card already outlines both.
  */
 export function TwinBadge({ name, twin }: { name: string; twin: { nodeId: string; besideName?: string } }) {
@@ -55,7 +55,7 @@ export function TwinBadge({ name, twin }: { name: string; twin: { nodeId: string
       onClick={(e) => { e.stopPropagation(); jump(); }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <Link2 size={13} strokeWidth={2.4} aria-hidden="true" />
+      <Copy size={14} strokeWidth={2.5} aria-hidden="true" />
     </button>
   );
 }
