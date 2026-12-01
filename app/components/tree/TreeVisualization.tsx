@@ -21,6 +21,7 @@ import { Search } from '@/lib/icons';
 
 import PersonNode from './PersonNode';
 import PedigreeGapNode, { ParentStubNode } from './PedigreeGapNode';
+import { ChartEdgeStubNode, EDGE_STUB_HORIZONTAL, EDGE_STUB_VERTICAL } from './ChartEdgeStubNode';
 import MarriageJoinNode from './MarriageJoinNode';
 import PersonBarNode from './PersonBarNode';
 import { relateRoles, type RelatePair } from '@/lib/tree/relate';
@@ -28,7 +29,7 @@ import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
 import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
-import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNodeData } from './types';
+import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNodeData, type FlowNode, type ChartEdgeParentFamily, type ChartEdgeChild } from './types';
 import { PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, personCardHeight } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
@@ -124,6 +125,48 @@ function underNameData(
 }
 
 /**
+ * The chart-edge stub node (#367): above the Descendants start card when they
+ * have parents, below the Ancestors start card when they have children (to its
+ * left in the horizontal layout). It sits in the empty gap past the chart's edge,
+ * so it takes no layout room. Null in Focus, or with nothing past the edge.
+ */
+function chartEdgeStubNode(
+  nodes: FlowNode[],
+  layoutModeId: string,
+  orientation: 'vertical' | 'horizontal',
+  secondName: boolean,
+  edge: TreeVisualizationProps['chartEdge'],
+  onGo: (personId: number) => void,
+): FlowNode | null {
+  if (!edge || (layoutModeId !== 'descendants' && layoutModeId !== 'ancestors')) return null;
+  const direction = layoutModeId === 'descendants' ? 'up' : 'down';
+  if (direction === 'up' ? edge.parentFamilies.length === 0 : edge.children.length === 0) return null;
+  const root = nodes.find((n) => (n.type === 'person' || n.type === 'personBar') && n.data.person.id === edge.rootId && !n.data.isSpouse && !n.data.repeatOf);
+  if (!root) return null;
+  const horizontal = orientation === 'horizontal';
+  let position: { x: number; y: number };
+  if (horizontal) {
+    position = { x: root.position.x - EDGE_STUB_HORIZONTAL.width, y: root.position.y + (BAR_CARD_HEIGHT - EDGE_STUB_HORIZONTAL.height) / 2 };
+  } else {
+    const x = root.position.x + PERSON_CARD_WIDTH / 2 - EDGE_STUB_VERTICAL.width / 2;
+    position = { x, y: direction === 'up' ? root.position.y - EDGE_STUB_VERTICAL.height : root.position.y + personCardHeight(secondName) };
+  }
+  return {
+    id: 'chart-edge-stub',
+    type: 'chartEdgeStub',
+    position,
+    draggable: false,
+    selectable: false,
+    focusable: false,
+    zIndex: 5,
+    data: {
+      person: root.data.person,
+      edgeStub: { direction, horizontal, rootName: edge.rootName, parentFamilies: edge.parentFamilies, children: edge.children, onGo },
+    },
+  };
+}
+
+/**
  * Register custom node types
  */
 const nodeTypes: NodeTypes = {
@@ -134,6 +177,7 @@ const nodeTypes: NodeTypes = {
   marriageJoin: MarriageJoinNode,
   parentStub: ParentStubNode,
   parentStubBar: ParentStubNode,
+  chartEdgeStub: ChartEdgeStubNode,
 };
 
 /**
@@ -193,6 +237,9 @@ interface TreeVisualizationProps {
   /** True while a JPEG export is in progress — disables viewport virtualization
    *  so the off-screen nodes are mounted for the full-tree capture. */
   isExporting?: boolean;
+  /** The start person and what lies past their edge of the chart (#367): their
+   *  parent families (Descendants) and children (Ancestors). */
+  chartEdge?: { rootId: number; rootName: string; parentFamilies: ChartEdgeParentFamily[]; children: ChartEdgeChild[] };
 }
 
 /**
@@ -207,7 +254,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, stepChildren = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, stepChildren = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false, chartEdge }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -375,10 +422,12 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     }));
     // The comparison (#256): roles on the cards, the path's lines in copper.
     const roles = relate ? relateRoles(nodesWithCallback, shownEdges, relate.pair, relate.path) : null;
-    setNodes(roles ? nodesWithCallback.map((node) => {
+    const decorated = roles ? nodesWithCallback.map((node) => {
       const r = roles.node.get(node.id);
       return r ? { ...node, data: { ...node.data, relate: r } } : node;
-    }) : nodesWithCallback);
+    }) : nodesWithCallback;
+    const stub = isExporting || !onPersonDoubleClick ? null : chartEdgeStubNode(decorated, layoutModeId, orientation, secondName, chartEdge, onPersonDoubleClick);
+    setNodes(stub ? [...decorated, stub] : decorated);
 
     // Inject colorblindMode into branch edges so the custom edge renderer can show/hide shapes
     const edgesWithMode = shownEdges.map((edge) => {
@@ -400,7 +449,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         requestAnimationFrame(() => setIsPositioned(true));
       }, 50);
     }
-  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor]);
+  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor, isExporting, layoutModeId, orientation, chartEdge]);
 
   // Surgical selection update: flip isSidebarSelected only on the nodes whose
   // selection state actually changed (previously- and newly-selected), leaving

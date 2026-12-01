@@ -117,6 +117,18 @@ export type FocusTrees =
       rightParentId: number | null;
     };
 
+/** A person as the chart-edge stub names them (#367). */
+export interface ChartEdgePerson { id: number; name: string; given: string }
+/** One of the start person's parent families (#367). `kind` is the start
+ *  person's link to it: a family with any non-birth link is named by that link. */
+export interface ChartEdgeParentFamily {
+  kind: 'Birth' | 'Adoption' | 'Foster' | 'Step' | 'Guardian' | 'Unknown';
+  rootOn: number;
+  parents: ChartEdgePerson[];
+}
+/** One of the start person's children (#367), with the other parent. */
+export interface ChartEdgeChild extends ChartEdgePerson { birthYear?: number; otherParent?: ChartEdgePerson }
+
 /**
  * Full tree data returned from API
  */
@@ -127,6 +139,13 @@ export interface TreeData {
   currentMode: 'descendants' | 'ancestors' | 'focus';
   suggestedMode: 'descendants' | 'ancestors' | 'focus';
   parents: { id: number; name: string }[];
+  /** The start person's parent families, birth first (#367): the Descendants
+   *  chart's "up a generation" stub. `rootOn` is the family's first-listed
+   *  partner, whom the chart re-roots on; the other partner shows beside them. */
+  rootParentFamilies?: ChartEdgeParentFamily[];
+  /** The start person's own children, oldest first (#367): the Ancestors
+   *  chart's "down a generation" stub. */
+  rootChildren?: ChartEdgeChild[];
   allPeople: {
     id: number;
     name: string;
@@ -177,8 +196,24 @@ export interface TreeCardNames {
 /**
  * Custom data attached to React Flow nodes
  */
+/** The chart-edge stub (#367): what lies past the start person's edge of the chart. */
+export interface ChartEdgeStub {
+  /** 'up' above the Descendants start person (their parents), 'down' below the
+   *  Ancestors start person (their children). */
+  direction: 'up' | 'down';
+  /** Horizontal layout: the stub sits on the start card's left. */
+  horizontal: boolean;
+  rootName: string;
+  parentFamilies: ChartEdgeParentFamily[];
+  children: ChartEdgeChild[];
+  /** Re-root on a person, keeping the view (the double-click path, #308). */
+  onGo: (personId: number) => void;
+}
+
 export interface FlowNodeData {
   person: TreeNode | Spouse;
+  /** Set only on the chart-edge stub node (#367). */
+  edgeStub?: ChartEdgeStub;
   isSpouse?: boolean;
   spouseIndex?: number;
   parentPersonId?: number;

@@ -4,7 +4,7 @@ import { NotFoundError } from '@/lib/data/errors';
 import { formatYearForDisplay, parseDateComponents } from '@/lib/date-utils';
 import { displayFullName } from '@/lib/utils/names';
 import type { Person, Family } from '@/lib/db/schema';
-import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
+import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts, type ChartEdgeParentFamily, type ChartEdgeChild, type ChartEdgePerson } from '@/app/components/tree/types';
 import { getTreeCardNameVariants } from '@/lib/db/queries/name-variants';
 import { getTreeCardFacts, type TreeCardFactRow } from '@/lib/db/queries/tree-card-facts';
 import { primaryPhotoJoin } from '@/lib/db/queries/media-tags';
@@ -583,6 +583,29 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     }
   }
 
+  // The chart-edge stubs (#367): where "up a generation" and "down a generation" go.
+  const edgePerson = (p: TreePerson): ChartEdgePerson => ({ id: p.Id, name: displayFullName(p), given: p.EffectiveFirstName || p.FirstName || displayFullName(p) });
+  const KIND_ORDER: ChartEdgeParentFamily['kind'][] = ['Birth', 'Adoption', 'Foster', 'Step', 'Guardian', 'Unknown'];
+  const rootParentFamilies: ChartEdgeParentFamily[] = [];
+  for (const fam of parentFamilies) {
+    const people = [p1(fam), p2(fam)].map((id) => (id ? personMap.get(id) : undefined)).filter((x): x is PersonWithFamilies => !!x);
+    if (people.length === 0) continue;
+    const link = familyPersons.find((fp) => fp.FamiliesAsChildId === fam.Id && fp.ChildrenId === root!.Id);
+    const rels = [link?.Partner1Relationship, link?.Partner2Relationship].map((r) => r || 'Birth');
+    const kind = (KIND_ORDER.slice(1).find((k) => rels.includes(k) && k !== 'Unknown')
+      ?? (rels.every((r) => r === 'Unknown') ? 'Unknown' : 'Birth')) as ChartEdgeParentFamily['kind'];
+    rootParentFamilies.push({ kind, rootOn: people[0].Id, parents: people.map(edgePerson) });
+  }
+  rootParentFamilies.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
+  const rootChildren: ChartEdgeChild[] = [];
+  for (const fam of root.families) {
+    for (const child of fam.children) {
+      if (rootChildren.some((c) => c.id === child.Id) || isStepOf(fam, child.Id, root.Id)) continue;
+      rootChildren.push({ ...edgePerson(child), birthYear: birthYearOf(child), ...(fam.partner ? { otherParent: edgePerson(fam.partner) } : {}) });
+    }
+  }
+  rootChildren.sort((a, b) => (a.birthYear ?? 1e9) - (b.birthYear ?? 1e9));
+
   const allPeopleList = Array.from(personMap.values())
     .sort((a, b) => displayFullName(a).localeCompare(displayFullName(b)))
     .map(p => ({
@@ -669,6 +692,8 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     currentMode: mode,
     suggestedMode,
     parents,
+    rootParentFamilies,
+    rootChildren,
     allPeople: allPeopleList,
     ...(focusTrees ? { focusTrees } : {}),
     cardNames,

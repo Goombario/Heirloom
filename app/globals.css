@@ -3042,6 +3042,30 @@ html.dark .research-ws__side { background: transparent; }
 /* #307: a missing parent in Compact ancestors. A dashed stub from the card ends
    in a small ring 11px from its far end; for editors the ring grows into a round
    + on hover and focus (always on touch), with the parent named in a tip. */
+/* The chart-edge stub (#367): past the start person's edge of a Descendants or
+   Ancestors chart, a dashed stub (the #307 language) ending in a pill that names
+   where it goes. The box takes no layout room; only the pill and menu take clicks. */
+.tree-edge-stub { position: relative; pointer-events: none; }
+.tree-edge-stub__line { position: absolute; left: calc(50% - 0.75px); border-left: 1.5px dashed var(--color-text-muted); }
+.tree-edge-stub--up .tree-edge-stub__line { top: 26px; bottom: 0; }
+.tree-edge-stub--down .tree-edge-stub__line { top: 0; bottom: 26px; }
+.tree-edge-stub--side .tree-edge-stub__line { left: auto; right: 0; width: 24px; top: calc(50% - 0.75px); border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
+.tree-edge-stub__pill { position: absolute; left: 50%; transform: translateX(-50%); max-width: 100%; height: 26px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 6px; border: 1.5px dashed var(--color-text-muted); border-radius: 999px; background: var(--color-card); color: var(--color-text); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.tree-edge-stub--up .tree-edge-stub__pill { top: 0; }
+.tree-edge-stub--down .tree-edge-stub__pill { bottom: 0; }
+.tree-edge-stub--side .tree-edge-stub__pill { left: auto; right: 24px; top: 3px; transform: none; max-width: calc(100% - 24px); }
+.tree-edge-stub__pill:hover, .tree-edge-stub__pill:focus-visible, .tree-edge-stub__pill[aria-expanded="true"] { border-style: solid; border-color: var(--color-text); box-shadow: 0 1px 3px rgba(31, 41, 55, 0.18); }
+.tree-edge-stub__icon { width: 14px; height: 14px; flex-shrink: 0; }
+.tree-edge-stub__text { overflow: hidden; text-overflow: ellipsis; }
+.tree-edge-stub__menu { position: absolute; left: 50%; transform: translateX(-50%); z-index: 6; min-width: 220px; padding: 6px 0; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-card); box-shadow: var(--shadow-float); pointer-events: auto; text-align: left; }
+.tree-edge-stub--up .tree-edge-stub__menu { top: 30px; }
+.tree-edge-stub--down .tree-edge-stub__menu { bottom: 30px; }
+.tree-edge-stub--side .tree-edge-stub__menu { left: auto; right: 24px; top: 34px; transform: none; }
+.tree-edge-stub__menu-title { padding: 2px 12px 6px; font-size: 11px; color: var(--color-text-muted); }
+.tree-edge-stub__item { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 12px; border: 0; border-top: 1px solid var(--color-border); background: none; color: var(--color-text); font-size: 13px; cursor: pointer; text-align: left; }
+.tree-edge-stub__item:hover { background: var(--color-surface-2); }
+.tree-edge-stub__item-name { font-weight: 600; white-space: nowrap; }
+.tree-edge-stub__item-sub { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
 .tree-parent-stub { position: relative; pointer-events: none; }
 .tree-parent-stub__line { position: absolute; left: calc(50% - 0.75px); top: 15px; bottom: 0; border-left: 1.5px dashed var(--color-text-muted); }
 .tree-parent-stub--bar .tree-parent-stub__line { left: 0; right: 15px; top: calc(50% - 0.75px); bottom: auto; border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
