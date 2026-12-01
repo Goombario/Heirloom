@@ -96,7 +96,7 @@ export interface Spouse {
 /** One numbered marriage of a person with two or more partners (#368): `n` in
  *  marriage order, the lane's colour, and the lane's offset from the card's middle
  *  (across the line, as SpouseEdge draws it). */
-export interface MarriageMark { n: number; color: string; lane: number }
+interface MarriageMark { n: number; color: string; lane: number }
 
 /**
  * Tagged union for Focus view mode. Stage A is fallback (focus has no parents),
