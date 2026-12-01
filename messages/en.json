@@ -3212,6 +3212,8 @@
     "repeat_pill": "Also in this tree",
     "repeat_title": "Go to this person’s full card",
     "other_marriages": "Show {name}’s other marriages",
+    "step_tag": "Step",
+    "step_tag_title": "Step-child, not a birth child",
     "twin_beside": "{name} is also beside {partner}. Show that card",
     "twin_elsewhere": "Show {name}’s other card in this tree",
     "under_name": "Under the name",

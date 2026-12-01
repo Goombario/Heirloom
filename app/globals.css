@@ -3065,6 +3065,10 @@ html.dark .research-ws__side { background: transparent; }
    photo, but the name and dates keep full contrast. */
 .tree-card--step { box-shadow: none; border-style: dashed; border-color: var(--color-text-muted); }
 .tree-card--step img, .tree-card--step [class*="avatar-"] { opacity: 0.45; }
+/* A step-child's card also says so in words (#365 R1), so the kind of link never
+   rests on the dash pattern alone. Full-contrast text on the card colour. */
+.tree-step-tag { position: absolute; left: 4px; top: 4px; z-index: 1; padding: 0 6px; border: 1px solid var(--color-text-muted); border-radius: 999px; background: var(--color-card); color: var(--color-text); font-size: 10px; font-weight: 600; line-height: 14px; white-space: nowrap; pointer-events: none; }
+.tree-step-tag--bar { left: 8px; top: -8px; }
 .tree-repeat-chip { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 1; white-space: nowrap; padding: 1px 8px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-card); color: var(--color-text-secondary); font-size: 11px; line-height: 16px; cursor: pointer; }
 .tree-repeat-chip:hover { color: var(--color-text); border-color: var(--color-text-muted); }
 /* The stacked-card hint (#349): two card edges behind a partner card, offset up

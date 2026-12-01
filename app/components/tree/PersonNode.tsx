@@ -10,6 +10,7 @@ import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
 import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
 import { OtherMarriagesStack } from './OtherMarriagesStack';
+import { StepTag } from './StepTag';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
 
@@ -54,6 +55,8 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   // A step-child or a partner's other marriage, drawn faded (#350). A click opens
   // them in the panel like any card; a double-click re-roots on them.
   const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step) || !!data.stepLine;
+  // A step-child itself (not their line below, nor a partner's other spouse) says so in words (#365).
+  const stepChild = !repeatOf && 'step' in person && !!person.step;
   // Another marriage not drawn here (#349): a stack behind the card re-roots on them.
   const stacked = !repeatOf && !!data.isSpouse && 'otherMarriage' in person && !!person.otherMarriage && !!personId && !!data.onPersonDoubleClick;
   const jumpToFull = useJumpToCard(repeatOf);
@@ -132,6 +135,7 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
             </div>
           )}
           {data.showStatusMark !== false && <StatusMark status={status} size="tree" corner className="status-tree" label={statusLabel} />}
+          {stepChild && <StepTag />}
         </div>
 
         {/* Info Strip */}

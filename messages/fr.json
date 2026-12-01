@@ -3212,6 +3212,8 @@
     "repeat_pill": "Aussi dans cet arbre",
     "repeat_title": "Aller à la carte complète de cette personne",
     "other_marriages": "Afficher les autres mariages de {name}",
+    "step_tag": "Par alliance",
+    "step_tag_title": "Enfant du conjoint, pas un enfant de naissance",
     "twin_beside": "{name} figure aussi à côté de {partner}. Afficher cette carte",
     "twin_elsewhere": "Afficher l’autre carte de {name} dans cet arbre",
     "under_name": "Sous le nom",
