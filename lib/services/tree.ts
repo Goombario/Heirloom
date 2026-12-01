@@ -352,6 +352,27 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     return out;
   }
 
+  /**
+   * Implied stepchildren wait until the rest of the chart is built (#366): a child
+   * a spouse had with someone else is often drawn in their own birth line on the
+   * same chart (two brothers who married the same woman in turn), and must stand
+   * there in full, not as a stepchild with a repeat where they belong.
+   * `buildTree` drains the queue: a child not drawn by then hangs from the spouse.
+   */
+  type Deferred = { node: TreeNode; child: PersonWithFamilies; otherParentId: number; stopAtId?: number; excludeAsSpouse: Set<number>; excludeChildIds: Set<number> };
+  const deferred: Deferred[] = [];
+  function buildTree(build: () => TreeNode): TreeNode {
+    deferred.length = 0;
+    const tree = build();
+    while (deferred.length > 0) {
+      const d = deferred.shift()!;
+      if (visitedIds.has(d.child.Id)) continue;
+      const built = buildNode(d.child, d.otherParentId, d.stopAtId, d.excludeAsSpouse, d.excludeChildIds);
+      d.node.children = [...(d.node.children ?? []), { ...built, step: true }];
+    }
+    return tree;
+  }
+
   function buildNode(
     p: PersonWithFamilies,
     otherParentId?: number,
@@ -369,11 +390,12 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     visitedIds.add(p.Id);
 
     const children: TreeNode[] = [];
+    let implied: { child: TreePerson; otherParentId: number }[] = [];
     if (stopAtId === undefined || p.Id !== stopAtId) {
       const links = childLinksOf(p);
-      const implied = impliedStepChildrenOf(p, new Set(links.map((l) => l.child.Id)))
-        .map((l) => ({ ...l, step: true }));
-      for (const { child, otherParentId: childOtherParentId, step } of [...links, ...implied]) {
+      implied = impliedStepChildrenOf(p, new Set(links.map((l) => l.child.Id)))
+        .filter((l) => !excludeChildIds.has(l.child.Id));
+      for (const { child, otherParentId: childOtherParentId, step } of links) {
         if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
         const childPerson = personMap.get(child.Id);
         if (childPerson) {
@@ -392,12 +414,17 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       }
     }
 
-    return {
+    const node: TreeNode = {
       id: p.Id, name: displayFullName(p), photoMediaId: photoMap.get(p.Id) ?? null,
       ...getFocal(p.Id), sex: p.Sex, lifespan: lifespanOf(p), age: computeAge(p),
       birthYear: birthYearOf(p), isDeceased: deceased(p.IsDeceased),
       spouses, otherParentId, children: children.length > 0 ? children : undefined,
     };
+    for (const l of implied) {
+      const child = personMap.get(l.child.Id);
+      if (child) deferred.push({ node, child, otherParentId: l.otherParentId, stopAtId, excludeAsSpouse, excludeChildIds });
+    }
+    return node;
   }
 
   function buildAncestorNode(p: PersonWithFamilies, isRoot = false): TreeNode {
@@ -523,25 +550,25 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     if (parentPersons.length > 0) {
       focusLeftParentId = parentPersons[0].Id;
       visitedIds.clear();
-      leftTree = buildNode(findAncestorSubtreeRoot(parentPersons[0]), undefined, parentPersons[0].Id, leftExclude);
+      leftTree = buildTree(() => buildNode(findAncestorSubtreeRoot(parentPersons[0]), undefined, parentPersons[0].Id, leftExclude));
     }
     if (parentPersons.length > 1) {
       focusRightParentId = parentPersons[1].Id;
       visitedIds.clear();
-      rightTree = buildNode(findAncestorSubtreeRoot(parentPersons[1]), undefined, parentPersons[1].Id, rightExclude);
+      rightTree = buildTree(() => buildNode(findAncestorSubtreeRoot(parentPersons[1]), undefined, parentPersons[1].Id, rightExclude));
     }
 
     visitedIds.clear();
     const centerRoot = parentPersons.length > 0 ? parentPersons[0] : root;
-    centerTree = buildNode(centerRoot);
+    centerTree = buildTree(() => buildNode(centerRoot));
   }
 
   const treeData =
     mode === 'focus'
-      ? (leftTree ?? rightTree ?? centerTree ?? buildNode(root))
+      ? (leftTree ?? rightTree ?? centerTree ?? buildTree(() => buildNode(root)))
       : mode === 'ancestors'
         ? buildAncestorNode(root, true)
-        : buildNode(root);
+        : buildTree(() => buildNode(root));
 
   const parentFamilies = familiesByChildId.get(root!.Id) ?? [];
 
