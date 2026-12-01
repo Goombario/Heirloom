@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactFlowInstance } from 'reactflow';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -90,11 +90,19 @@ function TreePageContent() {
   // Desktop only: the phone tree has no panel button and no Shift key.
   const { activeTreeId } = useTree();
   const relating = useTreeRelate({ panelId: selectedPersonId, treeId: activeTreeId });
-  const guardedSidebarSelect = useCallback((personId: number, opts?: { shift?: boolean }) => {
-    if (!isMobile && relating.onCardClick(personId, !!opts?.shift)) return;
-    if (!guardNavigation()) return;
-    handlePersonClick(personId);
-  }, [guardNavigation, handlePersonClick, relating, isMobile]);
+  // A card click. Stable for the canvas: `relating` is a new object on every
+  // render and its click handler changes with the open person, so a plain
+  // useCallback handed every card new data on each click, re-rendering the whole
+  // chart before the panel opened. The ref keeps the latest handler.
+  const sidebarSelectRef = useRef<(personId: number, opts?: { shift?: boolean }) => void>(() => {});
+  useEffect(() => {
+    sidebarSelectRef.current = (personId, opts) => {
+      if (!isMobile && relating.onCardClick(personId, !!opts?.shift)) return;
+      if (!guardNavigation()) return;
+      handlePersonClick(personId);
+    };
+  });
+  const guardedSidebarSelect = useCallback((personId: number, opts?: { shift?: boolean }) => sidebarSelectRef.current(personId, opts), []);
   // A person card's menu (#257): right-click, the context-menu key, or a long press.
   const router = useRouter();
   const tMenu = useTranslations('treePersonMenu');
