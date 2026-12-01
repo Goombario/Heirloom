@@ -11,6 +11,7 @@ import { avatarClass } from '@/lib/utils/avatar';
 import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
 import { OtherMarriagesStack } from './OtherMarriagesStack';
 import { StepTag } from './StepTag';
+import { MarriageRings, MarriageBadge } from './MarriageMarks';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
 
@@ -85,12 +86,16 @@ const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
       {stacked && <OtherMarriagesStack name={displayName} step={3} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
+      <MarriageRings data={data} bar />
+      <MarriageBadge data={data} name={displayName} bar />
       {stepChild && <StepTag bar />}
       {!repeatOf && data.twins?.[0] && <TwinBadge name={displayName} twin={data.twins[0]} />}
       <div
         data-person-id={personId || undefined}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
+        onMouseEnter={data.onCoupleHover ? () => data.onCoupleHover!([data.parentPersonId!, personId]) : undefined}
+        onMouseLeave={data.onCoupleHover ? () => data.onCoupleHover!(null) : undefined}
         className={`bg-card rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow overflow-hidden border border-border gap-2 px-2.5 ${
           repeatOf ? 'tree-card--repeat' : `${faded ? 'tree-card--step ' : ''}${data.isSidebarSelected ? 'tree-card--picked' : data.isSelected ? 'tree-card--target' : ''}`
         }${relateClass(data.relate)}`}

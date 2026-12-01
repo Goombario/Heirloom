@@ -284,6 +284,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
 
   // React Flow state management
   const [nodes, setNodes, onNodesChange] = useNodesState(layoutNodes);
+  // The couple whose numbered partner card is hovered (#368).
+  const [hoverCouple, setHoverCouple] = React.useState<[number, number] | null>(null);
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutEdges);
 
   // Theme-aware colors for React Flow components
@@ -409,6 +411,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       ...node,
       data: {
         ...node.data,
+        ...(node.data.marriageBadge ? { onCoupleHover: setHoverCouple } : {}),
         isSidebarSelected: selectedId != null && node.data.person.id === selectedId,
         onPersonClick,
         onPersonDoubleClick,
@@ -450,6 +453,26 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       }, 50);
     }
   }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor, isExporting, layoutModeId, orientation, chartEdge]);
+
+  // Who married whom (#368): hovering a numbered partner card, or opening one in
+  // the panel, thickens that couple's line and fades the person's other
+  // marriages. Decoration only, on the edges as rendered; never a layout input.
+  const selectedCouple = React.useMemo((): [number, number] | null => {
+    if (sidebarSelectedId == null) return null;
+    const card = nodes.find((n) => n.data.marriageBadge && n.data.person.id === sidebarSelectedId);
+    return card?.data.parentPersonId != null ? [card.data.parentPersonId, sidebarSelectedId] : null;
+  }, [nodes, sidebarSelectedId]);
+  const couple = isExporting || relate ? null : hoverCouple ?? selectedCouple;
+  const shownEdges = React.useMemo(() => {
+    if (!couple) return edges;
+    const [a, b] = couple;
+    return edges.map((e) => {
+      const c = (e.data as { couple?: [number, number] } | undefined)?.couple;
+      if (!c || c[0] !== a) return e;
+      if (c[1] === b) return { ...e, zIndex: 1, style: { ...e.style, strokeWidth: 3.5 } };
+      return { ...e, className: 'tree-edge--dim' };
+    });
+  }, [edges, couple]);
 
   // Surgical selection update: flip isSidebarSelected only on the nodes whose
   // selection state actually changed (previously- and newly-selected), leaving
@@ -528,7 +551,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     >
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={shownEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onInit={onInit}

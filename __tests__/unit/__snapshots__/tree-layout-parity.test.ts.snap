@@ -172,6 +172,10 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          2,
+        ],
         "laneAxis": "y",
         "spouseIndex": 0,
         "totalSpouses": 3,
@@ -187,6 +191,10 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          3,
+        ],
         "laneAxis": "y",
         "spouseIndex": 1,
         "totalSpouses": 3,
@@ -202,6 +210,10 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          4,
+        ],
         "laneAxis": "y",
         "spouseIndex": 2,
         "totalSpouses": 3,
@@ -565,6 +577,10 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          2,
+        ],
         "spouseIndex": 0,
         "totalSpouses": 3,
       },
@@ -579,6 +595,10 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          3,
+        ],
         "spouseIndex": 1,
         "totalSpouses": 3,
       },
@@ -593,6 +613,10 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
+        "couple": [
+          1,
+          4,
+        ],
         "spouseIndex": 2,
         "totalSpouses": 3,
       },

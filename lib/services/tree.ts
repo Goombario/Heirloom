@@ -281,8 +281,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     return parseDateComponents(p.BirthDate)?.year;
   }
 
-  function spouseOf(partner: TreePerson, children: TreePerson[]): TreeNode['spouses'][number] {
+  function spouseOf(partner: TreePerson, children: TreePerson[], marriageDate?: string | null): TreeNode['spouses'][number] {
+    const marriageYear = parseDateComponents(marriageDate)?.year;
     return {
+      ...(marriageYear !== undefined ? { marriageYear } : {}),
       id: partner.Id, name: displayFullName(partner), photoMediaId: photoMap.get(partner.Id) ?? null,
       ...getFocal(partner.Id), sex: partner.Sex, lifespan: lifespanOf(partner),
       age: computeAge(partner), birthYear: birthYearOf(partner),
@@ -410,7 +412,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     for (const fam of p.families) {
       if (fam.partner && !processedSpouseIds.has(fam.partner.Id) && !excludeAsSpouse.has(fam.partner.Id)) {
         processedSpouseIds.add(fam.partner.Id);
-        spouses.push(spouseOf(fam.partner, fam.children));
+        spouses.push(spouseOf(fam.partner, fam.children, fam.MarriageDate));
       }
     }
 
@@ -453,7 +455,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       for (const fam of p.families) {
         if (fam.partner && !processedSpouseIds.has(fam.partner.Id)) {
           processedSpouseIds.add(fam.partner.Id);
-          spouses.push(spouseOf(fam.partner, fam.children));
+          spouses.push(spouseOf(fam.partner, fam.children, fam.MarriageDate));
         }
       }
     }

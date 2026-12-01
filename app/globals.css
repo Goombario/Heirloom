@@ -3089,6 +3089,18 @@ html.dark .research-ws__side { background: transparent; }
    photo, but the name and dates keep full contrast. */
 .tree-card--step { box-shadow: none; border-style: dashed; border-color: var(--color-text-muted); }
 .tree-card--step img, .tree-card--step [class*="avatar-"] { opacity: 0.45; }
+/* Who married whom (#368): a ring numbered in marriage order where each spouse
+   line leaves a person with two or more partners, and the same number where it
+   arrives on the partner card. --lane is the line's offset from the card's
+   middle, --mark its colour. Bars (horizontal layout) put them on the bottom and
+   top edges. Full-contrast text; the colour is only the ring. */
+.tree-marriage-mark { position: absolute; z-index: 2; box-sizing: border-box; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--mark); background: var(--color-card); color: var(--color-text); font-size: 9.5px; font-weight: 700; line-height: 1; pointer-events: none; }
+.tree-marriage-mark--ring { right: -8px; top: calc(50% + var(--lane) - 8px); }
+.tree-marriage-mark--badge { left: -8px; top: calc(50% + var(--lane) - 8px); }
+.tree-marriage-mark--ring.is-bar { right: auto; top: auto; bottom: -8px; left: calc(50% + var(--lane) - 8px); }
+.tree-marriage-mark--badge.is-bar { top: -8px; left: calc(50% + var(--lane) - 8px); }
+.tree-couple-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 5; padding: 6px 9px; border-radius: 6px; background: var(--color-hero-bg); color: #fff; font-size: 11px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 4px 10px rgba(31, 41, 55, 0.25); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.react-flow__node:hover .tree-couple-tip { opacity: 1; }
 /* A step-child's card also says so in words (#365 R1), so the kind of link never
    rests on the dash pattern alone. Full-contrast text on the card colour. */
 .tree-step-tag { position: absolute; left: 4px; top: 4px; z-index: 1; padding: 0 6px; border: 1px solid var(--color-text-muted); border-radius: 999px; background: var(--color-card); color: var(--color-text); font-size: 10px; font-weight: 600; line-height: 14px; white-space: nowrap; pointer-events: none; }
