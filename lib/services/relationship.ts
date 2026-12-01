@@ -3,6 +3,8 @@ import { resolveTreeScope } from '@/lib/db/queries/trees';
 import { effectiveFirstName, primaryNickname } from '@/lib/db/queries/people';
 import type { RelationshipResult } from '@/lib/data/types';
 import { displayFullName } from '@/lib/utils/names';
+import { getFamilyEndDates } from '@/lib/db/queries/families';
+import { countsAsStepChild, type GuardMarriage } from '@/lib/tree/stepChildGuard';
 
 /** Minimal person row for relationship-path name labels. */
 interface PersonNameRow {
@@ -11,6 +13,7 @@ interface PersonNameRow {
   LastName: string | null;
   EffectiveFirstName: string | null;
   Nickname: string | null;
+  BirthDate: string | null;
 }
 
 interface FamilyRow {
@@ -19,6 +22,7 @@ interface FamilyRow {
   Partner2Id: number | null;
   HusbandId: number | null;
   WifeId: number | null;
+  MarriageDate: string | null;
 }
 
 interface FamilyPersonRow {
@@ -41,7 +45,7 @@ interface Parents { blood: Map<number, Set<number>>; step: Map<number, Set<numbe
 /** One edge of the family graph: `rel` is how the neighbour relates to this person
  *  ("child" = this person is the neighbour's child). `step` marks a stepchild link
  *  (#982, FTM's `_FREL` / `_MREL` Step). */
-interface Edge { to: number; rel: Step; step: boolean }
+interface Edge { to: number; rel: Step; step: boolean; family?: number }
 
 /**
  * GET /api/relationship logic. A blood relation is named before any path through
@@ -60,21 +64,22 @@ export async function getRelationshipService(
   );
   const treeId = scope.treeId;
 
-  const [peopleRes, familiesRes, fpRes] = await Promise.all([
+  const [peopleRes, familiesRes, fpRes, endDates] = await Promise.all([
     query(
-      `SELECT p."Id", p."FirstName", p."LastName",
+      `SELECT p."Id", p."FirstName", p."LastName", p."BirthDate",
               ${effectiveFirstName('p')} AS "EffectiveFirstName",
               ${primaryNickname('p')} AS "Nickname"
        FROM "People" p WHERE p."TreeId" = $1`,
       [treeId]
     ),
-    query('SELECT "Id", "Partner1Id", "Partner2Id", "HusbandId", "WifeId" FROM "Families" WHERE "TreeId" = $1', [treeId]),
+    query('SELECT "Id", "Partner1Id", "Partner2Id", "HusbandId", "WifeId", "MarriageDate" FROM "Families" WHERE "TreeId" = $1', [treeId]),
     query(
       `SELECT fp."FamiliesAsChildId", fp."ChildrenId", fp."Partner1Relationship", fp."Partner2Relationship" FROM "FamilyPerson" fp
        INNER JOIN "Families" f ON fp."FamiliesAsChildId" = f."Id"
        WHERE f."TreeId" = $1`,
       [treeId]
     ),
+    getFamilyEndDates(treeId),
   ]);
 
   const people = peopleRes.rows as PersonNameRow[];
@@ -84,11 +89,14 @@ export async function getRelationshipService(
   const familyPersons = fpRes.rows as FamilyPersonRow[];
 
   const graph = new Map<number, Edge[]>();
-  const link = (a: number, b: number, rel: Step, step: boolean) => {
+  const link = (a: number, b: number, rel: Step, step: boolean, family?: number) => {
     let edges = graph.get(a);
     if (!edges) graph.set(a, edges = []);
-    if (!edges.some((e) => e.to === b && e.rel === rel)) edges.push({ to: b, rel, step });
+    if (!edges.some((e) => e.to === b && e.rel === rel)) edges.push({ to: b, rel, step, ...(family !== undefined ? { family } : {}) });
   };
+  /** Each person's marriages, for the stepchild timing guard (#366). */
+  const guardOf = (f: FamilyRow): GuardMarriage => ({ id: f.Id, marriageDate: f.MarriageDate, endDate: endDates.get(f.Id) });
+  const marriagesOf = new Map<number, GuardMarriage[]>();
   /** Each person's blood and step parents, for telling half-siblings apart. */
   const parents: Parents = { blood: new Map(), step: new Map() };
 
@@ -96,8 +104,14 @@ export async function getRelationshipService(
     const fp1 = family.Partner1Id ?? family.HusbandId ?? null;
     const fp2 = family.Partner2Id ?? family.WifeId ?? null;
     if (fp1 && fp2) {
-      link(fp1, fp2, 'spouse', false);
-      link(fp2, fp1, 'spouse', false);
+      link(fp1, fp2, 'spouse', false, family.Id);
+      link(fp2, fp1, 'spouse', false, family.Id);
+    }
+    for (const id of new Set([fp1, fp2])) {
+      if (!id) continue;
+      let list = marriagesOf.get(id);
+      if (!list) marriagesOf.set(id, list = []);
+      list.push(guardOf(family));
     }
   }
 
@@ -121,13 +135,20 @@ export async function getRelationshipService(
     }
   }
 
+  /** Whether `childId`, `spouseId`'s child, fails the timing guard for the marriage on `edge` (#366). */
+  const childOfFormer = (edge: Edge, spouseId: number, childId: number): boolean => {
+    const family = edge.family !== undefined ? familyById.get(edge.family) : undefined;
+    if (!family) return false;
+    return !countsAsStepChild(peopleMap.get(childId)?.BirthDate, guardOf(family), marriagesOf.get(spouseId) ?? []);
+  };
+
   const toResult = (ids: number[], edges: Edge[]): RelationshipResult => {
     const path = ids.map((id, idx) => {
       const person = peopleMap.get(id);
       const name = person ? displayFullName(person) : 'Unknown';
       return { id, name, relationship: idx === 0 ? 'Start' : edges[idx - 1].rel };
     });
-    return { path, relationship: describeRelationship(edges, parents, ids), degree: path.length - 1 };
+    return { path, relationship: formerSpouseLabel(edges, ids, childOfFormer) ?? describeRelationship(edges, parents, ids), degree: path.length - 1 };
   };
 
   const spouse = (graph.get(person1Id) ?? []).find((e) => e.to === person2Id && e.rel === 'spouse');
@@ -200,6 +221,33 @@ function shortestPath(graph: Map<number, Edge[]>, from: number, to: number): { i
       }
       marriages.set(e.to, m);
       prev.set(e.to, { key: id, id, edge: e });
+    }
+  }
+  return null;
+}
+
+/**
+ * A spouse's descendant (or ancestor) reached through a marriage at one end of the
+ * path, where the child next to that spouse fails the stepchild timing guard
+ * (#366, ADR 0058): born after the marriage was over, so not a step-relation.
+ * Returns null when the guard doesn't apply. A recorded Step link never reaches
+ * here: it is a direct edge, which the path search prefers.
+ */
+function formerSpouseLabel(edges: Edge[], ids: number[], childOfFormer: (edge: Edge, spouseId: number, childId: number) => boolean): string | null {
+  if (edges.length < 2) return null;
+  const first = edges[0];
+  const last = edges[edges.length - 1];
+  if (first.rel === 'spouse' && last.rel !== 'spouse') {
+    const core = edges.slice(1);
+    if (core.every((e) => e.rel === 'parent' && !e.step) && childOfFormer(first, ids[1], ids[2])) {
+      return `${getKinshipTerm(0, core.length)} of a former spouse`;
+    }
+  }
+  if (last.rel === 'spouse' && first.rel !== 'spouse') {
+    const core = edges.slice(0, -1);
+    const n = ids.length;
+    if (core.every((e) => e.rel === 'child' && !e.step) && childOfFormer(last, ids[n - 2], ids[n - 3])) {
+      return `${getKinshipTerm(core.length, 0)}’s former spouse`;
     }
   }
   return null;

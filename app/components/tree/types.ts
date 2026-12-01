@@ -39,7 +39,8 @@ export interface TreeNode {
   /** The person was already reached elsewhere in this tree (pedigree collapse):
    *  a stub with no spouses or relatives, drawn as a faded repeat card (#13). */
   repeat?: true;
-  /** A partner's child from another marriage, drawn faded (#350). */
+  /** A stepchild of the person above: recorded as Step to them, or a partner's
+   *  child from another family (#366, ADR 0058). Drawn faded (#350). */
   step?: true;
 }
 
@@ -88,7 +89,14 @@ export interface Spouse {
   otherFamilies?: { partner: Spouse; children: TreeNode[] }[];
   /** A partner's other spouse drawn faded beside them (#350): whose partner. */
   stepOf?: number;
+  /** The year of this marriage, when known: the couple's hover tip (#368). */
+  marriageYear?: number;
 }
+
+/** One numbered marriage of a person with two or more partners (#368): `n` in
+ *  marriage order, the lane's colour, and the lane's offset from the card's middle
+ *  (across the line, as SpouseEdge draws it). */
+interface MarriageMark { n: number; color: string; lane: number }
 
 /**
  * Tagged union for Focus view mode. Stage A is fallback (focus has no parents),
@@ -116,6 +124,18 @@ export type FocusTrees =
       rightParentId: number | null;
     };
 
+/** A person as the chart-edge stub names them (#367). */
+export interface ChartEdgePerson { id: number; name: string; given: string }
+/** One of the start person's parent families (#367). `kind` is the start
+ *  person's link to it: a family with any non-birth link is named by that link. */
+export interface ChartEdgeParentFamily {
+  kind: 'Birth' | 'Adoption' | 'Foster' | 'Step' | 'Guardian' | 'Unknown';
+  rootOn: number;
+  parents: ChartEdgePerson[];
+}
+/** One of the start person's children (#367), with the other parent. */
+export interface ChartEdgeChild extends ChartEdgePerson { birthYear?: number; otherParent?: ChartEdgePerson }
+
 /**
  * Full tree data returned from API
  */
@@ -126,6 +146,13 @@ export interface TreeData {
   currentMode: 'descendants' | 'ancestors' | 'focus';
   suggestedMode: 'descendants' | 'ancestors' | 'focus';
   parents: { id: number; name: string }[];
+  /** The start person's parent families, birth first (#367): the Descendants
+   *  chart's "up a generation" stub. `rootOn` is the family's first-listed
+   *  partner, whom the chart re-roots on; the other partner shows beside them. */
+  rootParentFamilies?: ChartEdgeParentFamily[];
+  /** The start person's own children, oldest first (#367): the Ancestors
+   *  chart's "down a generation" stub. */
+  rootChildren?: ChartEdgeChild[];
   allPeople: {
     id: number;
     name: string;
@@ -176,8 +203,32 @@ export interface TreeCardNames {
 /**
  * Custom data attached to React Flow nodes
  */
+/** The chart-edge stub (#367): what lies past the start person's edge of the chart. */
+export interface ChartEdgeStub {
+  /** 'up' above the Descendants start person (their parents), 'down' below the
+   *  Ancestors start person (their children). */
+  direction: 'up' | 'down';
+  /** Horizontal layout: the stub sits on the start card's left. */
+  horizontal: boolean;
+  rootName: string;
+  parentFamilies: ChartEdgeParentFamily[];
+  children: ChartEdgeChild[];
+  /** Re-root on a person, keeping the view (the double-click path, #308). */
+  onGo: (personId: number) => void;
+}
+
 export interface FlowNodeData {
   person: TreeNode | Spouse;
+  /** A person with two or more partners (#368): a numbered ring where each of
+   *  their spouse lines leaves the card. */
+  marriageRings?: MarriageMark[];
+  /** A partner card of such a person (#368): the same number where its line
+   *  arrives, and who it married, for the hover tip. */
+  marriageBadge?: MarriageMark & { ofName: string };
+  /** Hovering a numbered partner card highlights that couple's line (#368). */
+  onCoupleHover?: (couple: [number, number] | null) => void;
+  /** Set only on the chart-edge stub node (#367). */
+  edgeStub?: ChartEdgeStub;
   isSpouse?: boolean;
   spouseIndex?: number;
   parentPersonId?: number;
@@ -255,6 +306,9 @@ export interface BranchEdgeData {
   colorblindMode?: boolean;
   spouseIndex?: number;   // which spouse this connector leads to (0-based)
   totalSpouses?: number;  // total number of spouses on the source node
+  /** A spouse line of a person with two or more partners: [person, partner],
+   *  for the hover and selection highlight (#368). */
+  couple?: [number, number];
   /** Spouse-connector lane axis: 'x' = horizontal lanes (vertical layout,
    *  default), 'y' = vertical lanes (horizontal layout, spouses stacked). */
   laneAxis?: 'x' | 'y';

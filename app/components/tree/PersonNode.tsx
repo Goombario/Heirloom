@@ -10,6 +10,8 @@ import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
 import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
 import { OtherMarriagesStack } from './OtherMarriagesStack';
+import { StepTag } from './StepTag';
+import { MarriageRings, MarriageBadge } from './MarriageMarks';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
 
@@ -54,6 +56,8 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   // A step-child or a partner's other marriage, drawn faded (#350). A click opens
   // them in the panel like any card; a double-click re-roots on them.
   const faded = ('stepOf' in person && person.stepOf !== undefined) || ('step' in person && !!person.step) || !!data.stepLine;
+  // A step-child itself (not their line below, nor a partner's other spouse) says so in words (#365).
+  const stepChild = !repeatOf && 'step' in person && !!person.step;
   // Another marriage not drawn here (#349): a stack behind the card re-roots on them.
   const stacked = !repeatOf && !!data.isSpouse && 'otherMarriage' in person && !!person.otherMarriage && !!personId && !!data.onPersonDoubleClick;
   const jumpToFull = useJumpToCard(repeatOf);
@@ -86,11 +90,15 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {repeatOf && <RepeatPill onJump={jumpToFull} />}
       {stacked && <OtherMarriagesStack name={displayName} step={4} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
+      <MarriageRings data={data} />
+      <MarriageBadge data={data} name={displayName} />
       {!repeatOf && data.twins?.[0] && <TwinBadge name={displayName} twin={data.twins[0]} />}
       <div
         data-person-id={personId || undefined}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
+        onMouseEnter={data.onCoupleHover ? () => data.onCoupleHover!([data.parentPersonId!, personId]) : undefined}
+        onMouseLeave={data.onCoupleHover ? () => data.onCoupleHover!(null) : undefined}
         className={`bg-card rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow overflow-hidden border border-border ${
           repeatOf ? 'tree-card--repeat' : `${faded ? 'tree-card--step ' : ''}${data.isSidebarSelected ? 'tree-card--picked' : data.isSelected ? 'tree-card--target' : ''}`
         }${relateClass(data.relate)}`}
@@ -132,6 +140,7 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
             </div>
           )}
           {data.showStatusMark !== false && <StatusMark status={status} size="tree" corner className="status-tree" label={statusLabel} />}
+          {stepChild && <StepTag />}
         </div>
 
         {/* Info Strip */}

@@ -6,7 +6,9 @@ import type { TreeNode, Spouse, FlowNode, LayoutOutput } from '@/app/components/
 
 // #350: with the Display option on, a partner's other marriages are drawn faded
 // beside them. Invented family: Walter married Clara (Abel, Bert); Clara had
-// married Henry first (Daisy), and in one case Ivar too (Erik).
+// married Henry first (Daisy), and in one case Ivar too (Erik). Since #366 (N1)
+// the switch draws only the other spouse; Daisy and Erik come from the service
+// as Walter's implied stepchildren (on Clara), and "Show step-children" owns them.
 
 const p = (id: number, name: string, birthYear: number, extra: Partial<TreeNode> = {}): TreeNode =>
   ({ id, name, photoMediaId: null, spouses: [], birthYear, ...extra });
@@ -19,9 +21,13 @@ const clara = (two: boolean): Spouse => sp(2, 'Clara', {
     ...(two ? [{ partner: sp(7, 'Ivar'), children: [p(8, 'Erik', 1879)] }] : []),
   ],
 });
-const walter = (two = false) => p(1, 'Walter', 1852, {
+const walter = (two = false, stepKids = true) => p(1, 'Walter', 1852, {
   spouses: [clara(two)],
-  children: [p(5, 'Abel', 1883, { otherParentId: 2 }), p(6, 'Bert', 1885, { otherParentId: 2 })],
+  children: [
+    p(5, 'Abel', 1883, { otherParentId: 2 }), p(6, 'Bert', 1885, { otherParentId: 2 }),
+    ...(stepKids ? [p(4, 'Daisy', 1877, { otherParentId: 2, step: true as const })] : []),
+    ...(stepKids && two ? [p(8, 'Erik', 1879, { otherParentId: 2, step: true as const })] : []),
+  ],
 });
 
 const layout = (t: TreeNode): LayoutOutput => computeStandardLayout(withStepFamilies(t), 'descendants', 'vertical');
@@ -91,6 +97,21 @@ describe('below the start person, and off', () => {
     expect(card(out, 3).data.person).toMatchObject({ stepOf: 2 });
     expect(lineTo(out, 4).source).toBe(card(out, 3).id);
     noOverlap(out);
+  });
+
+  test('with Show step-children off, only the other spouse is drawn', () => {
+    const out = layout(walter(false, false));
+    expect(card(out, 3).data.person).toMatchObject({ stepOf: 2 });
+    expect(out.nodes.some((n) => n.type === 'person' && n.data.person.id === 4)).toBe(false);
+    noOverlap(out);
+  });
+
+  test("a stepchild not from that marriage stays on the partner's card", () => {
+    const t = walter();
+    t.children!.push(p(11, 'Gus', 1880, { otherParentId: 2, step: true }));
+    const out = layout(t);
+    expect(lineTo(out, 4).source).toBe(card(out, 3).id);
+    expect(lineTo(out, 11).source).toBe(card(out, 2).id);
   });
 
   test('without the option the chart is unchanged', () => {

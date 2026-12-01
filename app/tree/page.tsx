@@ -79,6 +79,13 @@ function TreePageContent() {
     if (!guardNavigation()) return;
     selectPerson(personId, { keepMode: true });
   }, [guardNavigation, selectPerson]);
+  // The way past the start person's edge of the chart (#367).
+  const chartEdge = useMemo(() => (treeData ? {
+    rootId: treeData.currentRootId,
+    rootName: treeData.tree.name,
+    parentFamilies: treeData.rootParentFamilies ?? [],
+    children: treeData.rootChildren ?? [],
+  } : undefined), [treeData]);
   // "How are they related?" (#256): Shift-click, or the panel's button then a click.
   // Desktop only: the phone tree has no panel button and no Shift key.
   const { activeTreeId } = useTree();
@@ -281,6 +288,7 @@ function TreePageContent() {
               onReady={onFlowReady}
               onPersonClick={guardedSidebarSelect}
               onPersonDoubleClick={guardedPersonDoubleClick}
+              chartEdge={chartEdge}
               onPersonMenu={setMenu}
               onAddParent={canAddParent ? onAddParent : undefined}
               onPaneClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}

@@ -123,6 +123,10 @@ describe("the birth parent's chart", () => {
     expect(kids(t)).toEqual([
       { id: ids.Eve, other: undefined, step: undefined, repeat: undefined },
       { id: ids.Fay, other: undefined, step: undefined, repeat: undefined },
+      // Tom's children with Ann, born before he married Bea: her implied
+      // stepchildren (#366), on Tom's card.
+      { id: ids.Cal, other: ids.Tom, step: true, repeat: undefined },
+      { id: ids.Dee, other: ids.Tom, step: true, repeat: undefined },
     ]);
   });
 

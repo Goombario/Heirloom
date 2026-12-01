@@ -4,11 +4,13 @@ import { NotFoundError } from '@/lib/data/errors';
 import { formatYearForDisplay, parseDateComponents } from '@/lib/date-utils';
 import { displayFullName } from '@/lib/utils/names';
 import type { Person, Family } from '@/lib/db/schema';
-import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts } from '@/app/components/tree/types';
+import { TREE_SECOND_NAME_TYPES, type TreeData, type TreeNode, type Spouse, type FocusTrees, type TreeLifespan, type TreeCardNames, type TreeSecondNameType, type TreeCardFacts, type ChartEdgeParentFamily, type ChartEdgeChild, type ChartEdgePerson } from '@/app/components/tree/types';
 import { getTreeCardNameVariants } from '@/lib/db/queries/name-variants';
 import { getTreeCardFacts, type TreeCardFactRow } from '@/lib/db/queries/tree-card-facts';
 import { primaryPhotoJoin } from '@/lib/db/queries/media-tags';
 import { pickDefaultRoot } from '@/lib/tree/defaultRoot';
+import { getFamilyEndDates } from '@/lib/db/queries/families';
+import { countsAsStepChild, type GuardMarriage } from '@/lib/tree/stepChildGuard';
 
 /**
  * The columns the tree is built from. The whole tree is read on every load, so
@@ -70,7 +72,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
   );
   const treeId = scope.treeId;
 
-  const [peopleRes, familiesRes, fpRes, photosRes, variantRows, factRows] = await Promise.all([
+  const [peopleRes, familiesRes, fpRes, photosRes, variantRows, factRows, endDates] = await Promise.all([
     query(
       // One grouped pass over the tree's name variants, joined once, instead of
       // three lookups per person (#1270). A person has at most one primary name
@@ -108,6 +110,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     ),
     getTreeCardNameVariants(treeId),
     getTreeCardFacts(treeId),
+    getFamilyEndDates(treeId),
   ]);
 
   const allPeople = peopleRes.rows as TreePerson[];
@@ -278,8 +281,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     return parseDateComponents(p.BirthDate)?.year;
   }
 
-  function spouseOf(partner: TreePerson, children: TreePerson[]): TreeNode['spouses'][number] {
+  function spouseOf(partner: TreePerson, children: TreePerson[], marriageDate?: string | null): TreeNode['spouses'][number] {
+    const marriageYear = parseDateComponents(marriageDate)?.year;
     return {
+      ...(marriageYear !== undefined ? { marriageYear } : {}),
       id: partner.Id, name: displayFullName(partner), photoMediaId: photoMap.get(partner.Id) ?? null,
       ...getFocal(partner.Id), sex: partner.Sex, lifespan: lifespanOf(partner),
       age: computeAge(partner), birthYear: birthYearOf(partner),
@@ -318,6 +323,58 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     });
   }
 
+  /** A family as the stepchild guard reads it. */
+  const guardOf = (fam: TreeFamily): GuardMarriage => ({ id: fam.Id, marriageDate: fam.MarriageDate, endDate: endDates.get(fam.Id) });
+
+  /**
+   * A person's implied stepchildren (#366, ADR 0058): each spouse's children from
+   * their other families who aren't the person's own child, nor the spouse's own
+   * stepchild there, and who pass the timing guard for that marriage. Each hangs
+   * from the spouse (their birth parent), as a recorded stepchild does. `own` is
+   * the set of children the person already has a line to.
+   */
+  function impliedStepChildrenOf(p: PersonWithFamilies, own: Set<number>): { child: TreePerson; otherParentId: number }[] {
+    const out: { child: TreePerson; otherParentId: number }[] = [];
+    const seen = new Set(own);
+    seen.add(p.Id);
+    for (const fam of p.families) {
+      const spouse = fam.partner ? personMap.get(fam.partner.Id) : undefined;
+      if (!spouse) continue;
+      const theirs = spouse.families.map(guardOf);
+      for (const other of spouse.families) {
+        if (other.Id === fam.Id || other.partner?.Id === p.Id) continue;
+        for (const child of other.children) {
+          if (seen.has(child.Id) || isStepOf(other, child.Id, spouse.Id)) continue;
+          if (!countsAsStepChild(child.BirthDate, guardOf(fam), theirs)) continue;
+          seen.add(child.Id);
+          out.push({ child, otherParentId: spouse.Id });
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Implied stepchildren wait until the rest of the chart is built (#366): a child
+   * a spouse had with someone else is often drawn in their own birth line on the
+   * same chart (two brothers who married the same woman in turn), and must stand
+   * there in full, not as a stepchild with a repeat where they belong.
+   * `buildTree` drains the queue: a child not drawn by then hangs from the spouse.
+   */
+  type Deferred = { node: TreeNode; child: PersonWithFamilies; otherParentId: number; stopAtId?: number; excludeAsSpouse: Set<number>; excludeChildIds: Set<number> };
+  const deferred: Deferred[] = [];
+  function buildTree(build: () => TreeNode): TreeNode {
+    deferred.length = 0;
+    const tree = build();
+    while (deferred.length > 0) {
+      const d = deferred.shift()!;
+      if (visitedIds.has(d.child.Id)) continue;
+      const built = buildNode(d.child, d.otherParentId, d.stopAtId, d.excludeAsSpouse, d.excludeChildIds);
+      d.node.children = [...(d.node.children ?? []), { ...built, step: true }];
+    }
+    return tree;
+  }
+
   function buildNode(
     p: PersonWithFamilies,
     otherParentId?: number,
@@ -335,8 +392,12 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     visitedIds.add(p.Id);
 
     const children: TreeNode[] = [];
+    let implied: { child: TreePerson; otherParentId: number }[] = [];
     if (stopAtId === undefined || p.Id !== stopAtId) {
-      for (const { child, otherParentId: childOtherParentId, step } of childLinksOf(p)) {
+      const links = childLinksOf(p);
+      implied = impliedStepChildrenOf(p, new Set(links.map((l) => l.child.Id)))
+        .filter((l) => !excludeChildIds.has(l.child.Id));
+      for (const { child, otherParentId: childOtherParentId, step } of links) {
         if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
         const childPerson = personMap.get(child.Id);
         if (childPerson) {
@@ -351,16 +412,21 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     for (const fam of p.families) {
       if (fam.partner && !processedSpouseIds.has(fam.partner.Id) && !excludeAsSpouse.has(fam.partner.Id)) {
         processedSpouseIds.add(fam.partner.Id);
-        spouses.push(spouseOf(fam.partner, fam.children));
+        spouses.push(spouseOf(fam.partner, fam.children, fam.MarriageDate));
       }
     }
 
-    return {
+    const node: TreeNode = {
       id: p.Id, name: displayFullName(p), photoMediaId: photoMap.get(p.Id) ?? null,
       ...getFocal(p.Id), sex: p.Sex, lifespan: lifespanOf(p), age: computeAge(p),
       birthYear: birthYearOf(p), isDeceased: deceased(p.IsDeceased),
       spouses, otherParentId, children: children.length > 0 ? children : undefined,
     };
+    for (const l of implied) {
+      const child = personMap.get(l.child.Id);
+      if (child) deferred.push({ node, child, otherParentId: l.otherParentId, stopAtId, excludeAsSpouse, excludeChildIds });
+    }
+    return node;
   }
 
   function buildAncestorNode(p: PersonWithFamilies, isRoot = false): TreeNode {
@@ -389,7 +455,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       for (const fam of p.families) {
         if (fam.partner && !processedSpouseIds.has(fam.partner.Id)) {
           processedSpouseIds.add(fam.partner.Id);
-          spouses.push(spouseOf(fam.partner, fam.children));
+          spouses.push(spouseOf(fam.partner, fam.children, fam.MarriageDate));
         }
       }
     }
@@ -486,25 +552,25 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     if (parentPersons.length > 0) {
       focusLeftParentId = parentPersons[0].Id;
       visitedIds.clear();
-      leftTree = buildNode(findAncestorSubtreeRoot(parentPersons[0]), undefined, parentPersons[0].Id, leftExclude);
+      leftTree = buildTree(() => buildNode(findAncestorSubtreeRoot(parentPersons[0]), undefined, parentPersons[0].Id, leftExclude));
     }
     if (parentPersons.length > 1) {
       focusRightParentId = parentPersons[1].Id;
       visitedIds.clear();
-      rightTree = buildNode(findAncestorSubtreeRoot(parentPersons[1]), undefined, parentPersons[1].Id, rightExclude);
+      rightTree = buildTree(() => buildNode(findAncestorSubtreeRoot(parentPersons[1]), undefined, parentPersons[1].Id, rightExclude));
     }
 
     visitedIds.clear();
     const centerRoot = parentPersons.length > 0 ? parentPersons[0] : root;
-    centerTree = buildNode(centerRoot);
+    centerTree = buildTree(() => buildNode(centerRoot));
   }
 
   const treeData =
     mode === 'focus'
-      ? (leftTree ?? rightTree ?? centerTree ?? buildNode(root))
+      ? (leftTree ?? rightTree ?? centerTree ?? buildTree(() => buildNode(root)))
       : mode === 'ancestors'
         ? buildAncestorNode(root, true)
-        : buildNode(root);
+        : buildTree(() => buildNode(root));
 
   const parentFamilies = familiesByChildId.get(root!.Id) ?? [];
 
@@ -518,6 +584,29 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       parents.push({ id: famP2, name: displayFullName(personMap.get(famP2)!) });
     }
   }
+
+  // The chart-edge stubs (#367): where "up a generation" and "down a generation" go.
+  const edgePerson = (p: TreePerson): ChartEdgePerson => ({ id: p.Id, name: displayFullName(p), given: p.EffectiveFirstName || p.FirstName || displayFullName(p) });
+  const KIND_ORDER: ChartEdgeParentFamily['kind'][] = ['Birth', 'Adoption', 'Foster', 'Step', 'Guardian', 'Unknown'];
+  const rootParentFamilies: ChartEdgeParentFamily[] = [];
+  for (const fam of parentFamilies) {
+    const people = [p1(fam), p2(fam)].map((id) => (id ? personMap.get(id) : undefined)).filter((x): x is PersonWithFamilies => !!x);
+    if (people.length === 0) continue;
+    const link = familyPersons.find((fp) => fp.FamiliesAsChildId === fam.Id && fp.ChildrenId === root!.Id);
+    const rels = [link?.Partner1Relationship, link?.Partner2Relationship].map((r) => r || 'Birth');
+    const kind = (KIND_ORDER.slice(1).find((k) => rels.includes(k) && k !== 'Unknown')
+      ?? (rels.every((r) => r === 'Unknown') ? 'Unknown' : 'Birth')) as ChartEdgeParentFamily['kind'];
+    rootParentFamilies.push({ kind, rootOn: people[0].Id, parents: people.map(edgePerson) });
+  }
+  rootParentFamilies.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
+  const rootChildren: ChartEdgeChild[] = [];
+  for (const fam of root.families) {
+    for (const child of fam.children) {
+      if (rootChildren.some((c) => c.id === child.Id) || isStepOf(fam, child.Id, root.Id)) continue;
+      rootChildren.push({ ...edgePerson(child), birthYear: birthYearOf(child), ...(fam.partner ? { otherParent: edgePerson(fam.partner) } : {}) });
+    }
+  }
+  rootChildren.sort((a, b) => (a.birthYear ?? 1e9) - (b.birthYear ?? 1e9));
 
   const allPeopleList = Array.from(personMap.values())
     .sort((a, b) => displayFullName(a).localeCompare(displayFullName(b)))
@@ -605,6 +694,8 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     currentMode: mode,
     suggestedMode,
     parents,
+    rootParentFamilies,
+    rootChildren,
     allPeople: allPeopleList,
     ...(focusTrees ? { focusTrees } : {}),
     cardNames,

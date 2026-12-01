@@ -542,6 +542,16 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         // A faded other spouse (#350) hangs off the partner it married, on a
         // dashed line of its own. A person's own marriages are always solid,
         // with or without children.
+        // Two or more partners (#368): number each marriage, in marriage order, with
+        // a ring where its line leaves the person and the same number where it
+        // arrives, so a line running behind an earlier partner's card can't read
+        // as that partner's marriage.
+        const ownIdx = ownSpouses(personData.spouses).indexOf(sp);
+        if (totalSpouses > 1 && ownIdx >= 0) {
+          const mark = { n: ownIdx + 1, color: connectorColor, lane: laneOf(personData.spouses, sp) };
+          (mainCard.data.marriageRings ??= []).push(mark);
+          partnerCard.data.marriageBadge = { ...mark, ofName: personData.name };
+        }
         const stepFrom = sp.stepOf !== undefined ? personData.spouses!.findIndex((o) => o.id === sp.stepOf && o.stepOf === undefined) : -1;
         edges.push(stepFrom >= 0 ? {
           id: `${prefix}spouse-${sp.stepOf}-${sp.id}-step`,
@@ -560,7 +570,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           style: onStepLine
             ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' }
             : { stroke: connectorColor, strokeWidth: 2 },
-          data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses },
+          data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses, ...(totalSpouses > 1 ? { couple: [personData.id, sp.id] as [number, number] } : {}) },
           sourceHandle: 'right',
           targetHandle: 'left',
         });
