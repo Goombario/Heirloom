@@ -751,3 +751,21 @@ export async function getFamiliesCount(treeId: number): Promise<number> {
     );
     return parseInt(result.rows[0].count, 10);
 }
+
+/**
+ * Each family's ending by divorce or annulment, for the stepchild timing guard
+ * (#366, `lib/tree/stepChildGuard.ts`): the earliest such event per family. A
+ * separation, or a divorce only filed (DIVF), doesn't end the marriage, so it
+ * doesn't count here.
+ */
+export async function getFamilyEndDates(treeId: number): Promise<Map<number, string>> {
+    const result = await query(
+        `SELECT DISTINCT ON (ev."FamilyId") ev."FamilyId", ev."Date"
+           FROM "Events" ev
+          WHERE ev."TreeId" = $1 AND ev."FamilyId" IS NOT NULL
+            AND ev."Type" IN ('DIV', 'ANUL') AND ev."Date" IS NOT NULL
+          ORDER BY ev."FamilyId", "SortableYear"(ev."Date") ASC NULLS LAST, ev."Id"`,
+        [treeId]
+    );
+    return new Map((result.rows as { FamilyId: number; Date: string }[]).map((r) => [r.FamilyId, r.Date]));
+}

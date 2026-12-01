@@ -9,6 +9,8 @@ import { getTreeCardNameVariants } from '@/lib/db/queries/name-variants';
 import { getTreeCardFacts, type TreeCardFactRow } from '@/lib/db/queries/tree-card-facts';
 import { primaryPhotoJoin } from '@/lib/db/queries/media-tags';
 import { pickDefaultRoot } from '@/lib/tree/defaultRoot';
+import { getFamilyEndDates } from '@/lib/db/queries/families';
+import { countsAsStepChild, type GuardMarriage } from '@/lib/tree/stepChildGuard';
 
 /**
  * The columns the tree is built from. The whole tree is read on every load, so
@@ -70,7 +72,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
   );
   const treeId = scope.treeId;
 
-  const [peopleRes, familiesRes, fpRes, photosRes, variantRows, factRows] = await Promise.all([
+  const [peopleRes, familiesRes, fpRes, photosRes, variantRows, factRows, endDates] = await Promise.all([
     query(
       // One grouped pass over the tree's name variants, joined once, instead of
       // three lookups per person (#1270). A person has at most one primary name
@@ -108,6 +110,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     ),
     getTreeCardNameVariants(treeId),
     getTreeCardFacts(treeId),
+    getFamilyEndDates(treeId),
   ]);
 
   const allPeople = peopleRes.rows as TreePerson[];
@@ -318,6 +321,37 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     });
   }
 
+  /** A family as the stepchild guard reads it. */
+  const guardOf = (fam: TreeFamily): GuardMarriage => ({ id: fam.Id, marriageDate: fam.MarriageDate, endDate: endDates.get(fam.Id) });
+
+  /**
+   * A person's implied stepchildren (#366, ADR 0058): each spouse's children from
+   * their other families who aren't the person's own child, nor the spouse's own
+   * stepchild there, and who pass the timing guard for that marriage. Each hangs
+   * from the spouse (their birth parent), as a recorded stepchild does. `own` is
+   * the set of children the person already has a line to.
+   */
+  function impliedStepChildrenOf(p: PersonWithFamilies, own: Set<number>): { child: TreePerson; otherParentId: number }[] {
+    const out: { child: TreePerson; otherParentId: number }[] = [];
+    const seen = new Set(own);
+    seen.add(p.Id);
+    for (const fam of p.families) {
+      const spouse = fam.partner ? personMap.get(fam.partner.Id) : undefined;
+      if (!spouse) continue;
+      const theirs = spouse.families.map(guardOf);
+      for (const other of spouse.families) {
+        if (other.Id === fam.Id || other.partner?.Id === p.Id) continue;
+        for (const child of other.children) {
+          if (seen.has(child.Id) || isStepOf(other, child.Id, spouse.Id)) continue;
+          if (!countsAsStepChild(child.BirthDate, guardOf(fam), theirs)) continue;
+          seen.add(child.Id);
+          out.push({ child, otherParentId: spouse.Id });
+        }
+      }
+    }
+    return out;
+  }
+
   function buildNode(
     p: PersonWithFamilies,
     otherParentId?: number,
@@ -336,7 +370,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
     const children: TreeNode[] = [];
     if (stopAtId === undefined || p.Id !== stopAtId) {
-      for (const { child, otherParentId: childOtherParentId, step } of childLinksOf(p)) {
+      const links = childLinksOf(p);
+      const implied = impliedStepChildrenOf(p, new Set(links.map((l) => l.child.Id)))
+        .map((l) => ({ ...l, step: true }));
+      for (const { child, otherParentId: childOtherParentId, step } of [...links, ...implied]) {
         if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
         const childPerson = personMap.get(child.Id);
         if (childPerson) {

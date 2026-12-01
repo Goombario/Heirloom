@@ -39,7 +39,8 @@ export interface TreeNode {
   /** The person was already reached elsewhere in this tree (pedigree collapse):
    *  a stub with no spouses or relatives, drawn as a faded repeat card (#13). */
   repeat?: true;
-  /** A partner's child from another marriage, drawn faded (#350). */
+  /** A stepchild of the person above: recorded as Step to them, or a partner's
+   *  child from another family (#366, ADR 0058). Drawn faded (#350). */
   step?: true;
 }
 
