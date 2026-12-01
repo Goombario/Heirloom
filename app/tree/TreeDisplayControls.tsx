@@ -67,7 +67,8 @@ export interface TreeDisplayProps {
     /** Compact (today) or Even (#250). */
     arrangement: TreeArrangement;
     onArrangementChange: (v: TreeArrangement) => void;
-    /** The Even ancestors chart's dashed slots for unknown parents. */
+    /** Ancestors only: the Even chart's dashed slots and the Compact chart's
+     *  stubs for unknown parents (no other view draws them). */
     showGaps: boolean;
     onShowGapsChange: (v: boolean) => void;
     /** A partner's other marriages, drawn faded (#350); descendants only. */
@@ -75,6 +76,9 @@ export interface TreeDisplayProps {
     onStepFamiliesChange: (v: boolean) => void;
     stepChildren: boolean;
     onStepChildrenChange: (v: boolean) => void;
+    /** Partner cards faded so the bloodline reads alone; descendants only. */
+    mutePartners: boolean;
+    onMutePartnersChange: (v: boolean) => void;
     /** The tree's view; focus has no arrangement. */
     view: 'descendants' | 'ancestors' | 'focus';
 }
@@ -99,7 +103,7 @@ export function TreeDisplayControls({
     barZoomThreshold, onBarZoomThresholdChange,
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
-    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, view,
+    underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -217,7 +221,8 @@ export function TreeDisplayControls({
 
             <DisplaySwitch label={t('show_ages')} checked={showAges} onChange={onShowAgesChange} />
             <DisplaySwitch label={t('show_living_status')} checked={showStatus} onChange={onShowStatusChange} />
-            <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />
+            {view === 'ancestors' && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+            {view === 'descendants' && <DisplaySwitch label={t('fade_partners')} checked={mutePartners} onChange={onMutePartnersChange} />}
             {view !== 'ancestors' && <DisplaySwitch label={t('show_step_children')} checked={stepChildren} onChange={onStepChildrenChange} />}
             {view === 'descendants' && <DisplaySwitch label={t('show_step_families')} checked={stepFamilies} onChange={onStepFamiliesChange} />}
             <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />

@@ -31,6 +31,7 @@ export function useTreeDisplayPrefs() {
     const [showGaps, setShowGapsState] = useState(true);
     const [stepFamilies, setStepFamiliesState] = useState(false);
     const [stepChildren, setStepChildrenState] = useState(false);
+    const [mutePartners, setMutePartnersState] = useState(false);
 
     // Read persisted prefs after mount (server render + first client paint use the
     // defaults, so there is no hydration mismatch).
@@ -48,6 +49,7 @@ export function useTreeDisplayPrefs() {
             setShowGapsState(localStorage.getItem('treeShowGaps') !== 'false');
             setStepFamiliesState(localStorage.getItem('treeStepFamilies') === 'true');
             setStepChildrenState(localStorage.getItem('treeStepChildren') === 'true');
+            setMutePartnersState(localStorage.getItem('treeMutePartners') === 'true');
             // Partners › One couple card (#248), dropped after 1.3.1-rc.2.
             localStorage.removeItem('treePartners');
             // Debug-only card styles with no switch anywhere, removed by #271.
@@ -125,7 +127,15 @@ export function useTreeDisplayPrefs() {
         else localStorage.removeItem('treeStepChildren');
     }, []);
 
+    // Partner cards faded in descendants, so the bloodline reads alone: off unless turned on.
+    const setMutePartners = useCallback((value: boolean) => {
+        setMutePartnersState(value);
+        if (value) localStorage.setItem('treeMutePartners', 'true');
+        else localStorage.removeItem('treeMutePartners');
+    }, []);
+
     return {
+        mutePartners, setMutePartners,
         stepFamilies, setStepFamilies,
         stepChildren, setStepChildren,
         showGaps, setShowGaps,

@@ -3194,6 +3194,7 @@
     "depth": "Depth",
     "show_ages": "Show ages",
     "show_living_status": "Show living status",
+    "fade_partners": "Fade partners",
     "show_empty_slots": "Show empty parent slots",
     "show_step_children": "Show step-children",
     "show_step_families": "Show partners’ other marriages",

@@ -133,3 +133,4 @@ What this makes easy, what it makes hard, and what invariant must now be maintai
 | [0056](0056-the-sort-year-reads-bc-and-short-years.md) | The sort year reads B.C. and short years as cards show them | dates |
 | [0057](0057-a-patch-release-never-changes-the-schema.md) | A patch release never changes the database schema | releases / database |
 | [0058](0058-step-relations-are-dashed-and-named.md) | Step-relations on the tree are dashed, faded and named | tree |
+| [0059](0059-every-marriage-of-a-remarried-person-is-coloured.md) | Every marriage of a person with several partners is coloured | tree |

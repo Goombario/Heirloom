@@ -18,17 +18,41 @@ describe('numbered marriages', () => {
   for (const orientation of ['vertical', 'horizontal'] as const) {
     test(`${orientation}: a ring per marriage on the person, the same number on each partner, on its lane`, () => {
       const out = computeStandardLayout(tom([sp(2, 'Ann', { marriageYear: 1889 }), sp(3, 'Bea')]), 'descendants', orientation);
+      // The partner beside Tom gets one mark in the gap; the later one a ring and a badge.
       const rings = card(out, 1, false).data.marriageRings!;
-      expect(rings.map((r) => r.n)).toEqual([1, 2]);
-      expect(rings[0].lane).toBeLessThan(rings[1].lane);
+      expect(rings.map((r) => r.n)).toEqual([2]);
       const [ann, bea] = [card(out, 2, true).data.marriageBadge!, card(out, 3, true).data.marriageBadge!];
       expect([ann.n, bea.n, ann.ofName]).toEqual([1, 2, 'Tom']);
-      expect([ann.lane, bea.lane]).toEqual([rings[0].lane, rings[1].lane]);
-      expect(ann.color).toBe(rings[0].color);
+      expect(ann.gap).toBeGreaterThan(0);
+      expect(bea.gap).toBeUndefined();
+      expect(ann.lane).toBeLessThan(bea.lane);
+      expect(bea.lane).toBe(rings[0].lane);
+      expect(bea.color).toBe(rings[0].color);
       const lines = out.edges.filter((e) => e.type === 'spouse').map((e) => (e.data as { couple?: number[] }).couple);
       expect(lines).toEqual([[1, 2], [1, 3]]);
     });
   }
+
+  // ADR 0059: a childless marriage is coloured too, so the lines and marks of a
+  // person with two or more partners always tell the marriages apart.
+  test('a childless partner still gets their own colour, and the children theirs', () => {
+    const out = computeStandardLayout(p(1, 'Tom', 1868, {
+      spouses: [sp(2, 'Ann'), sp(3, 'Bea', { hasChildren: false })],
+      children: [p(5, 'Carl', 1890, { otherParentId: 2 })],
+    }), 'descendants', 'vertical');
+    const [ann, bea] = [card(out, 2, true).data.marriageBadge!, card(out, 3, true).data.marriageBadge!];
+    expect(ann.color).not.toBe('var(--color-tree-edge)');
+    expect(bea.color).not.toBe('var(--color-tree-edge)');
+    expect(ann.color).not.toBe(bea.color);
+    const carl = out.edges.find((e) => e.target === card(out, 5, false).id)!;
+    expect(carl.style?.stroke).toBe(ann.color);
+    expect((carl.data as { shapeIndex?: number }).shapeIndex).toBe(0);
+  });
+
+  test('every partner card names who they married, for the hover tip', () => {
+    const out = computeStandardLayout(p(1, 'Tom', 1868, { spouses: [sp(2, 'Ann')] }), 'descendants', 'vertical');
+    expect(card(out, 2, true).data.coupleOf).toBe('Tom');
+  });
 
   test('one partner gets no marks', () => {
     const out = computeStandardLayout(p(1, 'Tom', 1868, { spouses: [sp(2, 'Ann')] }), 'descendants', 'vertical');
