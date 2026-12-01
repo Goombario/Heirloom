@@ -40,6 +40,16 @@ function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNodeData>) {
     firstItem.current?.focus();
     const onDoc = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        const items = Array.from(wrap.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+        if (items.length === 0) return;
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLButtonElement);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+          : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next].focus();
+        return;
+      }
       if (e.key !== 'Escape') return;
       setOpen(false);
       wrap.current?.querySelector<HTMLButtonElement>('.tree-edge-stub__pill')?.focus();
@@ -79,7 +89,6 @@ function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNodeData>) {
       <button
         type="button"
         className="tree-edge-stub__pill nodrag nopan focus-ring"
-        aria-label={aria}
         title={aria}
         {...(single == null ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': open } : {})}
         onClick={(e) => { e.stopPropagation(); if (single != null) go(single); else setOpen((o) => !o); }}
@@ -87,6 +96,8 @@ function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNodeData>) {
       >
         <Icon className="tree-edge-stub__icon" aria-hidden="true" />
         <span className="tree-edge-stub__text">{label}</span>
+        {/* The visible label starts the accessible name (WCAG 2.5.3); the rest is for screen readers. */}
+        <span className="sr-only">, {aria}</span>
       </button>
       {open && (
         <div role="menu" aria-label={up ? t('edge_menu_up') : t('edge_menu_down')} className="tree-edge-stub__menu nodrag nopan nowheel">

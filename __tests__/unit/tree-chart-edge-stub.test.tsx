@@ -32,16 +32,23 @@ function renderStub(stub: Partial<ChartEdgeStub>) {
 describe('chart-edge stub', () => {
   it("names the one parent family and goes straight to its first-listed partner", () => {
     const { getByRole, onGo } = renderStub({});
-    const pill = getByRole('button', { name: 'Go up to Tom Smith’s parents, Abe Smith & Ida Kerr' });
-    expect(pill.textContent).toBe('Abe & Ida');
+    const pill = getByRole('button', { name: /^Abe & Ida\s*, Go up to Tom Smith’s parents, Abe Smith & Ida Kerr$/ });
+    expect(pill.querySelector('.tree-edge-stub__text')?.textContent).toBe('Abe & Ida');
     fireEvent.click(pill);
     expect(onGo).toHaveBeenCalledWith(2);
   });
 
   it('opens a menu of parent families when there are several, birth first', () => {
     const { getByRole, getAllByRole, onGo } = renderStub({ parentFamilies: [abeIda, louMay] });
-    fireEvent.click(getByRole('button', { name: 'Choose which of Tom Smith’s parent families to go up to' }));
+    fireEvent.click(getByRole('button', { name: /Choose which of Tom Smith’s parent families to go up to$/ }));
     const items = getAllByRole('menuitem');
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(document, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(document, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(document, { key: 'End' });
+    expect(document.activeElement).toBe(items[1]);
     expect(items.map((i) => i.textContent)).toEqual(['Abe Smith & Ida KerrBirth parents', 'Lou Reed & May ReedAdoptive parents']);
     fireEvent.click(items[1]);
     expect(onGo).toHaveBeenCalledWith(4);
@@ -49,8 +56,8 @@ describe('chart-edge stub', () => {
 
   it('lists the children below the Ancestors start person, with the other parent', () => {
     const { getByRole, getAllByRole, onGo } = renderStub({ direction: 'down', children: kids });
-    const pill = getByRole('button', { name: 'Choose which of Tom Smith’s 2 children to go down to' });
-    expect(pill.textContent).toBe('Children · 2');
+    const pill = getByRole('button', { name: /^Children · 2\s*, Choose which of Tom Smith’s 2 children to go down to$/ });
+    expect(pill.querySelector('.tree-edge-stub__text')?.textContent).toBe('Children · 2');
     fireEvent.click(pill);
     expect(getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Carl Smith1890 · with Ann', 'Dora Smith1893 · with Ann']);
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -60,7 +67,7 @@ describe('chart-edge stub', () => {
 
   it('goes straight to an only child', () => {
     const { getByRole, onGo } = renderStub({ direction: 'down', children: [kids[0]] });
-    fireEvent.click(getByRole('button', { name: 'Go down to Carl Smith' }));
+    fireEvent.click(getByRole('button', { name: /Go down to Carl Smith$/ }));
     expect(onGo).toHaveBeenCalledWith(10);
   });
 });
