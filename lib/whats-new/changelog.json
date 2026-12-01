@@ -18,6 +18,16 @@
         "ru": "Новый параметр вида «Показывать другие браки супругов» бледно рисует других супругов и их детей."
       },
       {
+        "en": "A new Display option, “Show step-children”, draws recorded stepchildren faded on a dashed line, and the relationship calculator now names half-siblings and step-relations.",
+        "fr": "Une nouvelle option d'affichage, « Afficher les enfants du conjoint », dessine en estompé, sur un trait pointillé, les beaux-enfants enregistrés, et le calculateur de parenté nomme désormais les demi-frères et sœurs et les liens par alliance.",
+        "ru": "Новый параметр вида «Показывать пасынков и падчериц» бледно рисует записанных пасынков и падчериц на пунктирной линии, а калькулятор родства теперь называет единокровных и единоутробных братьев и сестёр и сводных родственников."
+      },
+      {
+        "en": "A person with several partners now has each marriage numbered and coloured, and a new Display option, “Fade partners”, lets the bloodline stand out in Descendants.",
+        "fr": "Pour une personne ayant plusieurs conjoints, chaque mariage est désormais numéroté et coloré, et une nouvelle option d'affichage, « Estomper les conjoints », fait ressortir la lignée dans la vue Descendants.",
+        "ru": "У человека с несколькими супругами каждый брак теперь пронумерован и выделен цветом, а новый параметр вида «Приглушить супругов» выделяет кровную линию в схеме потомков."
+      },
+      {
         "en": "Tree lines are clearer: partners in marriage order, children joined between both parents, a dashed line for a child with one known parent, and marks for unknown parents in Compact ancestors.",
         "fr": "Les liens de l'arbre sont plus clairs : conjoints dans l'ordre des mariages, enfants reliés entre leurs deux parents, trait pointillé pour un enfant dont un seul parent est connu, et repères pour les parents inconnus en ascendance compacte.",
         "ru": "Линии древа стали понятнее: супруги идут в порядке браков, дети соединены между обоими родителями, у ребёнка с одним известным родителем линия пунктирная, а в компактной схеме предков отмечены неизвестные родители."
