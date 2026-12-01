@@ -305,26 +305,27 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   });
 
   // ── Branch-color annotation ───────────────────────────────────────────────
-  // Parents with 2+ child-bearing spouses get a block of global color offsets
-  // so different family groups never reuse the same rotation slots; each child
-  // is colored by which spouse is its other parent. The color stops there: a
+  // Parents with 2+ partners get a block of global color offsets so different
+  // family groups never reuse the same rotation slots; each marriage takes the
+  // colour of its place in marriage order, with or without children (ADR 0059),
+  // and each child is colored by which spouse is its other parent. The color stops there: a
   // grandchild's edge is the plain tree edge again (#462, ADR 0032), matching
   // the BranchEdge shape markers, which only appear on a multi-spouse parent's
   // own child edges.
   let globalColorCounter = 0;
   const parentColorOffsets = new Map<number, number>();
   root.eachBefore((node) => {
-    const cb = spousesWithKids(node.data.spouses);
-    if (cb.length > 1) {
+    const own = ownSpouses(node.data.spouses);
+    if (own.length > 1) {
       parentColorOffsets.set(node.data.id, globalColorCounter);
-      globalColorCounter += cb.length;
+      globalColorCounter += own.length;
     }
   });
   root.eachBefore((node) => {
     if (!node.parent) { node.data._branchColor = undefined; return; }
     const parentData = node.parent.data;
-    const parentCB = spousesWithKids(parentData.spouses);
-    const idx = parentCB.length > 1 ? parentCB.findIndex((s) => s.id === node.data.otherParentId) : -1;
+    const parentOwn = ownSpouses(parentData.spouses);
+    const idx = parentOwn.length > 1 ? parentOwn.findIndex((s) => s.id === node.data.otherParentId) : -1;
     const offset = parentColorOffsets.get(parentData.id) ?? 0;
     node.data._branchColor = idx >= 0 ? BRANCH_COLORS[(offset + idx) % BRANCH_COLORS.length] : undefined;
   });
@@ -499,6 +500,8 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
             spouseIndex: idx,
             // A faded other spouse's lines are that partner's marriage (#350).
             parentPersonId: sp.stepOf ?? personData.id,
+            // Who they married, for the couple's hover tip.
+            coupleOf: sp.stepOf !== undefined ? personData.spouses!.find((o) => o.id === sp.stepOf)?.name ?? personData.name : personData.name,
             ...(focusPersonId !== undefined ? { isSelected: sp.id === focusPersonId } : {}),
             ...(onStepLine ? { stepLine: true as const } : {}),
           },
@@ -526,15 +529,14 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           ownJoins[idx] = id;
         }
 
-        // Connector color: multi-childbearing-spouse nodes color each lane by
-        // spouse; otherwise plain, even on a branch-coloured child (#1180): the
-        // child's line from its parent carries the branch, not its own marriage.
-        const cbSpouses = spousesWithKids(personData.spouses);
-        const multiSpouse = cbSpouses.length > 1;
-        const cbIdx = cbSpouses.findIndex((s) => s.id === sp.id);
+        // Connector color: a person with two or more partners colours each lane
+        // by marriage, childless ones too (ADR 0059); otherwise plain, even on a
+        // branch-coloured child (#1180): the child's line from its parent carries
+        // the branch, not its own marriage.
+        const ownIdx = ownSpouses(personData.spouses).indexOf(sp);
         const colorOffset = parentColorOffsets.get(personData.id) ?? 0;
-        const connectorColor = multiSpouse && cbIdx >= 0
-          ? BRANCH_COLORS[(colorOffset + cbIdx) % BRANCH_COLORS.length]
+        const connectorColor = totalSpouses > 1 && ownIdx >= 0
+          ? BRANCH_COLORS[(colorOffset + ownIdx) % BRANCH_COLORS.length]
           : 'var(--color-tree-edge)';
 
         // Spouse cards always end up to the RIGHT of their main card on canvas
@@ -546,11 +548,19 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         // a ring where its line leaves the person and the same number where it
         // arrives, so a line running behind an earlier partner's card can't read
         // as that partner's marriage.
-        const ownIdx = ownSpouses(personData.spouses).indexOf(sp);
         if (totalSpouses > 1 && ownIdx >= 0) {
           const mark = { n: ownIdx + 1, color: connectorColor, lane: laneOf(personData.spouses, sp) };
-          (mainCard.data.marriageRings ??= []).push(mark);
-          partnerCard.data.marriageBadge = { ...mark, ofName: personData.name };
+          if (idx === 0) {
+            // The partner beside the person: one mark in the gap between the two
+            // cards, not a ring and a badge that touched (or overlapped, at Tight
+            // spacing and on bars). The partner card carries it, so it paints over
+            // both cards' edges.
+            const gap = Math.abs(spouseX - mainX) - geometry.spreadExtent;
+            partnerCard.data.marriageBadge = { ...mark, ofName: personData.name, gap };
+          } else {
+            (mainCard.data.marriageRings ??= []).push(mark);
+            partnerCard.data.marriageBadge = { ...mark, ofName: personData.name };
+          }
         }
         const stepFrom = sp.stepOf !== undefined ? personData.spouses!.findIndex((o) => o.id === sp.stepOf && o.stepOf === undefined) : -1;
         edges.push(stepFrom >= 0 ? {
@@ -582,8 +592,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     if (node.parent) {
       const childData = node.data;
       const parentData = node.parent.data;
-      const parentCB = spousesWithKids(parentData.spouses);
-      const parentMultiSpouse = parentCB.length > 1;
+      const parentMultiSpouse = ownSpouses(parentData.spouses).length > 1;
 
       const parentSpouseIds = spouseTmp.get(node.parent) ?? [];
       let sourceId = mainTmp.get(node.parent)!;

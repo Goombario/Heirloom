@@ -98,7 +98,10 @@ export default function BranchEdge({
     targetPosition,
     targetX,
     targetY,
-    offset: stalkOffset(horizontal ? targetX - sourceX : targetY - sourceY),
+    // From a join the gap is the row edge's to the child's, not the join's: the
+    // join sits inside the row, and a stalk sized from it outgrew the bus at
+    // Tight spacing, so each child's drop poked up past the bus.
+    offset: stalkOffset(horizontal ? targetX - rowEdge(sourceX, sourcePosition) : targetY - rowEdge(sourceY, sourcePosition)),
   });
 
   // A child with one known parent (#309 fix A) carries no shape: it belongs to neither marriage.
@@ -114,12 +117,14 @@ export default function BranchEdge({
 
   const dropX = snap !== undefined && !horizontal ? snap : sourceX;
   const dropY = snap !== undefined && horizontal ? snap : sourceY;
+  // From a marriage join the source marker sits past the parents' row edge, not
+  // inside the row, where it covered the partner card's marriage number.
   const sourceMarkerX = horizontal
-    ? (sourcePosition === Position.Right ? sourceX + STALK_OFFSET : sourceX - STALK_OFFSET)
+    ? (sourcePosition === Position.Right ? rowEdge(sourceX, sourcePosition) + STALK_OFFSET : rowEdge(sourceX, sourcePosition) - STALK_OFFSET)
     : dropX;
   const sourceMarkerY = horizontal
     ? dropY
-    : (sourcePosition === Position.Bottom ? sourceY + STALK_OFFSET : sourceY - STALK_OFFSET);
+    : (sourcePosition === Position.Bottom ? rowEdge(sourceY, sourcePosition) + STALK_OFFSET : rowEdge(sourceY, sourcePosition) - STALK_OFFSET);
   const targetMarkerX = horizontal
     ? (targetPosition === Position.Left ? targetX - STALK_OFFSET : targetX + STALK_OFFSET)
     : targetX;

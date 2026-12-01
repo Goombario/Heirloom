@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '@/messages/en.json';
 import { TreeDisplayControls, type TreeDisplayProps } from '@/app/tree/TreeDisplayControls';
@@ -10,7 +10,7 @@ const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), view: 'descendants', ...over,
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', ...over,
 });
 const renderControls = (p: TreeDisplayProps) => render(
     <NextIntlClientProvider locale="en" messages={en}><TreeDisplayControls {...p} /></NextIntlClientProvider>,
@@ -100,13 +100,32 @@ describe('TreeDisplayControls', () => {
         expect(p.onSpacingChange).toHaveBeenCalledWith('roomy');
     });
 
-    it('turns the empty parent slots off', () => {
-        const p = props();
+    // Only ancestors charts draw empty parent slots or stubs.
+    it('turns the empty parent slots off, in ancestors only', () => {
+        const p = props({ view: 'ancestors' });
         renderControls(p);
         const sw = screen.getByRole('switch', { name: en.treeView.show_empty_slots });
         expect(sw.getAttribute('aria-checked')).toBe('true');
         fireEvent.click(sw);
         expect(p.onShowGapsChange).toHaveBeenCalledWith(false);
+        cleanup();
+        renderControls(props({ view: 'descendants' }));
+        expect(screen.queryByRole('switch', { name: en.treeView.show_empty_slots })).toBeNull();
+        cleanup();
+        renderControls(props({ view: 'focus' }));
+        expect(screen.queryByRole('switch', { name: en.treeView.show_empty_slots })).toBeNull();
+    });
+
+    it('fades partners, in descendants only', () => {
+        const p = props();
+        renderControls(p);
+        const sw = screen.getByRole('switch', { name: en.treeView.fade_partners });
+        expect(sw.getAttribute('aria-checked')).toBe('false');
+        fireEvent.click(sw);
+        expect(p.onMutePartnersChange).toHaveBeenCalledWith(true);
+        cleanup();
+        renderControls(props({ view: 'ancestors' }));
+        expect(screen.queryByRole('switch', { name: en.treeView.fade_partners })).toBeNull();
     });
 
     // #350: off by default, descendants only.

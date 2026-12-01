@@ -96,7 +96,7 @@ export interface Spouse {
 /** One numbered marriage of a person with two or more partners (#368): `n` in
  *  marriage order, the lane's colour, and the lane's offset from the card's middle
  *  (across the line, as SpouseEdge draws it). */
-interface MarriageMark { n: number; color: string; lane: number }
+interface MarriageMark { n: number; color: string; lane: number; gap?: number }
 
 /**
  * Tagged union for Focus view mode. Stage A is fallback (focus has no parents),
@@ -224,7 +224,7 @@ export interface FlowNodeData {
   marriageRings?: MarriageMark[];
   /** A partner card of such a person (#368): the same number where its line
    *  arrives, and who it married, for the hover tip. */
-  marriageBadge?: MarriageMark & { ofName: string };
+  marriageBadge?: MarriageMark & { ofName: string };  // `gap`: the partner beside the person, one mark centred in the gap
   /** Hovering a numbered partner card highlights that couple's line (#368). */
   onCoupleHover?: (couple: [number, number] | null) => void;
   /** Set only on the chart-edge stub node (#367). */
@@ -232,6 +232,13 @@ export interface FlowNodeData {
   isSpouse?: boolean;
   spouseIndex?: number;
   parentPersonId?: number;
+  /** A partner card: the name of who they married, for the couple's hover tip. */
+  coupleOf?: string;
+  /** A couple is hovered or open (#368): its marriage number; the person's
+   *  other rings dim. */
+  activeMark?: number;
+  /** Colourblind mode is on: marriage marks take their lane's branch shape. */
+  colorblindMode?: boolean;
   /** A later card for a person drawn in full elsewhere in this layout: the id of
    *  that full card. The repeat is faded, has an "Also in this tree" pill that
    *  pans there, and opens no editor of its own (#13). */

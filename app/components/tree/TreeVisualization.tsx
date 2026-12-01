@@ -224,6 +224,9 @@ interface TreeVisualizationProps {
   stepFamilies?: boolean;
   /** Display › Show step-children: the person's own stepchildren. */
   stepChildren?: boolean;
+  /** Display › Fade partners: partner cards fade so the bloodline reads on its
+   *  own. Descendants only; decoration, never a layout input. */
+  mutePartners?: boolean;
   /** "How are they related?" (#256): the two people and the path between them
    *  (empty until it is known). Decoration only; never a layout input. */
   relate?: { pair: RelatePair; path: number[] };
@@ -254,7 +257,7 @@ interface TreeVisualizationProps {
  * - Smooth edge connections
  * - Minimap and controls
  */
-function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, stepChildren = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false, chartEdge }: TreeVisualizationProps) {
+function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 'vertical', focusTrees, onReady, onPersonClick, onPersonDoubleClick, onPersonMenu, onAddParent, onPaneClick, sidebarSelectedId, colorblindMode = false, showAgeIndicator = false, showStatusMark = true, secondNameType = null, cardNames, underName = 'dates', cardFacts, spacing = 'normal', arrangement = 'compact', showGaps = true, stepFamilies = false, stepChildren = false, mutePartners = false, relate, barZoomThreshold = 0.6, fitViewVersion = 0, isExporting = false, chartEdge }: TreeVisualizationProps) {
   const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
@@ -287,6 +290,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // The couple whose numbered partner card is hovered (#368).
   const [hoverCouple, setHoverCouple] = React.useState<[number, number] | null>(null);
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutEdges);
+  // The cards' zoom breakpoint (names grow below it); the marriage marks grow too.
+  const zoomedOut = useStore((s) => s.transform[2] < 0.6);
 
   // Theme-aware colors for React Flow components
   const [bgColor, setBgColor] = React.useState('#ddd');
@@ -407,11 +412,14 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     // Display › Empty parent slots: off drops the dashed slots and their dotted lines.
     const shownNodes = showGaps ? layoutNodes : layoutNodes.filter((n) => !n.data.placeholder);
     const shownEdges = showGaps ? layoutEdges : layoutEdges.filter((e) => !(e.data as { missing?: boolean } | undefined)?.missing);
+    const muted = mutePartners && layoutModeId === 'descendants';
     const nodesWithCallback = shownNodes.map((node) => ({
       ...node,
+      ...(muted && node.data.isSpouse ? { className: 'tree-node--muted' } : {}),
       data: {
         ...node.data,
         ...(node.data.marriageBadge ? { onCoupleHover: setHoverCouple } : {}),
+        ...(node.data.marriageBadge || node.data.marriageRings ? { colorblindMode } : {}),
         isSidebarSelected: selectedId != null && node.data.person.id === selectedId,
         onPersonClick,
         onPersonDoubleClick,
@@ -452,7 +460,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         requestAnimationFrame(() => setIsPositioned(true));
       }, 50);
     }
-  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor, isExporting, layoutModeId, orientation, chartEdge]);
+  }, [layoutNodes, layoutEdges, setNodes, setEdges, onPersonClick, onPersonDoubleClick, onAddParent, colorblindMode, showAgeIndicator, showStatusMark, secondName, secondNameType, cardNames, underName, cardFacts, relate, showGaps, barZoomThreshold, fitViewVersion, fitViewWithAnchor, isExporting, layoutModeId, orientation, chartEdge, mutePartners]);
 
   // Who married whom (#368): hovering a numbered partner card, or opening one in
   // the panel, thickens that couple's line and fades the person's other
@@ -463,6 +471,9 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     return card?.data.parentPersonId != null ? [card.data.parentPersonId, sidebarSelectedId] : null;
   }, [nodes, sidebarSelectedId]);
   const couple = isExporting || relate ? null : hoverCouple ?? selectedCouple;
+  // The line is raised over the person's other partner cards, which fade, so it
+  // reads at full strength across the ones it runs behind; the couple's own two
+  // cards are raised above the line, so it still runs under their numbers.
   const shownEdges = React.useMemo(() => {
     if (!couple) return edges;
     const [a, b] = couple;
@@ -473,6 +484,20 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       return { ...e, className: 'tree-edge--dim' };
     });
   }, [edges, couple]);
+  const shownNodes = React.useMemo(() => {
+    if (!couple) return nodes;
+    const [a, b] = couple;
+    const active = nodes.find((n) => n.data.marriageBadge && n.data.parentPersonId === a && n.data.person.id === b)?.data.marriageBadge?.n;
+    return nodes.map((n) => {
+      if (n.data.marriageBadge && n.data.parentPersonId === a) {
+        return n.data.person.id === b ? { ...n, zIndex: 2 } : { ...n, className: `${n.className ?? ''} tree-node--under`.trim() };
+      }
+      // The person's card: raised, with the other marriages' rings dimmed.
+      return n.data.marriageRings && !n.data.isSpouse && n.data.person.id === a
+        ? { ...n, zIndex: 2, data: { ...n.data, activeMark: active } }
+        : n;
+    });
+  }, [nodes, couple]);
 
   // Surgical selection update: flip isSidebarSelected only on the nodes whose
   // selection state actually changed (previously- and newly-selected), leaving
@@ -539,6 +564,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       // NOT resized, so the tree never re-fits or shifts under the user.
       className="tree-canvas"
       data-panel-open={sidebarSelectedId != null && !isExporting ? '' : undefined}
+      data-zoomed-out={zoomedOut ? '' : undefined}
       style={{
         width: '100%',
         height: '100%',
@@ -550,7 +576,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       }}
     >
       <ReactFlow
-        nodes={nodes}
+        nodes={shownNodes}
         edges={shownEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}

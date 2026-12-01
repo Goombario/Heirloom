@@ -152,8 +152,9 @@ export type TreeArrangement = typeof TREE_ARRANGEMENTS[number];
  *  the gap before the partner's card. */
 export const MARRIAGE_JOIN_SIZE = 18;
 /** Spacing between a multi-partner person's marriage lines (lanes), centred on
- *  the card's middle. 14px keeps up to ~5 lanes inside a card. */
-export const SPOUSE_LANE_STEP = 14;
+ *  the card's middle. 24px clears the numbered marks on them (16px, 20px zoomed
+ *  out) and still keeps up to ~5 lanes inside a card. */
+export const SPOUSE_LANE_STEP = 24;
 /** A missing-parent marker in Compact ancestors (#307): its width across the
  *  spread axis (the + it grows into) and its length out from the card (the
  *  ring plus the dashed stub). It sits in the generation gap, taking no room. */

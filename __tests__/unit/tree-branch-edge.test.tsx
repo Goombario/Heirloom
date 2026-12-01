@@ -36,6 +36,19 @@ describe('parent→child line', () => {
       expect(nonDecreasing(ys)).toBe(true);
     });
 
+    // From a marriage join (#304) the line starts inside the parents' row; the
+    // child's drop used to poke up past the bus at Tight spacing.
+    test(`never doubles back from a marriage join at ${spacing} spacing`, () => {
+      const g = layoutGeometry({ horizontal: false, spacing });
+      const gap = g.generationSpacing - personCardHeight(false);
+      const joinDepth = personCardHeight(false) / 2;
+      const ys = stalkAxis({
+        sourceX: 0, sourceY: -joinDepth, targetX: PERSON_CARD_WIDTH * 2, targetY: gap,
+        sourcePosition: Position.Bottom, targetPosition: Position.Top, data: { joinDepth },
+      }, false);
+      expect(nonDecreasing(ys)).toBe(true);
+    });
+
     test(`never doubles back at ${spacing} spacing, horizontal`, () => {
       const g = layoutGeometry({ horizontal: true, spacing });
       const gap = g.generationSpacing - BAR_CARD_WIDTH;
