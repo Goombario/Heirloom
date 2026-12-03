@@ -8,7 +8,12 @@
 #   hosted  A throwaway Postgres 16 in podman (or docker). The release's code
 #           seeds the synthetic tree and imports the large generated GEDCOM; this
 #           checkout boots on it, which upgrades it. Compares every table and
-#           each tree's export zip, then imports the release's zips here.
+#           each tree's export zip, then imports the release's zips here. Then
+#           restores the backup the upgrade took (#355) into a new database,
+#           boots the release on it, and compares that with the release's own
+#           data. Needs pg_restore on the PATH. With UPGRADE_CHECK_PG_URL set
+#           (a server URL whose user may create databases), it uses that
+#           server instead of a container.
 #   static  Builds both static apps (this checkout's into out/), then drives
 #           Chromium: the release restores its own test-fixtures/synthetic.hlbak
 #           (this checkout's may be from a newer schema, which a release refuses),
@@ -51,17 +56,27 @@ status=0
 tsx="$repo/node_modules/.bin/tsx"
 
 if [ "$what" = hosted ] || [ "$what" = all ]; then
-  engine="$(command -v podman || command -v docker || true)"
-  [ -n "$engine" ] || { echo "hosted needs podman or docker" >&2; exit 2; }
-  port="${UPGRADE_CHECK_PG_PORT:-5439}"
-  container="heirloom-upgrade-check-$$"
-  # A non-UTC server zone, so a zone-less timestamp converted the wrong way shows.
-  "$engine" run -d --rm --name "$container" -e POSTGRES_PASSWORD=upgrade -e POSTGRES_DB=upgrade \
-    -e TZ=America/Toronto -p "127.0.0.1:$port:5432" docker.io/library/postgres:16-alpine >/dev/null
-  for _ in $(seq 1 60); do "$engine" exec "$container" pg_isready -q -U postgres 2>/dev/null && break; sleep 1; done
-  sleep 2 # the image restarts once after initdb
+  command -v pg_restore >/dev/null || { echo "hosted needs pg_restore (postgresql client tools)" >&2; exit 2; }
+  if [ -n "${UPGRADE_CHECK_PG_URL:-}" ]; then
+    server="${UPGRADE_CHECK_PG_URL%/*}"
+    for db in upgrade restored; do
+      psql -q "$UPGRADE_CHECK_PG_URL" -c "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE)" -c "CREATE DATABASE \"$db\""
+    done
+  else
+    engine="$(command -v podman || command -v docker || true)"
+    [ -n "$engine" ] || { echo "hosted needs podman or docker, or UPGRADE_CHECK_PG_URL" >&2; exit 2; }
+    port="${UPGRADE_CHECK_PG_PORT:-5439}"
+    container="heirloom-upgrade-check-$$"
+    # A non-UTC server zone, so a zone-less timestamp converted the wrong way shows.
+    "$engine" run -d --rm --name "$container" -e POSTGRES_PASSWORD=upgrade -e POSTGRES_DB=upgrade \
+      -e TZ=America/Toronto -p "127.0.0.1:$port:5432" docker.io/library/postgres:16-alpine >/dev/null
+    for _ in $(seq 1 60); do "$engine" exec "$container" pg_isready -q -U postgres 2>/dev/null && break; sleep 1; done
+    sleep 2 # the image restarts once after initdb
+    "$engine" exec "$container" createdb -U postgres restored
+    server="postgres://postgres:upgrade@127.0.0.1:$port"
+  fi
 
-  export DATABASE_URL="postgres://postgres:upgrade@127.0.0.1:$port/upgrade" DATA_DIR="$work/hosted-data" TZ=America/Toronto
+  export DATABASE_URL="$server/upgrade" DATA_DIR="$work/hosted-data" TZ=America/Toronto
   email=upgrade-check@example.test
   node scripts/ux-audit/gen-large-gedcom.mjs --out "$work/large-tree.ged" >/dev/null
   echo "== Hosted: seeding with $tag"
@@ -76,8 +91,19 @@ if [ "$what" = hosted ] || [ "$what" = all ]; then
   for zip in "$work"/hosted-before/tree-*.zip; do
     "$tsx" scripts/upgrade-check/hosted.ts import-zip "$zip" "$work/reimport-$(basename "$zip" .zip)" || status=1
   done
+  # The backup the candidate took before upgrading (#355) gives the release its data back.
+  backup="$(ls "$DATA_DIR"/backups/pre-upgrade-*.dump 2>/dev/null | head -n 1)"
+  if [ -z "$backup" ]; then
+    echo "No backup before the upgrade in $DATA_DIR/backups" >&2; status=1
+  else
+    echo "== Hosted: restoring $(basename "$backup") and booting $tag on it"
+    pg_restore --no-owner --no-privileges --single-transaction --exit-on-error --dbname="$server/restored" "$backup"
+    (cd "$release" && DATABASE_URL="$server/restored" \
+      "$tsx" --tsconfig tsconfig.json "$repo/scripts/upgrade-check/hosted.ts" snapshot "$work/hosted-restored")
+    "$tsx" scripts/upgrade-check/hosted.ts compare "$work/hosted-before" "$work/hosted-restored" || status=1
+  fi
   unset DATABASE_URL DATA_DIR TZ
-  "$engine" rm -f "$container" >/dev/null; container=""
+  [ -n "$container" ] && "$engine" rm -f "$container" >/dev/null; container=""
 fi
 
 if [ "$what" = static ] || [ "$what" = all ]; then
