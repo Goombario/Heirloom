@@ -91,7 +91,7 @@ describe('tree person menu (#257)', () => {
         const add = screen.getByRole('menuitem', { name: /Add a relative/ });
         add.focus();
         fireEvent.keyDown(add, { key: 'ArrowRight' });
-        fireEvent.click(screen.getByRole('menuitem', { name: 'Brother or sister' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Sibling' }));
         expect(a.addRelative).toHaveBeenCalledWith('sibling');
     });
 
