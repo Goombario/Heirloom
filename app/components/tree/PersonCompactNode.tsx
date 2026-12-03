@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Handle, Position, NodeProps, useStore } from 'reactflow';
 import { FlowNodeData } from './types';
@@ -76,8 +76,9 @@ function useFontsReady(): boolean {
  * only when the person has one; without a photo the name takes the whole width,
  * with no initials. The name is fitted by `fitCompactName` to two lines, then
  * the optional second name line (14px taller) and the dates or the chosen fact,
- * with the age, when ages are on, right-aligned at the end of that line. The age
- * wraps out of sight rather than push the dates off. The status mark sits in the
+ * with the age, when ages are on, anchored to the card's bottom-right corner. The
+ * dates line keeps the age's room free, and the age is left out rather than
+ * push the dates off. The status mark sits in the
  * top-right corner, and the name keeps clear of it.
  *
  * In colourblind mode the edge line also tells sex apart: long dashes for men,
@@ -111,6 +112,16 @@ const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [displayName, fontsReady, isZoomedOut, nameWidth],
   );
+
+  // The age shows only while its reserved room still sits on the dates line.
+  const ageRoomRef = useRef<HTMLSpanElement>(null);
+  const [ageFits, setAgeFits] = useState(true);
+  useLayoutEffect(() => {
+    const room = ageRoomRef.current;
+    if (!room) return;
+    const line = room.parentElement!;
+    setAgeFits(room.offsetTop - line.offsetTop < line.clientHeight);
+  }, [shownAge, fitted, fontsReady, lifespan, data.underName, data.underText, isZoomedOut, secondNameOn]);
 
   const repeatOf = data.repeatOf;
   // A step-child or a partner's other marriage, drawn faded (#350).
@@ -214,12 +225,15 @@ const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
                   <TreeCardLifespan lifespan={lifespan} />
                 </span>
               ) : null}
-              {/* Right-aligned; when the dates leave no room it wraps onto the
-                  hidden second line rather than push them off. */}
-              {shownAge !== null && <span aria-hidden="true" className="tree-compact-age">{shownAge}</span>}
+              {/* Keeps the age's room at the end of the line, so the dates never
+                  run under it; with no room it wraps onto the clipped second
+                  line, and the age is left out rather than push the dates off. */}
+              {shownAge !== null && <span ref={ageRoomRef} aria-hidden="true" className="tree-compact-age tree-compact-age--room">{shownAge}</span>}
             </div>
           )}
         </div>
+        {/* The age itself, anchored to the card's bottom-right corner. */}
+        {!isZoomedOut && shownAge !== null && ageFits && <span aria-hidden="true" className="tree-compact-age tree-compact-age--corner">{shownAge}</span>}
       </div>
     </>
   );

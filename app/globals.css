@@ -3145,11 +3145,15 @@ html[data-status-symbols="on"] .tree-compact-card[data-status-on] .tree-compact-
   overflow-wrap: normal;
 }
 .tree-compact-second-name { height: 14px; font-size: 11.5px; line-height: 14px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The dates (or fact) and the age, right-aligned. One 14px line: an age with no
-   room beside the dates wraps onto a second line that is clipped away. */
+/* The dates (or fact) and the age's room. One 14px line: an age with no room
+   beside the dates wraps onto a second line that is clipped away. */
 .tree-compact-meta { margin-top: 1px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; height: 14px; overflow: hidden; }
 .tree-compact-dates { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tree-compact-age { margin-left: auto; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; line-height: 14px; font-variant-numeric: tabular-nums; user-select: none; }
+.tree-compact-age { color: var(--color-text-secondary); font-size: 12px; font-weight: 700; line-height: 14px; font-variant-numeric: tabular-nums; user-select: none; }
+/* The age sits in the card's bottom-right corner; an invisible copy holds its room
+   at the end of the dates line (and wraps out of sight when there is none). */
+.tree-compact-age--room { margin-left: auto; visibility: hidden; }
+.tree-compact-age--corner { position: absolute; right: 8px; bottom: 6px; }
 /* Who married whom (#368): a ring numbered in marriage order where each spouse
    line leaves a person with two or more partners, and the same number where it
    arrives on the partner card. --lane is the line's offset from the card's
