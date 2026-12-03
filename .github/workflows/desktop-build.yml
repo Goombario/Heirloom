@@ -178,8 +178,9 @@ jobs:
     needs: create-release
     if: needs.create-release.outputs.build == 'true'
     uses: ./.github/workflows/linux-flatpak.yml
-    # The Drive desktop client secret (#6) is read by the reusable workflow.
-    secrets: inherit
+    secrets:
+      # Google Drive backup in the desktop app (#6).
+      GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
 
   upload-linux:
     needs: [create-release, build-linux]

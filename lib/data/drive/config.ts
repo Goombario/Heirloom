@@ -32,7 +32,11 @@ const DRIVE_ENABLED =
 /** Whether Drive backup can run here: the desktop app needs the desktop client, a browser the web one. */
 export function driveAvailable(desktop: boolean): boolean {
   if (!DRIVE_ENABLED) return false;
-  return desktop ? DRIVE_DESKTOP_CLIENT_ID.length > 0 : DRIVE_CLIENT_ID.length > 0;
+  // A desktop client needs its secret too: without it Google refuses the code
+  // (a fork PR's build gets the variable but not the secret).
+  return desktop
+    ? DRIVE_DESKTOP_CLIENT_ID.length > 0 && DRIVE_DESKTOP_CLIENT_SECRET.length > 0
+    : DRIVE_CLIENT_ID.length > 0;
 }
 
 /** Non-sensitive scope — access limited to files this app creates. No CASA, $0/yr. */

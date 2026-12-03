@@ -156,13 +156,19 @@ Referrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{html}",
 }
 
 /// Reads one request's first line. `None` when the browser sends nothing
-/// usable in time.
+/// usable within `REQUEST_TIMEOUT` in all, so a stalled or trickling
+/// connection can't hold up the redirect, a cancel or the deadline for long.
 fn read_request_line(stream: &mut TcpStream) -> Option<String> {
     stream.set_nonblocking(false).ok()?;
-    stream.set_read_timeout(Some(REQUEST_TIMEOUT)).ok()?;
+    let deadline = Instant::now() + REQUEST_TIMEOUT;
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
     while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < MAX_REQUEST {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        stream.set_read_timeout(Some(left)).ok()?;
         match stream.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
@@ -255,7 +261,8 @@ pub async fn browser_sign_in_wait(
 ) -> Result<String, String> {
     let (listener, cancel) = {
         let mut pending = state.0.lock().map_err(|e| e.to_string())?;
-        let p = pending.as_mut().ok_or("no sign-in is waiting")?;
+        // Cancelled before the wait began (the person pressed Cancel early).
+        let p = pending.as_mut().ok_or("cancelled")?;
         (
             p.listener.take().ok_or("this sign-in is already waiting")?,
             p.cancel.clone(),
