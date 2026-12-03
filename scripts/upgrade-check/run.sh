@@ -11,7 +11,7 @@
 #           each tree's export zip, then imports the release's zips here. Then
 #           restores the backup the upgrade took (#355) into a new database,
 #           boots the release on it, and compares that with the release's own
-#           data. Needs pg_restore on the PATH. With UPGRADE_CHECK_PG_URL set
+#           data. Needs pg_restore and psql on the PATH. With UPGRADE_CHECK_PG_URL set
 #           (a server URL whose user may create databases), it uses that
 #           server instead of a container.
 #   static  Builds both static apps (this checkout's into out/), then drives
@@ -56,7 +56,7 @@ status=0
 tsx="$repo/node_modules/.bin/tsx"
 
 if [ "$what" = hosted ] || [ "$what" = all ]; then
-  command -v pg_restore >/dev/null || { echo "hosted needs pg_restore (postgresql client tools)" >&2; exit 2; }
+  command -v pg_restore >/dev/null && command -v psql >/dev/null || { echo "hosted needs pg_restore and psql (postgresql client tools)" >&2; exit 2; }
   if [ -n "${UPGRADE_CHECK_PG_URL:-}" ]; then
     server="${UPGRADE_CHECK_PG_URL%/*}"
     for db in upgrade restored; do
@@ -97,7 +97,9 @@ if [ "$what" = hosted ] || [ "$what" = all ]; then
     echo "No backup before the upgrade in $DATA_DIR/backups" >&2; status=1
   else
     echo "== Hosted: restoring $(basename "$backup") and booting $tag on it"
-    pg_restore --no-owner --no-privileges --single-transaction --exit-on-error --dbname="$server/restored" "$backup"
+    # As SELF_HOSTING.md restores it: pg_restore 17+ writes a setting a 16 server rejects.
+    pg_restore --no-owner --no-privileges --file=- "$backup" | grep -v '^SET transaction_timeout' \
+      | psql --single-transaction -v ON_ERROR_STOP=1 --quiet --dbname="$server/restored"
     (cd "$release" && DATABASE_URL="$server/restored" \
       "$tsx" --tsconfig tsconfig.json "$repo/scripts/upgrade-check/hosted.ts" snapshot "$work/hosted-restored")
     "$tsx" scripts/upgrade-check/hosted.ts compare "$work/hosted-before" "$work/hosted-restored" || status=1
