@@ -173,11 +173,11 @@ describe('Vertical compact geometry', () => {
   const gap = (spacing: 'tight' | 'normal' | 'roomy', secondName = false) =>
     layoutGeometry({ horizontal: false, compact: true, secondName, spacing }).generationSpacing - compactCardHeight(secondName);
 
-  test('the card is 144 x 62, 14px taller with the second name line', () => {
-    expect([COMPACT_CARD_WIDTH, COMPACT_CARD_HEIGHT]).toEqual([144, 62]);
+  test('the card is 156 x 62, 14px taller with the second name line', () => {
+    expect([COMPACT_CARD_WIDTH, COMPACT_CARD_HEIGHT]).toEqual([156, 62]);
     expect(compactCardHeight(true)).toBe(76);
-    expect(cardSize('compact')).toEqual({ width: 144, height: 62 });
-    expect(cardSize('compact', true)).toEqual({ width: 144, height: 76 });
+    expect(cardSize('compact')).toEqual({ width: 156, height: 62 });
+    expect(cardSize('compact', true)).toEqual({ width: 156, height: 76 });
     expect(cardSize('vertical', true)).toEqual({ width: PERSON_CARD_WIDTH, height: 168 });
     expect(cardSize('horizontal', true)).toEqual({ width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT });
   });
