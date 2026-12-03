@@ -16,9 +16,15 @@ import { initializeSchema, SCHEMA_VERSION } from './init-schema';
  *      normal user-write durability unchanged (only this batch is wrapped).
  *
  * `onUpdate` is called before an existing database's older schema is brought
- * up to date (not on a first setup), so the page can say so.
+ * up to date (not on a first setup), so the page can say so. `beforeUpgrade`
+ * then runs with the stored version, before the first upgrade statement: the
+ * desktop app's backup (#355). If it throws, nothing is upgraded.
  */
-export async function ensureSchema(db: Pick<PGliteInterface, 'query'>, onUpdate?: () => void): Promise<void> {
+export async function ensureSchema(
+  db: Pick<PGliteInterface, 'query'>,
+  onUpdate?: () => void,
+  beforeUpgrade?: (fromVersion: number) => Promise<void>,
+): Promise<void> {
   // `to_regclass` returns NULL (it does NOT throw) when "_SchemaMeta" is absent,
   // so a first-ever load falls through to init WITHOUT PGlite logging a
   // "relation does not exist" error to the console. On the warm path both reads
@@ -28,9 +34,11 @@ export async function ensureSchema(db: Pick<PGliteInterface, 'query'>, onUpdate?
   );
   if (reg.rows[0]?.ok) {
     const v = await db.query<{ v: number }>(`SELECT MAX("Version") AS v FROM "_SchemaMeta"`);
-    if ((v.rows[0]?.v ?? -1) >= SCHEMA_VERSION) return;
+    const stored = v.rows[0]?.v ?? -1;
+    if (stored >= SCHEMA_VERSION) return;
     // A database from an older build: the page says it is updating (#283).
     onUpdate?.();
+    await beforeUpgrade?.(stored);
   }
 
   await db.query('BEGIN');
