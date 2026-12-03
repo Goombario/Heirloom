@@ -86,8 +86,8 @@ describe('two partners, vertical', () => {
     expect(centre(j1).x).toBeCloseTo((me.position.x + PERSON_CARD_WIDTH + karin.position.x) / 2, 5);
     expect(centre(j2).x).toBeCloseTo((karin.position.x + PERSON_CARD_WIDTH + sofia.position.x) / 2, 5);
     const mid = me.position.y + PERSON_CARD_HEIGHT / 2;
-    expect(centre(j1).y).toBeCloseTo(mid - SPOUSE_LANE_STEP / 2, 5);
-    expect(centre(j2).y).toBeCloseTo(mid + SPOUSE_LANE_STEP / 2, 5);
+    expect(centre(j1).y).toBeCloseTo(mid + SPOUSE_LANE_STEP / 2, 5);
+    expect(centre(j2).y).toBeCloseTo(mid - SPOUSE_LANE_STEP / 2, 5);
     // Each line's depth reaches the row's bottom edge from its own lane.
     const depth = (t: string) => (lineTo(out.edges, t).data as { joinDepth: number }).joinDepth;
     expect(centre(j1).y + depth('person-4')).toBeCloseTo(me.position.y + PERSON_CARD_HEIGHT, 5);
@@ -124,8 +124,8 @@ describe('horizontal', () => {
     expect(j1.y).toBeCloseTo((me.position.y + BAR_CARD_HEIGHT + karin.position.y) / 2, 5);
     expect(j2.y).toBeCloseTo((karin.position.y + BAR_CARD_HEIGHT + sofia.position.y) / 2, 5);
     const mid = me.position.x + BAR_CARD_WIDTH / 2;
-    expect(j1.x).toBeCloseTo(mid - SPOUSE_LANE_STEP / 2, 5);
-    expect(j2.x).toBeCloseTo(mid + SPOUSE_LANE_STEP / 2, 5);
+    expect(j1.x).toBeCloseTo(mid + SPOUSE_LANE_STEP / 2, 5);
+    expect(j2.x).toBeCloseTo(mid - SPOUSE_LANE_STEP / 2, 5);
     const e = lineTo(out.edges, 'person-6');
     expect(e.source).toBe('person-1-join2');
     expect(e.sourceHandle).toBe('right');

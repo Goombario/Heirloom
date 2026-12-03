@@ -25,7 +25,8 @@ describe('numbered marriages', () => {
       expect([ann.n, bea.n, ann.ofName]).toEqual([1, 2, 'Tom']);
       expect(ann.gap).toBeGreaterThan(0);
       expect(bea.gap).toBeUndefined();
-      expect(ann.lane).toBeLessThan(bea.lane);
+      // Lanes stack ascending: the first marriage is the lowest line.
+      expect(ann.lane).toBeGreaterThan(bea.lane);
       expect(bea.lane).toBe(rings[0].lane);
       expect(bea.color).toBe(rings[0].color);
       const lines = out.edges.filter((e) => e.type === 'spouse').map((e) => (e.data as { couple?: number[] }).couple);

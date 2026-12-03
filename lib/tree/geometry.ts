@@ -158,9 +158,11 @@ export const SPOUSE_LANE_STEP = 24;
 
 /** A marriage line's offset from the card's middle, across the line: the
  *  person's `index`-th of `total` own marriages, centred on the card. The one
- *  place lane order is decided, shared by the lines, their joins and marks. */
+ *  place lane order is decided, shared by the lines, their joins and marks.
+ *  Lanes stack ascending: the first marriage is the lowest line (rightmost on
+ *  horizontal bars), later ones above it. */
 export function spouseLaneOffset(index: number, total: number): number {
-  return (index - (total - 1) / 2) * SPOUSE_LANE_STEP;
+  return ((total - 1) / 2 - index) * SPOUSE_LANE_STEP;
 }
 /** A missing-parent marker in Compact ancestors (#307): its width across the
  *  spread axis and its length out from the card (a miniature card outline plus

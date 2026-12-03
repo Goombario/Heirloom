@@ -258,7 +258,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
-        "joinDepth": 118,
+        "joinDepth": 70,
         "shapeIndex": 0,
       },
       "id": "edge-person-1-join1-person-10",
@@ -272,7 +272,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
-        "joinDepth": 118,
+        "joinDepth": 70,
         "shapeIndex": 0,
       },
       "id": "edge-person-1-join1-person-13",
@@ -321,7 +321,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
       "isSelected": false,
       "isSpouse": false,
       "personId": 0,
-      "x": 61,
+      "x": 109,
       "y": -4,
     },
     {
@@ -659,7 +659,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
-        "joinDepth": 100,
+        "joinDepth": 52,
         "shapeIndex": 0,
       },
       "id": "edge-person-1-join1-person-10",
@@ -673,7 +673,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
-        "joinDepth": 100,
+        "joinDepth": 52,
         "shapeIndex": 0,
       },
       "id": "edge-person-1-join1-person-13",
@@ -723,7 +723,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
       "isSpouse": false,
       "personId": 0,
       "x": 1,
-      "y": 43,
+      "y": 91,
     },
     {
       "id": "person-3-spouse1-of1",
