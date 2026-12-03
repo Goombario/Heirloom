@@ -49,6 +49,10 @@ export async function setup() {
     // Import and run schema initialization
     const { initializeSchema } = await import('../../lib/db/init-schema');
     await initializeSchema(pool);
+    // As the server does after an upgrade (#355), so the first test file's boot
+    // finds a current database rather than one to back up and upgrade.
+    const { recordSchemaVersion } = await import('../../lib/db/schema-version');
+    await recordSchemaVersion(pool);
 
     // Seed test users (idempotent). RETURNING surfaces the Id even on conflict
     // because we use DO UPDATE rather than DO NOTHING — required so test-helpers

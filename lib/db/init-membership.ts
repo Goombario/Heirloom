@@ -12,7 +12,9 @@ const LOG_ACTIONS_SQL = LOG_ACTIONS.map((a) => `'${a}'`).join(', ');
  * Hosted membership (#656, ADR 0029): who may sign in to a hosted instance. These
  * tables live outside `initializeSchema` on purpose: the static/PGlite build and
  * DESKTOP_MODE never create or read them, so `connection.ts` runs this only on the
- * hosted path (and leaves `SCHEMA_VERSION` alone).
+ * hosted path. A change here still bumps `SCHEMA_VERSION` (ADR 0060), or the
+ * hosted server upgrades without its backup; `membership-schema-guard.test.ts`
+ * stops it shipping without one.
  *
  * - "Members": one row per invited address. `invited` rows have no user; the first
  *   verified Google sign-in binds the row to that `Users` row and Google account
