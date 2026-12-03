@@ -11,7 +11,7 @@ vi.mock('@/lib/data', () => ({ DATA_MODE: 'local' }));
 vi.mock('@/app/hooks/useTimestamp', () => ({ useTimestamp: () => ({ timestamp: (d: Date) => d.toISOString() }) }));
 vi.mock('@/app/hooks/useIsMobile', () => ({ useIsMobile: () => true }));
 vi.mock('@/app/components/backup/useLocalHasData', () => ({ useLocalHasData: () => true }));
-vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false }));
+vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false, driveAvailable: () => false }));
 const h = vi.hoisted(() => ({ toast: vi.fn(), dump: vi.fn() }));
 vi.mock('@/lib/db/connection.pglite', () => ({
   dumpDatabaseLogical: h.dump, getDatabaseTotals: vi.fn(), inspectBackupLogical: vi.fn(), loadDatabase: vi.fn(),

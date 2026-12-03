@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { DRIVE_ENABLED } from '@/lib/data/drive/config';
+import { driveAvailable } from '@/lib/data/drive/config';
 import DriveBackupSection from '@/app/components/DriveBackupSection';
 import FileBackupSection from '@/app/components/backup/FileBackupSection';
 import { useBackupStatus } from '@/app/components/backup/useBackupStatus';
@@ -45,7 +45,7 @@ export default function BackupPanel() {
         </div>
       </div>
 
-      {DRIVE_ENABLED && (
+      {driveAvailable(desktop) && (
         <>
           <DriveBackupSection />
           <hr className="border-border" />

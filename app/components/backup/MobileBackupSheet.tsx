@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { DRIVE_ENABLED } from '@/lib/data/drive/config';
+import { driveAvailable } from '@/lib/data/drive/config';
 import { connectDrive, isDriveConnected } from '@/lib/data/drive/auth';
 import { backupToDrive } from '@/lib/data/drive/backup';
 import { DRIVE_BACKUP_KEY, notifyBackup } from '@/lib/data/backup-status';
@@ -41,9 +41,9 @@ export function MobileBackupSheet({ open, onClose }: { open: boolean; onClose: (
     const [driveError, setDriveError] = useState(false);
 
     useEffect(() => {
-        if (!open || !DRIVE_ENABLED) return;
+        if (!open || !driveAvailable(desktop)) return;
         setDrive({ connected: isDriveConnected(), last: localStorage.getItem(DRIVE_BACKUP_KEY) });
-    }, [open]);
+    }, [open, desktop]);
 
     async function download() {
         const name = await file.backup();
@@ -92,7 +92,7 @@ export function MobileBackupSheet({ open, onClose }: { open: boolean; onClose: (
                     {file.backupError && <p role="alert" className="m-0 pt-2 text-sm text-error">{file.backupError}</p>}
                 </div>
 
-                {DRIVE_ENABLED && (
+                {driveAvailable(desktop) && (
                     <MobileRow divided icon={driveBusy ? <Loader2 className="animate-spin" /> : <CloudUpload />} label={t('drive')}
                         sub={driveBusy ? t('drive_busy') : driveError ? to('drive_error')
                             : drive.last ? t('drive_last', { date: shortDate(new Date(drive.last), locale) })

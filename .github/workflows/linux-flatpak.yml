@@ -53,6 +53,11 @@ jobs:
         run: npm ci
 
       - name: Build the .deb
+        env:
+          # Google Drive backup (#6): a Desktop-app OAuth client. Empty on a pull
+          # request from a fork, which builds without the Drive section.
+          NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_ID: ${{ vars.GOOGLE_DRIVE_DESKTOP_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET }}
         run: npm run desktop:build
 
       - uses: actions/upload-artifact@v7

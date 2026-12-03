@@ -1,9 +1,11 @@
 import { DRIVE_CLIENT_ID, DRIVE_SCOPE } from './config';
+import { isDesktopApp } from '@/lib/desktop';
+import { getDesktopToken, signOutDesktop } from './desktop-auth';
 
 /**
  * Google Identity Services (GIS) token management for Drive backup.
  *
- * Browser-only. Uses the GIS implicit token flow: a ~1 hr access token, held in
+ * In a browser this uses the GIS implicit token flow: a ~1 hr access token, held in
  * memory only (never localStorage — that would be an XSS-exfiltration surface).
  * There is no refresh token in the browser flow, so background sync is
  * impossible by design; re-acquisition happens on the next user action and is
@@ -82,6 +84,9 @@ function loadGis(): Promise<void> {
  * @param interactive when true, force the consent prompt (first connect / re-grant).
  */
 export async function getToken(interactive: boolean): Promise<string> {
+  // The desktop app can't run GIS in its webview: it signs in through the
+  // system browser instead (#6, desktop-auth.ts).
+  if (isDesktopApp()) return getDesktopToken(interactive);
   if (!interactive && accessToken && Date.now() < tokenExpiry - EXPIRY_SKEW_MS) {
     return accessToken;
   }
@@ -115,6 +120,7 @@ export async function connectDrive(): Promise<void> {
 
 /** Revoke the in-memory token and clear the connected flag. */
 export async function disconnectDrive(): Promise<void> {
+  if (isDesktopApp()) await signOutDesktop();
   if (accessToken && typeof window !== 'undefined') {
     window.google?.accounts?.oauth2?.revoke(accessToken);
   }

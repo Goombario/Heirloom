@@ -7,7 +7,7 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
-vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: true }));
+vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: true, driveAvailable: () => true }));
 vi.mock('@/app/components/DriveBackupSection', () => ({ default: () => <div data-testid="drive-section" /> }));
 vi.mock('@/app/components/backup/FileBackupSection', () => ({ default: () => <div data-testid="file-section" /> }));
 vi.mock('@/app/components/backup/useBackupStatus', () => ({ useBackupStatus: vi.fn() }));

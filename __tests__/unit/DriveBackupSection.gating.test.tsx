@@ -6,10 +6,10 @@ vi.mock('@/app/hooks/useTimestamp', () => ({
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
 
 // Feature DISABLED — the gating case (no client ID / hosted build).
-vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false }));
+vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false, driveAvailable: () => false }));
 
 // Still mock the drive modules so importing the component pulls no real GIS/PGlite.
 vi.mock('@/lib/data/drive/auth', () => ({

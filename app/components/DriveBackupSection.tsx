@@ -1,9 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import { DRIVE_ENABLED } from '@/lib/data/drive/config';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { driveAvailable } from '@/lib/data/drive/config';
 import { connectDrive, disconnectDrive, isDriveConnected } from '@/lib/data/drive/auth';
+import {
+  DesktopSignInError,
+  cancelDesktopSignIn,
+  isWaitingForBrowser,
+  reopenSignInPage,
+  setSignInPages,
+  subscribeSignIn,
+} from '@/lib/data/drive/desktop-auth';
 import { backupToDrive, listDriveBackups, inspectDriveBackup, type DriveFile } from '@/lib/data/drive/backup';
 import { restoreErrorKey } from '@/lib/db/restore-errors';
 import { getDatabaseTotals, loadDatabase, type DatabaseTotals } from '@/lib/db/connection.pglite';
@@ -12,12 +20,26 @@ import { Button } from '@/app/components/ui';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import RestoreTotalsTable from '@/app/components/backup/RestoreTotalsTable';
 import RestoreProgress from '@/app/components/backup/RestoreProgress';
-import { Cloud, CloudUpload, CloudDownload, CloudOff } from '@/lib/icons';
+import { Cloud, CloudUpload, CloudDownload, CloudOff, Loader2 } from '@/lib/icons';
 
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
 
 const LAST_DRIVE_BACKUP_KEY = 'heirloom_last_drive_backup';
+
+/**
+ * The message for a failed Drive step. A desktop sign-in the person cancelled
+ * needs none; one that Google refused or that ran out of time says so (#6).
+ */
+function driveErrorKey(err: unknown): 'drive_error' | 'drive_signin_unfinished' | null {
+  if (err instanceof DesktopSignInError) {
+    if (err.reason === 'cancelled') return null;
+    if (err.reason === 'refused' || err.reason === 'timed_out') return 'drive_signin_unfinished';
+  }
+  return 'drive_error';
+}
+
+const noWait = () => false;
 
 /**
  * Manual Google Drive backup/restore for the local-first build.
@@ -28,7 +50,10 @@ const LAST_DRIVE_BACKUP_KEY = 'heirloom_last_drive_backup';
  */
 export default function DriveBackupSection() {
   const t = useTranslations('options');
+  const locale = useLocale();
   const desktop = useIsDesktopApp();
+  // Desktop only: true while Google's page is open in the system browser (#6).
+  const waiting = useSyncExternalStore(subscribeSignIn, isWaitingForBrowser, noWait);
   const { timestamp } = useTimestamp();
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -53,6 +78,22 @@ export default function DriveBackupSection() {
   const restoreBusy = restoreStatus === 'reading' || restoreStatus === 'restoring';
 
   useEffect(() => {
+    if (!desktop) return;
+    setSignInPages({
+      lang: locale,
+      okTitle: t('drive_browser_ok_title'),
+      okBody: t('drive_browser_ok_body'),
+      failTitle: t('drive_browser_fail_title'),
+      failBody: t('drive_browser_fail_body'),
+    });
+  }, [desktop, locale, t]);
+
+  function showError(err: unknown) {
+    const key = driveErrorKey(err);
+    setError(key ? t(key) : null);
+  }
+
+  useEffect(() => {
     setConnected(isDriveConnected());
     const stored = localStorage.getItem(LAST_DRIVE_BACKUP_KEY);
     if (stored) setLastBackup(stored);
@@ -64,8 +105,8 @@ export default function DriveBackupSection() {
     try {
       await connectDrive();
       setConnected(true);
-    } catch {
-      setError(t('drive_error'));
+    } catch (err) {
+      showError(err);
     } finally {
       setConnecting(false);
     }
@@ -89,8 +130,8 @@ export default function DriveBackupSection() {
       notifyBackup();
       // A fresh backup may have changed the list — drop any cached picker list.
       setBackups(null);
-    } catch {
-      setError(t('drive_error'));
+    } catch (err) {
+      showError(err);
     } finally {
       setBackingUp(false);
     }
@@ -101,8 +142,8 @@ export default function DriveBackupSection() {
     setLoadingList(true);
     try {
       setBackups(await listDriveBackups());
-    } catch {
-      setError(t('drive_error'));
+    } catch (err) {
+      showError(err);
     } finally {
       setLoadingList(false);
     }
@@ -119,7 +160,8 @@ export default function DriveBackupSection() {
       setPending({ file, datadir, backup: totals, current });
       setRestoreStatus('confirming');
     } catch (err) {
-      setError(t(restoreErrorKey(err)));
+      if (err instanceof DesktopSignInError) showError(err);
+      else setError(t(restoreErrorKey(err)));
       setRestoreStatus('idle');
     } finally {
       setReading(null);
@@ -149,7 +191,7 @@ export default function DriveBackupSection() {
     }
   }
 
-  if (!DRIVE_ENABLED) return null;
+  if (!driveAvailable(desktop)) return null;
 
   return (
     <section id="drive-backup" aria-label={t('drive_title')}>
@@ -157,11 +199,29 @@ export default function DriveBackupSection() {
         <Cloud className="w-5 h-5 text-text-muted" aria-hidden="true" />
         <h3 className="text-base font-semibold text-text">{t('drive_title')}</h3>
       </div>
-      <p className="text-text-muted text-sm mb-4">{t('drive_desc')}</p>
+      {!waiting && <p className="text-text-muted text-sm mb-4">{t(desktop ? 'drive_desc_desktop' : 'drive_desc')}</p>}
 
-      {error && <p className="text-sm text-error mb-3" role="alert">{error}</p>}
+      {error && !waiting && <p className="text-sm text-error mb-3" role="alert">{error}</p>}
 
-      {!connected ? (
+      {waiting ? (
+        <>
+          <div role="status" className="rounded-lg bg-surface-2 p-3 flex items-start gap-2.5 mb-3">
+            <Loader2 className="w-4.5 h-4.5 shrink-0 mt-px animate-spin text-text" aria-hidden="true" />
+            <div>
+              <p className="text-base font-medium text-text">{t('drive_waiting_title')}</p>
+              <p className="text-sm text-text-secondary mt-0.5">{t('drive_waiting_body')}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => { void reopenSignInPage(); }}>
+              {t('drive_waiting_reopen')}
+            </Button>
+            <Button variant="ghost" onClick={() => { void cancelDesktopSignIn(); }}>
+              {t('drive_waiting_cancel')}
+            </Button>
+          </div>
+        </>
+      ) : !connected ? (
         <Button variant="primary" onClick={handleConnect} disabled={connecting}>
           <Cloud className="w-4 h-4" aria-hidden="true" />
           {connecting ? t('drive_connecting') : t('drive_connect')}
@@ -186,6 +246,8 @@ export default function DriveBackupSection() {
               {t('drive_disconnect')}
             </Button>
           </div>
+
+          {desktop && <p className="text-xs text-text-muted mb-4">{t('drive_session_note')}</p>}
 
           {backups !== null && (
             backups.length === 0 ? (
