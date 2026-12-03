@@ -33,3 +33,12 @@ export const link = notInBrowser;
 export const lstat = notInBrowser;
 export const open = notInBrowser;
 export const realpath = notInBrowser;
+export const rm = notInBrowser;
+export const stat = notInBrowser;
+
+// `lib/db/pre-upgrade-backup.ts` (the hosted backup before a schema upgrade,
+// #355) is reached through the pg connection module, which the browser bundle
+// compiles as dead code in hosted mode. `child_process` is aliased here.
+export const spawn = (): never => {
+  throw new Error('child_process is not available in the browser');
+};

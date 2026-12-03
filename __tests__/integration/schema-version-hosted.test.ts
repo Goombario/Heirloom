@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { Pool } from 'pg';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { SCHEMA_VERSION } from '@/lib/db/init-schema';
 import { onPglite } from '../setup/db-helpers';
 
@@ -14,6 +17,9 @@ const d = baseUrl && !onPglite() ? describe : describe.skip;
 const SCRATCH = `heirloom_schema_marker_${process.pid}`;
 let admin: Pool;
 let scratch: Pool;
+// Upgrading an older database writes a backup (#355); keep it out of ./data.
+let dataDir: string;
+const savedDataDir = process.env.DATA_DIR;
 
 function scratchUrl(): string {
     const url = new URL(baseUrl!);
@@ -38,6 +44,9 @@ d('hosted schema version marker (PostgreSQL)', () => {
         await admin.query(`DROP DATABASE IF EXISTS "${SCRATCH}"`);
         await admin.query(`CREATE DATABASE "${SCRATCH}"`);
         scratch = new Pool({ connectionString: scratchUrl(), max: 2 });
+        dataDir = mkdtempSync(path.join(tmpdir(), 'schema-marker-'));
+        process.env.DATA_DIR = dataDir;
+        process.env.HEIRLOOM_SKIP_UPGRADE_BACKUP = 'true';
     });
 
     afterEach(async () => {
@@ -49,6 +58,9 @@ d('hosted schema version marker (PostgreSQL)', () => {
         await admin?.query(`DROP DATABASE IF EXISTS "${SCRATCH}" WITH (FORCE)`);
         await admin?.end();
         process.env.DATABASE_URL = baseUrl;
+        process.env.DATA_DIR = savedDataDir;
+        delete process.env.HEIRLOOM_SKIP_UPGRADE_BACKUP;
+        rmSync(dataDir, { recursive: true, force: true });
     });
 
     it('records this release\'s version on a first setup', async () => {

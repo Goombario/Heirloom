@@ -32,6 +32,9 @@ const browserNodeStubs = {
   // fs/promises is stubbed for media-thumbnail's own import. See lib/empty.ts.
   sharp: { browser: './lib/empty.ts' },
   'fs/promises': { browser: './lib/empty.ts' },
+  // The hosted backup before a schema upgrade spawns pg_dump (#355); it sits in
+  // the pg connection module's graph, so it is dead code in the browser too.
+  child_process: { browser: './lib/empty.ts' },
   // @electric-sql/pglite-tools' pg_dump imports `createRequire` from Node's
   // `module` builtin in a Node-only code path. It can't resolve in the browser
   // bundle (breaks the whole app with "Can't resolve 'module'"); the browser
