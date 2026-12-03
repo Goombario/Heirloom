@@ -35,8 +35,10 @@ export const TREE_ORIENTATIONS = ['vertical', 'compact', 'horizontal'] as const;
 export type TreeOrientation = typeof TREE_ORIENTATIONS[number];
 
 /** Vertical compact card footprint (#379) — must match PersonCompactNode's
- *  inline width/height: a 36px round portrait beside a two-line name. */
-export const COMPACT_CARD_WIDTH = 144;
+ *  inline width/height: a sex-coloured edge line, the photo when there is one,
+ *  a two-line name and the dates with the age right-aligned. 156 wide so a full
+ *  date range, the age and the corner status mark fit beside a 32px photo. */
+export const COMPACT_CARD_WIDTH = 156;
 export const COMPACT_CARD_HEIGHT = 62;
 /** The compact card's second name line (Display › Second name). */
 const COMPACT_SECOND_NAME_LINE_HEIGHT = 14;

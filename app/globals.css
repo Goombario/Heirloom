@@ -3098,63 +3098,37 @@ html.dark .research-ws__side { background: transparent; }
 .tree-card--step { box-shadow: none; border-style: dashed; border-color: var(--color-text-muted); }
 .tree-card--step img, .tree-card--step [class*="avatar-"] { opacity: 0.45; }
 
-/* ── Vertical compact card (#379): a round portrait in a sex-coloured ring beside the text ── */
-.tree-compact-card { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 7px; }
-.tree-compact-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.tree-compact-portrait {
+/* ── Vertical compact card (#379): a sex-coloured line down the left edge, the photo only when there is one ── */
+.tree-compact-card {
   --sex: var(--color-neutral);
-  /* The ring is the sex token; dark mode's tokens are made for white initials on
-     a solid fill, so the ring lifts toward the text colour to keep 3:1 on the
-     dark card. The initials mix in the text colour to keep 4.5:1 on the tint. */
-  --sex-ring: var(--sex);
-  --sex-ink: color-mix(in srgb, var(--sex) 60%, var(--color-text));
+  /* Dark mode's sex tokens are made for white initials on a solid fill, so the
+     line lifts toward the text colour to keep 3:1 on the dark card. */
+  --sex-line: var(--sex);
   position: relative;
-  flex: none;
-  box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  padding: 2px;
-  border: 2.5px solid var(--sex-ring);
-  border-radius: 50%;
-}
-html.dark .tree-compact-portrait { --sex-ring: color-mix(in srgb, var(--sex) 70%, var(--color-text)); }
-.tree-compact-portrait[data-sex="male"] { --sex: var(--color-male); }
-.tree-compact-portrait[data-sex="female"] { --sex: var(--color-female); }
-.tree-compact-portrait[data-sex="nonbinary"] { --sex: var(--color-nonbinary); }
-/* No photo: the initials in the sex colour on a tint of it. */
-.tree-compact-portrait__in {
-  width: 100%;
-  height: 100%;
+  display: flex;
+  align-items: center;
   overflow: hidden;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--sex) 16%, var(--color-card));
-  color: var(--sex-ink);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
+  padding-right: 8px;
 }
-.tree-card--step .tree-compact-portrait__in { opacity: 0.45; }
-/* Colourblind mode: the ring's line also marks sex, so it survives a photo and a
-   black-and-white print. Men get five long dashes (a CSS dashed border is too fine
-   at this size, so a conic-gradient ring masked to 2.5px), women dashed,
-   non-binary dotted, and unknown stays solid. */
-.tree-compact-portrait.is-cb[data-sex="female"] { border-style: dashed; }
-.tree-compact-portrait.is-cb[data-sex="nonbinary"] { border-style: dotted; border-width: 3px; }
-.tree-compact-portrait.is-cb[data-sex="male"] { border-color: transparent; }
-.tree-compact-portrait.is-cb[data-sex="male"]::before {
-  content: "";
-  position: absolute;
-  inset: -2.5px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from -27deg, var(--sex-ring) 0 54deg, transparent 54deg 72deg);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
-  pointer-events: none;
-}
-.tree-compact-age { color: var(--color-text-secondary); font-size: 12px; font-weight: 700; line-height: 14px; font-variant-numeric: tabular-nums; user-select: none; }
+html.dark .tree-compact-card { --sex-line: color-mix(in srgb, var(--sex) 70%, var(--color-text)); }
+.tree-compact-card[data-sex="male"] { --sex: var(--color-male); }
+.tree-compact-card[data-sex="female"] { --sex: var(--color-female); }
+.tree-compact-card[data-sex="nonbinary"] { --sex: var(--color-nonbinary); }
+.tree-compact-line { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--sex-line); pointer-events: none; }
+/* Colourblind mode: the line's pattern also marks sex, so it survives a black-and-
+   white print. Men long dashes, women short dashes, non-binary dots, unknown solid. */
+.tree-compact-card[data-cb][data-sex="male"] .tree-compact-line { background: repeating-linear-gradient(to bottom, var(--sex-line) 0 9px, transparent 9px 12px); }
+.tree-compact-card[data-cb][data-sex="female"] .tree-compact-line { background: repeating-linear-gradient(to bottom, var(--sex-line) 0 4px, transparent 4px 7px); }
+.tree-compact-card[data-cb][data-sex="nonbinary"] .tree-compact-line { background: radial-gradient(circle, var(--sex-line) 0 1.8px, transparent 2px) 50% 1px / 4px 7px repeat-y; }
+.tree-compact-photo { flex: none; border-radius: 50%; overflow: hidden; }
+.tree-card--step .tree-compact-photo { opacity: 0.45; }
+/* The status mark in the top-right corner: 10px, or the 14px tree size when the
+   Accessibility option adds its symbol (that rule wins on specificity). The name
+   keeps clear of it. */
+.status-mark.tree-compact-status { --status-size: 10px; position: absolute; top: 7px; right: 7px; }
+html[data-status-symbols="on"] .status-mark.tree-compact-status { top: 5px; right: 5px; }
+.tree-compact-card[data-status-on] .tree-compact-name { padding-right: 12px; }
+html[data-status-symbols="on"] .tree-compact-card[data-status-on] .tree-compact-name { padding-right: 16px; }
 .tree-compact-text { flex: 1; min-width: 0; }
 /* The name: semibold, two lines (three when even 11px can't make two); its size
    comes from fitCompactName, and a too-long word breaks only at the soft hyphen
@@ -3171,7 +3145,11 @@ html.dark .tree-compact-portrait { --sex-ring: color-mix(in srgb, var(--sex) 70%
   overflow-wrap: normal;
 }
 .tree-compact-second-name { height: 14px; font-size: 11.5px; line-height: 14px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tree-compact-dates { margin-top: 1px; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The dates (or fact) and the age, right-aligned. One 14px line: an age with no
+   room beside the dates wraps onto a second line that is clipped away. */
+.tree-compact-meta { margin-top: 1px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; height: 14px; overflow: hidden; }
+.tree-compact-dates { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tree-compact-age { margin-left: auto; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; line-height: 14px; font-variant-numeric: tabular-nums; user-select: none; }
 /* Who married whom (#368): a ring numbered in marriage order where each spouse
    line leaves a person with two or more partners, and the same number where it
    arrives on the partner card. --lane is the line's offset from the card's

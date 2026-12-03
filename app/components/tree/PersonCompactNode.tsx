@@ -15,13 +15,27 @@ import { MarriageRings, MarriageBadge } from './MarriageMarks';
 import { RelateBadge, relateClass } from './RelateMark';
 import { StatusMark } from '../ui/StatusMark';
 
-/** The round portrait, ring included (2.5px ring, 2px gap). */
-const PORTRAIT = 36;
-const PORTRAIT_INNER = PORTRAIT - 2 * 2.5 - 2 * 2;
-/** The text column: the card less its 1px borders, 7px left and 8px right
- *  padding, the portrait and the 8px gap after it (83px), less 1px so a word
- *  that measures right up to the edge still clears it. */
-const NAME_WIDTH = COMPACT_CARD_WIDTH - 2 - 7 - 8 - PORTRAIT - 8 - 1;
+/** The card's padding left of the content: the 4px sex line plus 8px before a
+ *  photo, 10px before the text when there is none; 8px on the right. */
+const PAD_PHOTO = 12;
+const PAD_TEXT = 14;
+const PAD_RIGHT = 8;
+/** The photo shrinks to 32px (6px gap) when the age or status mark is on, so a
+ *  full date range, the age and the corner mark all fit beside it. */
+const PHOTO_FULL = 36;
+const PHOTO_SMALL = 32;
+/** Room the name keeps clear of the corner status mark (16px when the
+ *  Accessibility option grows the mark to 14px). */
+const STATUS_ROOM = 12;
+const STATUS_ROOM_SYMBOLS = 16;
+
+/** The text column's width: the card less its 1px borders, the padding and the
+ *  photo and its gap, less 1px so a word that measures right up to the edge
+ *  still clears it. */
+function textWidth(photo: number | null): number {
+  if (photo === null) return COMPACT_CARD_WIDTH - 2 - PAD_TEXT - PAD_RIGHT - 1;
+  return COMPACT_CARD_WIDTH - 2 - PAD_PHOTO - photo - (photo === PHOTO_SMALL ? 6 : 8) - PAD_RIGHT - 1;
+}
 
 /**
  * The name's width in the card's own font, measured on a canvas the way the
@@ -55,18 +69,22 @@ function useFontsReady(): boolean {
 }
 
 /**
- * PersonCompactNode — the Vertical compact card (144×62, #379).
+ * PersonCompactNode — the Vertical compact card (156×62, #379).
  *
- * For trees with few photos: a 36px round portrait at the left, in a ring in the
- * sex colour (initials on a tint of it, or the photo clipped to the circle), with
- * the status mark on its bottom-right and the age, when ages are on, under it.
- * The text sits beside it: the name (two lines, fitted by `fitCompactName`),
- * the optional second name line (14px taller) and the dates or the chosen fact.
+ * For trees with few photos: a 4px line down the card's left edge in the sex
+ * colour, then the photo (a 36px circle, 32px when the age or status mark is on)
+ * only when the person has one; without a photo the name takes the whole width,
+ * with no initials. The name is fitted by `fitCompactName` to two lines, then
+ * the optional second name line (14px taller) and the dates or the chosen fact,
+ * with the age, when ages are on, right-aligned at the end of that line. The age
+ * wraps out of sight rather than push the dates off. The status mark sits in the
+ * top-right corner, and the name keeps clear of it.
  *
- * In colourblind mode the ring's line also tells sex apart: long dashes for men,
- * dashed for women, dotted for non-binary and solid when unknown (globals.css).
- * Every other mark (step tag, stacks, marriage numbers, badges, outlines) is the
- * same as on the other two cards; derivation is shared via `personCardModel`.
+ * In colourblind mode the edge line also tells sex apart: long dashes for men,
+ * short dashes for women, dots for non-binary and solid when unknown
+ * (globals.css). Every other mark (step tag, stacks, marriage numbers, badges,
+ * outlines) is the same as on the other two cards; derivation is shared via
+ * `personCardModel`.
  */
 const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   const isZoomedOut = useStore((s) => s.transform[2] < 0.6);
@@ -75,16 +93,23 @@ const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
   const personId = 'id' in person ? person.id : 0;
   const tc = useTranslations('common');
   // With Nickname as the second name, the main line is the original name.
-  const { displayName, initials, status, age } = personCardModel(data.mainName ? { ...person, name: data.mainName } : person);
+  const { displayName, status, age } = personCardModel(data.mainName ? { ...person, name: data.mainName } : person);
   const secondNameOn = !!data.secondNameOn;
   const shownAge = data.showAgeIndicator ? age : null;
+  const statusOn = data.showStatusMark !== false;
   const { lifespan } = person;
+  const hasDates = !!lifespan && !!(lifespan.birth || lifespan.death);
+  const hasPhoto = person.photoMediaId != null;
+  const photo = !hasPhoto ? null : statusOn || shownAge !== null ? PHOTO_SMALL : PHOTO_FULL;
+  // The Accessibility option grows the corner mark to 14px to keep its symbol legible.
+  const symbols = typeof document !== 'undefined' && document.documentElement.dataset.statusSymbols === 'on';
+  const nameWidth = textWidth(photo) - (statusOn ? (symbols ? STATUS_ROOM_SYMBOLS : STATUS_ROOM) : 0);
   const fontsReady = useFontsReady();
   const fitted = useMemo(
-    () => (isZoomedOut ? fitZoomedOutCompactName : fitCompactName)(displayName, NAME_WIDTH, measureName),
+    () => (isZoomedOut ? fitZoomedOutCompactName : fitCompactName)(displayName, nameWidth, measureName),
     // fontsReady re-measures once the real font is in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [displayName, fontsReady, isZoomedOut],
+    [displayName, fontsReady, isZoomedOut, nameWidth],
   );
 
   const repeatOf = data.repeatOf;
@@ -132,34 +157,33 @@ const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
         className={`tree-compact-card bg-card rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow border border-border ${
           repeatOf ? 'tree-card--repeat' : `${faded ? 'tree-card--step ' : ''}${data.isSidebarSelected ? 'tree-card--picked' : data.isSelected ? 'tree-card--target' : ''}`
         }${relateClass(data.relate)}`}
-        style={{ width: `${COMPACT_CARD_WIDTH}px`, height: `${compactCardHeight(secondNameOn)}px` }}
+        data-sex={sexColorName(person.sex)}
+        data-cb={data.colorblindMode ? '' : undefined}
+        data-status-on={statusOn ? '' : undefined}
+        style={{
+          width: `${COMPACT_CARD_WIDTH}px`,
+          height: `${compactCardHeight(secondNameOn)}px`,
+          paddingLeft: `${photo !== null ? PAD_PHOTO : PAD_TEXT}px`,
+          gap: `${photo === PHOTO_SMALL ? 6 : 8}px`,
+        }}
       >
-        <div className="tree-compact-side">
-          <div
-            className={`tree-compact-portrait${data.colorblindMode ? ' is-cb' : ''}`}
-            data-sex={sexColorName(person.sex)}
-          >
-            <div className="tree-compact-portrait__in">
-              {person.photoMediaId != null ? (
-                <ProfileImage
-                  mediaId={person.photoMediaId}
-                  treeId={activeTreeId}
-                  alt={displayName}
-                  focalX={'focalX' in person ? person.focalX : undefined}
-                  focalY={'focalY' in person ? person.focalY : undefined}
-                  focalRadius={'focalRadius' in person ? person.focalRadius : undefined}
-                  containerWidth={PORTRAIT_INNER}
-                  containerHeight={PORTRAIT_INNER}
-                  circular={true}
-                />
-              ) : (
-                <span aria-hidden="true">{initials}</span>
-              )}
-            </div>
-            {data.showStatusMark !== false && <StatusMark status={status} size="tree" corner label={tc(status)} />}
+        <span aria-hidden="true" className="tree-compact-line" />
+        {statusOn && <StatusMark status={status} size="tree" className="tree-compact-status" label={tc(status)} />}
+        {photo !== null && (
+          <div className="tree-compact-photo" style={{ width: `${photo}px`, height: `${photo}px` }}>
+            <ProfileImage
+              mediaId={person.photoMediaId!}
+              treeId={activeTreeId}
+              alt={displayName}
+              focalX={'focalX' in person ? person.focalX : undefined}
+              focalY={'focalY' in person ? person.focalY : undefined}
+              focalRadius={'focalRadius' in person ? person.focalRadius : undefined}
+              containerWidth={photo}
+              containerHeight={photo}
+              circular={true}
+            />
           </div>
-          {shownAge !== null && <span aria-hidden="true" className="tree-compact-age">{shownAge}</span>}
-        </div>
+        )}
 
         <div className="tree-compact-text">
           <p
@@ -179,15 +203,21 @@ const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
               {data.secondName}
             </p>
           )}
-          {!isZoomedOut && data.underName && (
-            <p className="tree-compact-dates tree-card-under" title={data.underText ?? undefined}>
-              {data.underText ?? ' '}
-            </p>
-          )}
-          {!isZoomedOut && !data.underName && lifespan && (lifespan.birth || lifespan.death) && (
-            <p className="tree-compact-dates">
-              <TreeCardLifespan lifespan={lifespan} />
-            </p>
+          {!isZoomedOut && (data.underName || hasDates || shownAge !== null) && (
+            <div className="tree-compact-meta">
+              {data.underName ? (
+                <span className="tree-compact-dates tree-card-under" title={data.underText ?? undefined}>
+                  {data.underText ?? ' '}
+                </span>
+              ) : hasDates ? (
+                <span className="tree-compact-dates">
+                  <TreeCardLifespan lifespan={lifespan} />
+                </span>
+              ) : null}
+              {/* Right-aligned; when the dates leave no room it wraps onto the
+                  hidden second line rather than push them off. */}
+              {shownAge !== null && <span aria-hidden="true" className="tree-compact-age">{shownAge}</span>}
+            </div>
           )}
         </div>
       </div>

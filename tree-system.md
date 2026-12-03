@@ -22,7 +22,7 @@ This document maps the complete tree visualization system. **Keep it up to date 
 | `app/components/tree/TreeVisualization.tsx` | React Flow wrapper — renders nodes/edges, handles fit-view. `nodeTypes` registers `person` + `personBar`. |
 | `app/components/tree/PersonNode.tsx` | 104×152px portrait card with a 72px photo (104×168 with the Display menu's second name line; #184) (vertical orientation) with photo, status mark, name, dates (anatomy below) |
 | `app/components/tree/PersonBarNode.tsx` | 188×44px compact bar card (horizontal orientation) — avatar chip + name + dates, then the age (when on) and status mark at the right end |
-| `app/components/tree/PersonCompactNode.tsx` | 144×62px Vertical compact card (#379; 144×76 with the second name line) — a 36px round portrait in a 2.5px sex-coloured ring (initials on a tint of the sex colour, or the photo), the status mark on its corner and the age under it, then the name (fitted by `fitCompactName`), the second name and the dates or fact |
+| `app/components/tree/PersonCompactNode.tsx` | 156×62px Vertical compact card (#379; 156×76 with the second name line) — a 4px sex-coloured line down the left edge (patterned in colourblind mode), the photo only when there is one (a 36px circle, 32px when the age or status mark is on; no initials), then the name (fitted by `fitCompactName`, clear of the 10px status mark in the top-right corner), the second name and the dates or fact with the age right-aligned at its end (the age wraps out of sight rather than push the dates off) |
 | `app/components/tree/personCardModel.ts` | Shared derivation (name abbreviation, initials, living status, shown age) consumed by both `PersonNode` and `PersonBarNode` so the two cards never drift |
 | `app/components/tree/TreeCardLifespan.tsx` | Both cards' (and the descendants panel's) life span: the payload's `lifespan` through the shared `Lifespan` (#808). The standard card's lifespan line is 11px mono, like the bar card, and borrows 3px of side padding, so the widest case ("~1796 – ~1819", 77px; 86px if the mono font falls back and draws thin spaces full width) fits its 88px without an ellipsis (#934, #1215) |
 | `app/components/tree/PersonSidebar.tsx` | Slide-in editor panel — inline edits, focus-person, photo display |
@@ -221,7 +221,7 @@ left-to-right. `cardSize(orientation, secondName)` is the one footprint lookup
 (fit view, chart-edge stub, Even slots, debug overlay).
 
 - **Vertical compact (#379)** runs the vertical layout with its own geometry
-  (`layoutGeometry({ compact: true })`: 144px spread, 44px between rows at Normal,
+  (`layoutGeometry({ compact: true })`: 156px spread, 44px between rows at Normal,
   36 / 68 at Tight / Roomy; Tight stops at 36 so the parent stubs still clear; the
   picture card's sibling, cousin and partner gaps), then `toCompactCards()` retypes
   `person` → `personCompact` and `pedigreeGap` → `pedigreeGapCompact`. Focus view
@@ -229,15 +229,16 @@ left-to-right. `cardSize(orientation, secondName)` is the one footprint lookup
   stacks, marriage numbers, repeat pill, twin and relate badges, outlines, slots and
   stubs) carries over; `markTwinCards` and `snapParentDrops` treat it as a vertical card.
 - **Compact names**: `fitCompactName` measures with the page's real font on a
-  canvas. 13px when every unbreakable run fits the ~82px column and the name takes
+  canvas. 13px when every unbreakable run fits the column (131px with no photo,
+  89 to 95px beside one, 12px less with the status mark on) and the name takes
   two lines; else the largest size down to 11px (quarter pixels) that does; else
   13px on three; a word too long for 11px gets 12px and a soft hyphen where it
   fits. Hard hyphens are breaks. Zoomed out (below 0.6) the dates go and
   `fitZoomedOutCompactName` grows the name up to 16px in three lines.
-- **Colourblind ring**: with colourblind mode on, the ring's line marks sex too:
-  five long dashes for men (a masked conic gradient), dashed for women, dotted for
-  non-binary, solid when unknown (owner's swap on #379). In dark mode the ring and
-  initials mix in the text colour for contrast.
+- **Colourblind edge line**: with colourblind mode on, the left edge line's
+  pattern marks sex too: long dashes for men, short dashes for women, dots for
+  non-binary, solid when unknown (owner's choices on #379). In dark mode the line
+  mixes in the text colour for contrast.
 
 - Threaded as `orientation` through `TreeLayoutInput` → `useTreeLayoutMode` →
   `computeStandardLayout`. Horizontal runs the same column engine with
