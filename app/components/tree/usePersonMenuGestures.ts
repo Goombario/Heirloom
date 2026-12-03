@@ -9,8 +9,8 @@ export interface PersonMenuRequest {
     x: number;
     y: number;
     via: 'pointer' | 'keyboard' | 'touch';
-    /** The card, so the menu can give focus back to it. */
-    card: HTMLElement;
+    /** The card (or the fan chart's segment), so the menu can give focus back to it. */
+    card: HTMLElement | SVGElement;
 }
 
 /** A press this long opens the menu on touch (#257). */
@@ -18,9 +18,9 @@ export const LONG_PRESS_MS = 500;
 /** A finger that moves further than this is dragging the tree, not pressing. */
 const LONG_PRESS_SLOP = 10;
 
-function cardFor(target: EventTarget | null): HTMLElement | null {
+function cardFor(target: EventTarget | null): HTMLElement | SVGElement | null {
     if (!(target instanceof Element)) return null;
-    const direct = target.closest<HTMLElement>('[data-person-id]');
+    const direct = target.closest<HTMLElement | SVGElement>('[data-person-id]');
     if (direct) return direct;
     // The context-menu key and Shift+F10 fire on the focused React Flow node, around the card.
     const node = target.closest('.react-flow__node');
@@ -32,7 +32,7 @@ function cardFor(target: EventTarget | null): HTMLElement | null {
  * right-click keeps the browser's own menu), the context-menu key or Shift+F10
  * on a focused card, and a 500 ms long press on touch, cancelled by a move of
  * more than 10 px so dragging the tree is unaffected. Spread the handlers on the
- * canvas wrapper.
+ * canvas wrapper (or the fan chart's SVG, whose person segments carry `data-person-id`).
  */
 export function usePersonMenuGestures(onMenu: ((req: PersonMenuRequest) => void) | undefined) {
     const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; pointerId: number } | null>(null);

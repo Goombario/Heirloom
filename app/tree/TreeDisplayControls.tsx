@@ -7,7 +7,7 @@ import { SelectField } from '@/app/components/ui/Select';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { cx } from '@/app/components/ui/cx';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement, type TreeOrientation } from '@/lib/tree/geometry';
-import { FAN_COLOURS, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import { FAN_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_HALF_SWEEP_STEP, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
 import type { TreeChart } from './useTreeDisplayPrefs';
 
 /** Mini pedigree glyph flowing downward — the vertical (portrait-card) layout. */
@@ -109,6 +109,9 @@ export interface TreeDisplayProps {
     onFanColourChange: (v: FanColour) => void;
     fanYears: boolean;
     onFanYearsChange: (v: boolean) => void;
+    /** The half fan's angle in degrees, 180 to 270 (Half circle only). */
+    fanSweep: number;
+    onFanSweepChange: (v: number) => void;
 }
 
 /** Each "Second name" choice's label: the person page's own name-type words. */
@@ -133,6 +136,7 @@ export function TreeDisplayControls({
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
     underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
     chart, onChartChange, fanShape, onFanShapeChange, fanGenerations, onFanGenerationsChange, fanColour, onFanColourChange, fanYears, onFanYearsChange,
+    fanSweep, onFanSweepChange,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -185,6 +189,29 @@ export function TreeDisplayControls({
                         options={FAN_SHAPES.map((v) => ({ v, l: t(`fan_shape_${v}`) }))}
                     />
                 </div>
+                {fanShape === 'half' && (
+                    <div>
+                        <div className="row mb-1.5" style={{ justifyContent: 'space-between' }}>
+                            <span className="eyebrow">{t('fan_angle')}</span>
+                            <span className="tabular-nums text-xs muted">{t('fan_angle_value', { degrees: fanSweep })}</span>
+                        </div>
+                        <input
+                            type="range"
+                            min={FAN_HALF_SWEEP}
+                            max={FAN_HALF_SWEEP_MAX}
+                            step={FAN_HALF_SWEEP_STEP}
+                            value={fanSweep}
+                            aria-label={t('fan_angle')}
+                            aria-valuetext={t('fan_angle_value', { degrees: fanSweep })}
+                            onChange={(e) => onFanSweepChange(Number(e.target.value))}
+                            style={{ width: '100%', accentColor: 'var(--primary)', cursor: 'pointer' }}
+                        />
+                        <div className="row text-xs" style={{ justifyContent: 'space-between' }}>
+                            <span className="muted">{t('fan_angle_value', { degrees: FAN_HALF_SWEEP })}</span>
+                            <span className="muted">{t('fan_angle_value', { degrees: FAN_HALF_SWEEP_MAX })}</span>
+                        </div>
+                    </div>
+                )}
                 <div>
                     <div className="row mb-1.5" style={{ justifyContent: 'space-between' }}>
                         <span className="eyebrow">{t('fan_generations')}</span>

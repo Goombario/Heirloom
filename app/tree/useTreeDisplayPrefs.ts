@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
-import { FAN_COLOURS, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import { FAN_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
 
 /** The tree page's chart (#376): the card tree, or the fan chart. */
 export type TreeChart = 'tree' | 'fan';
@@ -42,6 +42,7 @@ export function useTreeDisplayPrefs() {
     const [fanGenerations, setFanGenerationsState] = useState<number | null>(null);
     const [fanColour, setFanColourState] = useState<FanColour>('lines');
     const [fanYears, setFanYearsState] = useState(true);
+    const [fanSweep, setFanSweepState] = useState(FAN_HALF_SWEEP);
 
     // Read persisted prefs after mount (server render + first client paint use the
     // defaults, so there is no hydration mismatch).
@@ -68,6 +69,8 @@ export function useTreeDisplayPrefs() {
             const fanColourStored = localStorage.getItem('treeFanColour');
             setFanColourState((FAN_COLOURS as readonly string[]).includes(fanColourStored ?? '') ? fanColourStored as FanColour : 'lines');
             setFanYearsState(localStorage.getItem('treeFanYears') !== 'false');
+            const sweep = Number(localStorage.getItem('treeFanSweep'));
+            setFanSweepState(Number.isInteger(sweep) && sweep >= FAN_HALF_SWEEP && sweep <= FAN_HALF_SWEEP_MAX ? sweep : FAN_HALF_SWEEP);
             // Partners › One couple card (#248), dropped after 1.3.1-rc.2.
             localStorage.removeItem('treePartners');
             // Debug-only card styles with no switch anywhere, removed by #271.
@@ -177,10 +180,15 @@ export function useTreeDisplayPrefs() {
         if (value) localStorage.removeItem('treeFanYears');
         else localStorage.setItem('treeFanYears', 'false');
     }, []);
+    const setFanSweep = useCallback((value: number) => {
+        setFanSweepState(value);
+        if (value === FAN_HALF_SWEEP) localStorage.removeItem('treeFanSweep');
+        else localStorage.setItem('treeFanSweep', String(value));
+    }, []);
 
     return {
         chart, setChart, fanShape, setFanShape, fanGenerations, setFanGenerations,
-        fanColour, setFanColour, fanYears, setFanYears,
+        fanColour, setFanColour, fanYears, setFanYears, fanSweep, setFanSweep,
         mutePartners, setMutePartners,
         stepFamilies, setStepFamilies,
         stepChildren, setStepChildren,

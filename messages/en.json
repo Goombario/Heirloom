@@ -3276,6 +3276,8 @@
     "fan_shape": "Shape",
     "fan_shape_half": "Half circle",
     "fan_shape_full": "Full circle",
+    "fan_angle": "Angle",
+    "fan_angle_value": "{degrees}°",
     "fan_generations": "Generations",
     "fan_colour": "Colour",
     "fan_colour_lines": "Family lines",

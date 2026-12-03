@@ -23,8 +23,13 @@ export const FAN_DEFAULT_GENERATIONS = 5;
 /** And on a phone, where the half circle is only a screen wide. */
 export const FAN_DEFAULT_GENERATIONS_PHONE = 4;
 
-/** The middle disc's radius, then each ring's width, outward. */
-const RING_WIDTHS = [72, 74, 78, 96, 96, 70, 60];
+/** The middle circle's radius (room for a photo and a two-line name), then each ring's width, outward. */
+const RING_WIDTHS = [84, 74, 78, 96, 96, 70, 60];
+/** The "half" fan's sweep: a half circle unless Display's Angle widens it, past the horizontal
+ *  on each side, in steps of FAN_HALF_SWEEP_STEP. */
+export const FAN_HALF_SWEEP = 180;
+export const FAN_HALF_SWEEP_MAX = 270;
+export const FAN_HALF_SWEEP_STEP = 5;
 
 /** The four grandparents' lines (#376 K1): the tree's branch colours plus a fourth. */
 const FAN_LINE_COLOURS = [BRANCH_COLORS[0], BRANCH_COLORS[1], BRANCH_COLORS[2], '#38bdf8'];
@@ -54,12 +59,16 @@ export interface FanSlot {
   /** The person below's link to this parent, when it isn't by birth. */
   link?: TreeNode['parentLink'];
   label: FanLabelMode;
+  /** Words along the ring read anticlockwise here, so they aren't upside down (`alongFlipped`). */
+  flip: boolean;
 }
 
 export interface FanLayout {
   slots: FanSlot[];
   /** The outer radius of the last ring drawn. */
   radius: number;
+  /** The centre disc's radius: always a whole circle, in either shape. */
+  core: number;
   shape: FanShape;
   start: number;
   sweep: number;
@@ -88,10 +97,12 @@ export function fanParents(node: TreeNode): [TreeNode | null, TreeNode | null] {
   return isFemale(a) && !isFemale(b) ? [b, a] : [a, b];
 }
 
-/** The fan's angles: a half circle over the top, or a full circle with the first
- *  parent's side on the left. */
-export function fanSweep(shape: FanShape): { start: number; sweep: number } {
-  return shape === 'full' ? { start: 90, sweep: 360 } : { start: 180, sweep: 180 };
+/** The fan's angles: the half fan over the top, centred on straight up (180° to 270°
+ *  by `halfSweep`), or a full circle with the first parent's side on the left. */
+export function fanSweep(shape: FanShape, halfSweep = FAN_HALF_SWEEP): { start: number; sweep: number } {
+  if (shape === 'full') return { start: 90, sweep: 360 };
+  const sweep = Math.max(FAN_HALF_SWEEP, Math.min(FAN_HALF_SWEEP_MAX, halfSweep));
+  return { start: 270 - sweep / 2, sweep };
 }
 
 /** Each ring's inner radius, outward from the middle disc; [g] is generation g's inner edge. */
@@ -126,9 +137,9 @@ export function lineTint(slot: Pick<FanSlot, 'line' | 'generation'>): { colour: 
  * so 5 is the person and four rings. With `gaps`, a known person's unknown parent is
  * an empty slot one ring out (never behind a repeat, whose parents are drawn elsewhere).
  */
-export function layoutFan(root: TreeNode, opts: { generations: number; shape: FanShape; gaps: boolean }): FanLayout {
+export function layoutFan(root: TreeNode, opts: { generations: number; shape: FanShape; gaps: boolean; halfSweep?: number }): FanLayout {
   const generations = Math.max(1, Math.min(FAN_MAX_GENERATIONS, Math.round(opts.generations)));
-  const { start, sweep } = fanSweep(opts.shape);
+  const { start, sweep } = fanSweep(opts.shape, opts.halfSweep);
   const radii = ringRadii(generations);
   const slots: FanSlot[] = [];
   const place = (person: TreeNode | null, n: number, extra: Partial<FanSlot> = {}) => {
@@ -141,7 +152,7 @@ export function layoutFan(root: TreeNode, opts: { generations: number; shape: Fa
     const arc = g === 0 ? Infinity : (Math.PI / 180) * width * ((r0 + r1) / 2);
     slots.push({
       n, generation: g, a0, a1: a0 + width, r0, r1, person, line: lineOf(n),
-      label: g === 0 ? 'along' : labelMode(arc, r1 - r0), ...extra,
+      label: g === 0 ? 'along' : labelMode(arc, r1 - r0), flip: alongFlipped(a0 + width / 2, opts.shape), ...extra,
     });
   };
   const walk = (node: TreeNode, n: number) => {
@@ -155,7 +166,7 @@ export function layoutFan(root: TreeNode, opts: { generations: number; shape: Fa
     });
   };
   walk(root, 1);
-  return { slots, radius: radii[generations], shape: opts.shape, start, sweep };
+  return { slots, radius: radii[generations], core: radii[1], shape: opts.shape, start, sweep };
 }
 
 /** A point at radius r and angle a (degrees). */
@@ -186,14 +197,45 @@ export function segmentPath(r0: number, r1: number, a0: number, a1: number): str
  * Where a segment's words go: the mid point, and the rotation that keeps them the
  * right way up. Along the ring for wide segments, reading outward for thin ones.
  */
-export function labelPlacement(slot: Pick<FanSlot, 'a0' | 'a1' | 'r0' | 'r1' | 'label'>): { x: number; y: number; rotate: number } {
+export function labelPlacement(slot: Pick<FanSlot, 'a0' | 'a1' | 'r0' | 'r1' | 'label' | 'flip'>): { x: number; y: number; rotate: number } {
   const am = (slot.a0 + slot.a1) / 2;
   const [x, y] = polar((slot.r0 + slot.r1) / 2, am);
   const norm = ((am % 360) + 360) % 360;
   const rotate = slot.label === 'along'
-    ? (norm > 0 && norm < 180 ? am - 90 : am + 90)
+    ? (slot.flip ? am - 90 : am + 90)
     : (norm > 270 || norm < 90 ? am : am + 180);
   return { x, y, rotate: ((rotate % 360) + 360) % 360 };
+}
+
+/**
+ * Along the ring, the full circle's lower half reads the other way (anticlockwise)
+ * so it isn't upside down; the turn is at the horizontal, the same for every ring.
+ * The half fan never turns: its overhang below the horizontal reads on from the
+ * segments above it.
+ */
+function alongFlipped(am: number, shape: FanShape): boolean {
+  const norm = ((am % 360) + 360) % 360;
+  return shape === 'full' && norm > 0 && norm < 180;
+}
+
+/** Generations whose along-the-ring words bend with the arc instead of sitting straight. */
+export const FAN_CURVED_GENERATIONS = 4;
+
+/**
+ * The arc a curved label line sits on: the segment's whole span, drawn in the
+ * direction the words read. `offset` is the line's distance in px from the middle
+ * of the stack, positive for later lines: inward on the upper half (the first line
+ * is outermost, as with straight words) and outward on the lower half.
+ */
+export function labelArc(slot: Pick<FanSlot, 'a0' | 'a1' | 'r0' | 'r1' | 'flip'>, offset: number): string {
+  const flipped = slot.flip;
+  // Reading order runs outward-in on the upper half and inward-out on the lower.
+  const r = (slot.r0 + slot.r1) / 2 + (flipped ? offset : -offset);
+  const [from, to] = flipped ? [slot.a1, slot.a0] : [slot.a0, slot.a1];
+  const [x0, y0] = polar(r, from);
+  const [x1, y1] = polar(r, to);
+  const large = slot.a1 - slot.a0 > 180 ? 1 : 0;
+  return `M${f(x0)},${f(y0)} A${f(r)},${f(r)} 0 ${large} ${flipped ? 0 : 1} ${f(x1)},${f(y1)}`;
 }
 
 /** The room, in px, a label's line has: along the arc, or across the ring. */
@@ -211,9 +253,48 @@ export function fitText(text: string, room: number, size: number): string {
 }
 
 /** The fan's bounding box in its own coordinates, with `pad` around it. */
-export function fanBounds(layout: Pick<FanLayout, 'radius' | 'shape'>, pad = 24): { x: number; y: number; width: number; height: number } {
+export function fanBounds(layout: Pick<FanLayout, 'radius' | 'core' | 'shape' | 'sweep'>, pad = 24): { x: number; y: number; width: number; height: number } {
   const r = layout.radius + pad;
+  // Below the centre: the overhang's outer corners, or the centre circle if lower.
+  const overhang = Math.max(0, (layout.sweep - 180) / 2);
+  const below = Math.ceil(Math.max(layout.core, layout.radius * Math.sin((overhang * Math.PI) / 180)));
   return layout.shape === 'full'
     ? { x: -r, y: -r, width: 2 * r, height: 2 * r }
-    : { x: -r, y: -r, width: 2 * r, height: r + pad };
+    : { x: -r, y: -r, width: 2 * r, height: r + below + pad };
+}
+
+/** The generation whose given-name-only segments add the last name on a second line. */
+export const FAN_SURNAME_GENERATION = 5;
+
+/** The generation whose along-the-ring names may take three lines (its segments are narrow but deep). */
+export const FAN_THREE_LINE_GENERATION = 4;
+
+/**
+ * A name broken at spaces into at most `count` lines, keeping the longest line as
+ * short as it can be. Fewer lines when there are fewer words.
+ */
+export function splitName(name: string, count: number): string[] {
+  const words = name.split(/\s+/).filter(Boolean);
+  if (words.length <= 1 || count <= 1) return [words.join(' ')];
+  let best: string[] = [];
+  let bestMax = Infinity;
+  const go = (from: number, left: number, acc: string[]) => {
+    if (left === 1) {
+      const lines = [...acc, words.slice(from).join(' ')];
+      const max = Math.max(...lines.map((l) => l.length));
+      if (max < bestMax) { best = lines; bestMax = max; }
+      return;
+    }
+    for (let to = from + 1; to <= words.length - left + 1; to++) go(to, left - 1, [...acc, words.slice(from, to).join(' ')]);
+  };
+  go(0, Math.min(count, words.length), []);
+  return best;
+}
+
+/**
+ * The centre person's name on two lines, evenly split (each line cut to fit); a
+ * single word stays on one.
+ */
+export function centreNameLines(name: string, room: number, size: number): string[] {
+  return splitName(name, 2).map((line) => fitText(line, room, size));
 }
