@@ -53,7 +53,7 @@ function TreePageContent() {
     colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
     secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
     showGaps, setShowGaps, stepFamilies, setStepFamilies, stepChildren, setStepChildren, mutePartners, setMutePartners,
-    chart, setChart, fanShape, setFanShape, fanGenerations: storedFanGenerations, setFanGenerations, fanColour, setFanColour, fanYears, setFanYears,
+    chart, setChart, fanShape, setFanShape, fanGenerations: storedFanGenerations, setFanGenerations, fanColour, setFanColour, fanYears, setFanYears, fanSweep, setFanSweep,
   } = useTreeDisplayPrefs();
   const fan = chart === 'fan';
   const data = useTreeData({ lockMode: fan ? 'ancestors' : undefined });
@@ -251,6 +251,8 @@ function TreePageContent() {
     onFanColourChange: setFanColour,
     fanYears,
     onFanYearsChange: setFanYears,
+    fanSweep,
+    onFanSweepChange: setFanSweep,
   };
 
   return (
@@ -340,6 +342,7 @@ function TreePageContent() {
                   generations={fanGenerations}
                   colour={fanColour}
                   showYears={fanYears}
+                  halfSweep={fanSweep}
                   gaps={canAddParent && showGaps}
                   selectedId={selectedPersonId}
                   onSelect={guardedSidebarSelect}

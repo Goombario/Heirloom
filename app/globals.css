@@ -3039,6 +3039,12 @@ html.dark .research-ws__side { background: transparent; }
 .tree-pedigree-gap__plus { width: 22px; height: 22px; opacity: 0; transition: opacity 120ms; }
 .tree-pedigree-gap--add:hover .tree-pedigree-gap__plus, .tree-pedigree-gap--add:focus-visible .tree-pedigree-gap__plus { opacity: 1; }
 @media (hover: none) { .tree-pedigree-gap__plus { opacity: 0.6; } }
+/* The fan chart's empty slots (#376): like an Even slot, solid and filled on hover or focus with a + in the middle. */
+.fan-gap__seg { transition: fill 120ms, stroke 120ms; }
+.fan-gap:hover .fan-gap__seg, .fan-gap__seg:focus-visible { fill: var(--color-hover-surface); stroke: var(--color-text); stroke-dasharray: none; }
+.fan-gap__plus { opacity: 0; transition: opacity 120ms; }
+.fan-gap:hover .fan-gap__plus, .fan-gap__seg:focus-visible ~ .fan-gap__plus { opacity: 1; }
+@media (hover: none) { .fan-gap__plus { opacity: 0.6; } }
 /* #307: a missing parent in Compact ancestors. A dashed stub from the card ends
    in a miniature dashed card outline; for editors it turns solid with a + on
    hover and focus (always on touch), with the parent named in a tip. */

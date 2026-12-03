@@ -3276,6 +3276,8 @@
     "fan_shape": "Форма",
     "fan_shape_half": "Полукруг",
     "fan_shape_full": "Полный круг",
+    "fan_angle": "Угол",
+    "fan_angle_value": "{degrees}°",
     "fan_generations": "Поколения",
     "fan_colour": "Цвет",
     "fan_colour_lines": "По линиям",

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { TreeNode } from '@/app/components/tree/types';
 import {
-  fanParents, fanSweep, fitText, labelMode, labelPlacement, layoutFan, lineOf, lineTint, ringRadii, segmentPath, fanBounds,
+  centreNameLines, fanParents, labelArc, splitName, fanSweep, fitText, labelMode, labelPlacement, layoutFan, lineOf, lineTint, ringRadii, segmentPath, fanBounds,
 } from '@/lib/tree/fan';
 
 // Invented family for the fan chart (#376).
@@ -58,12 +58,16 @@ describe('layoutFan', () => {
     expect(fan.radius).toBe(ringRadii(3)[3]);
   });
 
-  it('splits each ring evenly across the half circle', () => {
-    const fan = layoutFan(tree, { generations: 3, shape: 'half', gaps: false });
+  it('splits each ring evenly across the half fan, 15° past the horizontal each side', () => {
+    expect(fanSweep('half')).toEqual({ start: 180, sweep: 180 });
+    expect(fanSweep('half', 240)).toEqual({ start: 150, sweep: 240 });
+    expect(fanSweep('half', 400)).toEqual({ start: 135, sweep: 270 });
+    expect(fanSweep('half', 90)).toEqual({ start: 180, sweep: 180 });
+    const fan = layoutFan(tree, { generations: 3, shape: 'half', gaps: false, halfSweep: 210 });
     const byN = new Map(fan.slots.map((s) => [s.n, s]));
-    expect([byN.get(2)!.a0, byN.get(2)!.a1]).toEqual([180, 270]);
-    expect([byN.get(3)!.a0, byN.get(3)!.a1]).toEqual([270, 360]);
-    expect([byN.get(5)!.a0, byN.get(5)!.a1]).toEqual([225, 270]);
+    expect([byN.get(2)!.a0, byN.get(2)!.a1]).toEqual([165, 270]);
+    expect([byN.get(3)!.a0, byN.get(3)!.a1]).toEqual([270, 375]);
+    expect([byN.get(5)!.a0, byN.get(5)!.a1]).toEqual([217.5, 270]);
   });
 
   it('puts the first parent’s side on the left half of the full circle', () => {
@@ -105,11 +109,33 @@ describe('fan helpers', () => {
 
   it('keeps labels the right way up', () => {
     // Top of the half circle: along the ring, no turn.
-    expect(labelPlacement({ a0: 260, a1: 280, r0: 100, r1: 150, label: 'along' }).rotate).toBe(0);
+    expect(labelPlacement({ a0: 260, a1: 280, r0: 100, r1: 150, label: 'along', flip: false }).rotate).toBe(0);
     // Left end of the half circle, reading outward: turned to read left to right.
-    expect(labelPlacement({ a0: 180, a1: 190, r0: 100, r1: 150, label: 'outward' }).rotate).toBe(5);
+    expect(labelPlacement({ a0: 180, a1: 190, r0: 100, r1: 150, label: 'outward', flip: false }).rotate).toBe(5);
     // Bottom of the full circle, along the ring: not upside down.
-    expect(labelPlacement({ a0: 80, a1: 100, r0: 100, r1: 150, label: 'along' }).rotate).toBe(0);
+    expect(labelPlacement({ a0: 80, a1: 100, r0: 100, r1: 150, label: 'along', flip: true }).rotate).toBe(0);
+    // The half fan's overhang just below the horizontal reads like the segment above it.
+    expect(labelPlacement({ a0: 165, a1: 175, r0: 100, r1: 150, label: 'along', flip: false }).rotate).toBe(260);
+  });
+
+  it('turns words along the ring at the horizontal in the full circle, and never in the half fan', () => {
+    const deep = (shape: 'half' | 'full', halfSweep?: number) => {
+      let id = 0;
+      const mk = (g: number): TreeNode => p(++id, 'Ann Lee', 'M', g > 0 ? [mk(g - 1), mk(g - 1)] : undefined);
+      return layoutFan(mk(6), { generations: 6, shape, gaps: false, halfSweep });
+    };
+    for (const s of deep('full').slots) {
+      const norm = (((s.a0 + s.a1) / 2) % 360 + 360) % 360;
+      expect(s.flip).toBe(norm > 0 && norm < 180);
+    }
+    expect(deep('half', 270).slots.some((s) => s.flip)).toBe(false);
+  });
+
+  it('bends inner-ring words along the arc in reading direction', () => {
+    // Upper half: left to right (clockwise), the first line outermost.
+    expect(labelArc({ a0: 180, a1: 270, r0: 84, r1: 158, flip: false }, -6.5)).toBe('M-127.5,0 A127.5,127.5 0 0 1 0,-127.5');
+    // Lower half of the full circle: right to left (anticlockwise), the first line innermost.
+    expect(labelArc({ a0: 45, a1: 135, r0: 84, r1: 158, flip: true }, -6.5)).toBe('M-81,81 A114.5,114.5 0 0 0 81,81');
   });
 
   it('cuts text to fit with an ellipsis', () => {
@@ -124,8 +150,25 @@ describe('fan helpers', () => {
     expect(segmentPath(0, 72, 90, 450)).toMatch(/^M72,0 A72,72 0 1 1 -72,0/);
   });
 
-  it('bounds the half circle to its top half', () => {
-    expect(fanBounds({ radius: 100, shape: 'half' }, 10)).toEqual({ x: -110, y: -110, width: 220, height: 120 });
-    expect(fanBounds({ radius: 100, shape: 'full' }, 10)).toEqual({ x: -110, y: -110, width: 220, height: 220 });
+  it('splits a name into at most n lines, keeping the longest short', () => {
+    expect(splitName('Mary Ann Elizabeth Smith', 3)).toEqual(['Mary Ann', 'Elizabeth', 'Smith']);
+    expect(splitName('Ann Lee', 3)).toEqual(['Ann', 'Lee']);
+    expect(splitName('Bartholomew', 3)).toEqual(['Bartholomew']);
+    expect(splitName('Ann  Lee', 1)).toEqual(['Ann Lee']);
+  });
+
+  it('puts the centre name on two lines, split near the middle', () => {
+    expect(centreNameLines('Ann Lee', 200, 14)).toEqual(['Ann', 'Lee']);
+    expect(centreNameLines('Mary Ann Smith', 200, 14)).toEqual(['Mary Ann', 'Smith']);
+    expect(centreNameLines('Margaret Eleanor Featherstonehaugh', 160, 14)).toEqual(['Margaret Eleanor', 'Featherstonehaugh']);
+    expect(centreNameLines('Bartholomewfeatherstone', 80, 14)).toEqual([fitText('Bartholomewfeatherstone', 80, 14)]);
+  });
+
+  it('bounds the half fan to its top half and the overhang or centre circle', () => {
+    // 400 · sin 15° ≈ 103.5, rounded up: lower than the centre circle.
+    expect(fanBounds({ radius: 400, core: 100, shape: 'half', sweep: 210 }, 10)).toEqual({ x: -410, y: -410, width: 820, height: 524 });
+    // A plain half circle: the centre circle hangs below.
+    expect(fanBounds({ radius: 400, core: 100, shape: 'half', sweep: 180 }, 10)).toEqual({ x: -410, y: -410, width: 820, height: 520 });
+    expect(fanBounds({ radius: 100, core: 50, shape: 'full', sweep: 360 }, 10)).toEqual({ x: -110, y: -110, width: 220, height: 220 });
   });
 });

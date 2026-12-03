@@ -1,10 +1,10 @@
 'use client';
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Maximize2, Minus, Plus } from '@/lib/icons';
 import {
-  fanBounds, fitText, labelPlacement, labelRoom, layoutFan, lineTint, segmentPath,
+  centreNameLines, FAN_CURVED_GENERATIONS, FAN_SURNAME_GENERATION, FAN_THREE_LINE_GENERATION, fanBounds, fitText, labelArc, labelPlacement, labelRoom, layoutFan, lineTint, segmentPath, splitName,
   type FanColour, type FanShape, type FanSlot,
 } from '@/lib/tree/fan';
 import PersonAvatar from '@/app/components/PersonAvatar';
@@ -14,6 +14,12 @@ import type { GapTarget, TreeLifespan, TreeNode } from './types';
 const DASH = '–';
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
+/** The centre person's photo, name and years (#376 follow-up): sizes in fan units. */
+const CENTRE_PHOTO = 40;
+const CENTRE_GAP = 6;
+const CENTRE_NAME = 14;
+const CENTRE_NAME_LH = 17;
+const CENTRE_YEARS_LH = 15;
 
 interface View { x: number; y: number; k: number }
 
@@ -34,6 +40,8 @@ const FanChart = forwardRef<FanChartHandle, {
   generations: number;
   colour: FanColour;
   showYears: boolean;
+  /** The half fan's sweep in degrees, from Display's Angle (absent = 180). */
+  halfSweep?: number;
   /** Draw empty slots for unknown parents (people who can add a parent only). */
   gaps: boolean;
   selectedId: number | null;
@@ -44,12 +52,12 @@ const FanChart = forwardRef<FanChartHandle, {
   /** Bumped to put the fan back in the middle at the fitted size. */
   fitVersion: number;
   treeId?: number | null;
-}>(function FanChart({ tree, shape, generations, colour, showYears, gaps, selectedId, onSelect, onRecentre, onAddParent, onBackgroundClick, fitVersion, treeId }, ref) {
+}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onAddParent, onBackgroundClick, fitVersion, treeId }, ref) {
   const t = useTranslations('treeView');
   const tl = useTranslations('lifespan');
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const layout = useMemo(() => layoutFan(tree, { generations, shape, gaps: gaps && !!onAddParent }), [tree, generations, shape, gaps, onAddParent]);
+  const layout = useMemo(() => layoutFan(tree, { generations, shape, halfSweep, gaps: gaps && !!onAddParent }), [tree, generations, shape, halfSweep, gaps, onAddParent]);
   const bounds = useMemo(() => fanBounds(layout), [layout]);
   const [view, setView] = useState<View | null>(null);
   const [tip, setTip] = useState<{ slot: FanSlot; x: number; y: number } | null>(null);
@@ -89,7 +97,8 @@ const FanChart = forwardRef<FanChartHandle, {
           pixelRatio: 2,
           width,
           height,
-          filter: (node) => !(node instanceof HTMLElement && node.dataset.fanControls != null),
+          // Leave out the controls and tip, and the empty slots: an "add a parent" button means nothing in a picture.
+          filter: (node) => !(node instanceof Element && node.matches('[data-fan-controls], .fan-gap')),
         });
       } finally {
         el.style.width = saved.width;
@@ -221,7 +230,33 @@ const FanChart = forwardRef<FanChartHandle, {
 
   const root = layout.slots[0];
   const middle = root?.person;
-  const half = layout.shape === 'half';
+  // The centre is a whole circle in either shape.
+  const slotPath = (s: FanSlot) => (s.generation === 0 ? segmentPath(0, s.r1, 0, 360) : segmentPath(s.r0, s.r1, s.a0, s.a1));
+  const selectedSlot = selectedId == null ? null : layout.slots.find((s) => s.person?.id === selectedId) ?? null;
+
+  // The centre: photo, then the name on one or two lines, then the years, stacked in the middle of the circle.
+  const centre = (() => {
+    if (!middle || !root) return null;
+    const r = root.r1;
+    const years = showYears ? lifespanText(middle.lifespan) : '';
+    const blockH = (nameCount: number) => CENTRE_PHOTO + CENTRE_GAP + nameCount * CENTRE_NAME_LH + (years ? CENTRE_YEARS_LH : 0);
+    // Room for a name line: the disc's width at that height, less a margin.
+    const roomAt = (y: number) => 2 * Math.sqrt(Math.max(0, r * r - (Math.abs(y) + CENTRE_NAME / 2) ** 2)) * 0.88;
+    const top = (n: number) => -blockH(n) / 2;
+    const nameTop = (n: number) => top(n) + CENTRE_PHOTO + CENTRE_GAP + CENTRE_NAME_LH / 2;
+    // Room is measured at the line furthest from the middle (the second, when there are two).
+    const twoLines = middle.name.trim().includes(' ');
+    const nLines = twoLines ? 2 : 1;
+    const nameLines = centreNameLines(middle.name, roomAt(nameTop(nLines) + (nLines - 1) * CENTRE_NAME_LH), CENTRE_NAME);
+    const n = nameLines.length;
+    return {
+      photoY: top(n),
+      nameLines,
+      nameY: nameTop(n),
+      years,
+      yearsY: nameTop(n) + (n - 1) * CENTRE_NAME_LH + CENTRE_NAME_LH / 2 + CENTRE_YEARS_LH / 2,
+    };
+  })();
 
   return (
     <div
@@ -240,22 +275,20 @@ const FanChart = forwardRef<FanChartHandle, {
         {view && (
           <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
             {layout.slots.map((s) => {
-              const d = s.generation === 0
-                ? segmentPath(0, s.r1, layout.start, layout.start + layout.sweep)
-                : segmentPath(s.r0, s.r1, s.a0, s.a1);
+              const d = slotPath(s);
               const tint = colour === 'lines' && s.person ? lineTint(s) : null;
-              const selected = s.person != null && s.person.id === selectedId;
               const label = slotLabel(s);
+              const plus = s.person ? null : labelPlacement(s);
               return (
-                <g key={s.n} className={s.person?.repeat ? 'opacity-60' : undefined}>
+                <g key={s.n} className={s.person?.repeat ? 'opacity-60' : s.person ? undefined : 'fan-gap'}>
                   <path
                     d={d}
                     role="button"
                     tabIndex={0}
                     aria-label={label}
-                    aria-pressed={s.person ? selected : undefined}
+                    aria-pressed={s.person ? s.person.id === selectedId : undefined}
                     data-fan-slot={s.n}
-                    className="fan-seg cursor-pointer outline-none"
+                    className={`fan-seg cursor-pointer outline-none${s.person ? '' : ' fan-gap__seg'}`}
                     fill={s.person ? 'var(--card)' : 'transparent'}
                     stroke={s.person ? 'var(--surface)' : 'var(--text-muted)'}
                     strokeWidth={s.person ? 2 : 1.2}
@@ -271,6 +304,9 @@ const FanChart = forwardRef<FanChartHandle, {
                     onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) tipAtSlot(s); }}
                     onBlur={() => setTip(null)}
                   />
+                  {plus && (
+                    <path className="fan-gap__plus" d={`M${plus.x - 6},${plus.y}h12M${plus.x},${plus.y - 6}v12`} stroke="var(--color-text)" strokeWidth={1.6} strokeLinecap="round" pointerEvents="none" />
+                  )}
                   {tint && <path d={d} fill={tint.colour} fillOpacity={tint.opacity} pointerEvents="none" />}
                   {colour === 'plain' && s.person && s.generation >= 2 && s.generation % 2 === 0 && (
                     <path d={d} fill="var(--text)" fillOpacity={0.04} pointerEvents="none" />
@@ -278,28 +314,24 @@ const FanChart = forwardRef<FanChartHandle, {
                   {s.link && (
                     <path d={d} fill="none" stroke="var(--text-muted)" strokeWidth={1.4} strokeDasharray="5 3" pointerEvents="none" vectorEffect="non-scaling-stroke" />
                   )}
-                  {selected && (
-                    <path d={d} fill="none" stroke="var(--primary)" strokeWidth={2.5} pointerEvents="none" vectorEffect="non-scaling-stroke" />
-                  )}
                   {s.person && s.generation > 0 && <SlotText slot={s} years={showYears ? lifespanText(s.person.lifespan) : ''} />}
                 </g>
               );
             })}
-            {middle && (
+            {/* The selected outline goes over every segment, so no neighbour paints over its edges. */}
+            {selectedSlot && (
+              <path d={slotPath(selectedSlot)} fill="none" stroke="var(--primary)" strokeWidth={2.5} pointerEvents="none" vectorEffect="non-scaling-stroke" />
+            )}
+            {centre && (
               <g pointerEvents="none">
-                <foreignObject x={-17} y={half ? -70 : -52} width={34} height={34}>
-                  {/* Left out of the image export, which can't draw an HTML photo inside SVG. */}
-                  <div data-fan-controls="">
-                  <PersonAvatar as="div" size={34} decorative mediaId={middle.photoMediaId} focalX={middle.focalX} focalY={middle.focalY}
-                    focalRadius={middle.focalRadius ?? undefined} sex={middle.sex ?? null} initials={initialsFromName(middle.name)} name={middle.name} treeId={treeId} />
-                  </div>
-                </foreignObject>
-                <text x={0} y={half ? -24 : 0} textAnchor="middle" className="serif" fontSize={14} fontWeight={600} fill="var(--text)">
-                  {fitText(middle.name, (root?.r1 ?? 72) * 1.7, 14)}
-                </text>
-                {showYears && (
-                  <text x={0} y={half ? -8 : 16} textAnchor="middle" className="date-mono" fontSize={10.5} fill="var(--text-muted)">
-                    {lifespanText(middle.lifespan)}
+                {centre.nameLines.map((line, i) => (
+                  <text key={i} x={0} y={centre.nameY + i * CENTRE_NAME_LH} textAnchor="middle" dominantBaseline="central" className="serif" fontSize={CENTRE_NAME} fontWeight={600} fill="var(--text)">
+                    {line}
+                  </text>
+                ))}
+                {centre.years && (
+                  <text x={0} y={centre.yearsY} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill="var(--text-muted)">
+                    {centre.years}
                   </text>
                 )}
               </g>
@@ -308,16 +340,33 @@ const FanChart = forwardRef<FanChartHandle, {
         )}
       </svg>
 
-      {tip && tip.slot.person && (
+      {/* The centre photo sits over the SVG as plain HTML, scaled with the view, so the
+          image export draws it whole (a photo in an SVG foreignObject came out cut in half). */}
+      {view && centre && middle && (
+        <div className="absolute left-0 top-0 pointer-events-none" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0' }}>
+          <div className="absolute" style={{ left: -CENTRE_PHOTO / 2, top: centre.photoY }}>
+            <PersonAvatar as="div" size={CENTRE_PHOTO} decorative mediaId={middle.photoMediaId} focalX={middle.focalX} focalY={middle.focalY}
+              focalRadius={middle.focalRadius ?? undefined} sex={middle.sex ?? null} initials={initialsFromName(middle.name)} name={middle.name} treeId={treeId} />
+          </div>
+        </div>
+      )}
+
+      {tip && (
         <div
           role="presentation"
           data-fan-controls="" className="dark-island pointer-events-none absolute z-10 rounded-md px-2.5 py-1.5 text-meta shadow-md bg-[color:var(--color-hero-bg)] text-[color:var(--color-text)] whitespace-nowrap"
           style={{ left: tip.x + 14, top: tip.y + 14 }}
         >
-          <div className="font-semibold">{tip.slot.person.name}</div>
-          {[lifespanText(tip.slot.person.lifespan), linkWord(tip.slot.link), tip.slot.person.repeat ? t('repeat_pill') : null]
-            .filter(Boolean).map((line) => <div key={line}>{line}</div>)}
-          {tip.slot.generation > 0 && <div className="opacity-75">{t('fan_recentre_hint')}</div>}
+          {tip.slot.person ? (
+            <>
+              <div className="font-semibold">{tip.slot.person.name}</div>
+              {[lifespanText(tip.slot.person.lifespan), linkWord(tip.slot.link), tip.slot.person.repeat ? t('repeat_pill') : null]
+                .filter(Boolean).map((line) => <div key={line}>{line}</div>)}
+              {tip.slot.generation > 0 && <div className="opacity-75">{t('fan_recentre_hint')}</div>}
+            </>
+          ) : (
+            <div>{slotLabel(tip.slot)}</div>
+          )}
         </div>
       )}
 
@@ -343,6 +392,7 @@ function ZoomButton({ label, onClick, children }: { label: string; onClick: () =
 
 /** A segment's words, as much as fits (#376 G1). */
 function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
+  const arcId = `fan-arc-${useId().replace(/[^\w-]/g, '')}`;
   const person = slot.person!;
   if (slot.label === 'none') return null;
   const { x, y, rotate } = labelPlacement(slot);
@@ -352,19 +402,47 @@ function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
   let size = 11.5;
   if (slot.label === 'along') {
     const whole = fitText(person.name, room, size);
-    lines = whole === person.name || !person.name.includes(' ')
-      ? [{ text: whole, kind: 'name' }]
-      : [{ text: fitText(given, room, size), kind: 'name' }, { text: fitText(person.name.slice(given.length + 1), room, size), kind: 'name' }];
+    if (whole === person.name || !person.name.includes(' ')) lines = [{ text: whole, kind: 'name' }];
+    // The fourth ring's segments are narrow but deep: up to three lines, evenly split.
+    else if (slot.generation === FAN_THREE_LINE_GENERATION) lines = splitName(person.name, 3).map((text) => ({ text: fitText(text, room, size), kind: 'name' }));
+    else lines = [{ text: fitText(given, room, size), kind: 'name' }, { text: fitText(person.name.slice(given.length + 1), room, size), kind: 'name' }];
   } else if (slot.label === 'outward') {
     size = 10;
     lines = [{ text: fitText(person.name, room, size), kind: 'name' }];
   } else {
     size = 9;
     lines = [{ text: fitText(given, room, size), kind: 'name' }];
+    // The fifth ring adds the last name beside it, when the segment is wide enough for two lines.
+    const words = person.name.split(/\s+/).filter(Boolean);
+    const arc = (Math.PI / 180) * (slot.a1 - slot.a0) * ((slot.r0 + slot.r1) / 2);
+    if (slot.generation === FAN_SURNAME_GENERATION && words.length > 1 && arc >= 2 * (size + 2) + 4) {
+      lines.push({ text: fitText(words[words.length - 1], room, size), kind: 'name' });
+    }
     years = '';
   }
   if (years) lines.push({ text: years, kind: 'years' });
   const lh = size + 2;
+  const style = (l: (typeof lines)[number]) => ({
+    fontSize: l.kind === 'years' ? size - 1.5 : size,
+    fontWeight: l.kind === 'name' ? 600 : 400,
+    className: l.kind === 'years' ? 'date-mono' : undefined,
+    fill: l.kind === 'years' ? 'var(--text-muted)' : 'var(--text)',
+  });
+  // The inner rings' words bend with the arc (each line on its own arc, in reading order).
+  if (slot.label === 'along' && slot.generation <= FAN_CURVED_GENERATIONS) {
+    return (
+      <g pointerEvents="none">
+        <defs>
+          {lines.map((_, i) => <path key={i} id={`${arcId}-${i}`} d={labelArc(slot, (i - (lines.length - 1) / 2) * lh)} />)}
+        </defs>
+        {lines.map((l, i) => (
+          <text key={i} dominantBaseline="central" {...style(l)}>
+            <textPath href={`#${arcId}-${i}`} startOffset="50%" textAnchor="middle">{l.text}</textPath>
+          </text>
+        ))}
+      </g>
+    );
+  }
   return (
     <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rotate.toFixed(1)})`} pointerEvents="none">
       {lines.map((l, i) => (
@@ -374,10 +452,7 @@ function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
           y={(i - (lines.length - 1) / 2) * lh}
           textAnchor="middle"
           dominantBaseline="central"
-          fontSize={l.kind === 'years' ? size - 1.5 : size}
-          fontWeight={l.kind === 'name' ? 600 : 400}
-          className={l.kind === 'years' ? 'date-mono' : undefined}
-          fill={l.kind === 'years' ? 'var(--text-muted)' : 'var(--text)'}
+          {...style(l)}
         >
           {l.text}
         </text>
