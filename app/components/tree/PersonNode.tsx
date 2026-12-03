@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Handle, Position, NodeProps, useStore } from 'reactflow';
-import { FlowNodeData } from './types';
+import { Handle, Position, NodeProps, useStore } from '@xyflow/react';
+import { FlowNode } from './types';
 import ProfileImage from '../ProfileImage';
 import { useTree } from '@/app/contexts/TreeContext';
 import { PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
@@ -35,7 +35,7 @@ const NAME_WIDTH = PERSON_CARD_WIDTH - 12;
  * component owns only the portrait-card markup.
  */
 
-const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
+const PersonNode: React.FC<NodeProps<FlowNode>> = ({ data }) => {
   // Subscribe only to the boolean the card actually needs, not the raw zoom
   // level: the selector returns a stable boolean that changes only when the
   // 0.6 threshold is crossed, so a zoom gesture no longer re-renders every card

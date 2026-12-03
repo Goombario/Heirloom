@@ -22,6 +22,15 @@ const OLD = 'schema-v77.hlbak';
 const OLD_VERSION = 77;
 const FIXTURE = path.resolve(process.cwd(), 'test-fixtures', OLD);
 
+/**
+ * The upgrade test runs four PGlite steps (load the v77 fixture, upgrade it, write
+ * a logical backup, restore that backup). Alone it takes a few seconds, but under
+ * `npm run verify`, where the unit tier runs beside both integration tiers, it can
+ * pass the suite's 10 s `testTimeout` (#401). It gets its own budget; the suite-wide
+ * timeout stays as it is so real hangs elsewhere still fail fast.
+ */
+const UPGRADE_TEST_TIMEOUT_MS = 30_000;
+
 const open: PGlite[] = [];
 async function oldDatabase(): Promise<{ db: PGlite; totals: Record<string, number> }> {
   const { datadir, totals } = await inspectBackupLogical(new Blob([readFileSync(FIXTURE)]));
@@ -82,7 +91,7 @@ describe('desktop backup before a schema upgrade', () => {
     const restored = await PGlite.create({ loadDataDir: saved.datadir });
     open.push(restored);
     expect(await storedVersion(restored)).toBe(OLD_VERSION);
-  });
+  }, UPGRADE_TEST_TIMEOUT_MS);
 
   it('takes no backup when the database is current', async () => {
     asDesktop(true);

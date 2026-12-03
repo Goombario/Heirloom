@@ -4,11 +4,10 @@ import { act, renderHook } from '@testing-library/react';
 
 const toJpeg = vi.hoisted(() => vi.fn());
 vi.mock('html-to-image', () => ({ toJpeg }));
-vi.mock('reactflow', () => ({ getRectOfNodes: () => ({ x: 0, y: 0, width: 400, height: 300 }) }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 
 import { useTreeExport } from '@/app/components/tree/useTreeExport';
-import type { ReactFlowInstance } from 'reactflow';
+import type { TreeFlowInstance } from '@/app/components/tree/types';
 
 function setup() {
     const { result } = renderHook(() => useTreeExport());
@@ -23,8 +22,9 @@ function setup() {
     result.current.setReactFlowInstance({
         getViewport: () => ({ x: 5, y: 6, zoom: 0.8 }),
         getNodes: () => [{ id: '1' }],
+        getNodesBounds: () => ({ x: 0, y: 0, width: 400, height: 300 }),
         setViewport,
-    } as unknown as ReactFlowInstance);
+    } as unknown as TreeFlowInstance);
     return { result, container, setViewport };
 }
 

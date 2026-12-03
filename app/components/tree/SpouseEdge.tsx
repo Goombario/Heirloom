@@ -1,7 +1,7 @@
 'use client';
 
-import { EdgeProps } from 'reactflow';
-import { BranchEdgeData } from './types';
+import { EdgeProps } from '@xyflow/react';
+import { FlowEdge } from './types';
 import { spouseLaneOffset } from '@/lib/tree/geometry';
 
 /**
@@ -22,7 +22,7 @@ export default function SpouseEdge({
   targetY,
   style = {},
   data,
-}: EdgeProps<BranchEdgeData>) {
+}: EdgeProps<FlowEdge>) {
   const spouseIndex = data?.spouseIndex ?? 0;
   const totalSpouses = data?.totalSpouses ?? 1;
   // 'x' = horizontal connector, lanes offset in Y (vertical tree layout).

@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import type { ReactFlowInstance } from 'reactflow';
+import type { TreeFlowInstance } from './types';
 
 /**
  * Drawn in place of an image html-to-image cannot fetch, so one missing photo
@@ -20,13 +20,13 @@ const TRANSPARENT_PIXEL =
 export function useTreeExport() {
   const t = useTranslations('treeView');
   const [isExporting, setIsExporting] = useState(false);
-  const reactFlowInstanceRef = useRef<ReactFlowInstance | null>(null);
+  const reactFlowInstanceRef = useRef<TreeFlowInstance | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   /**
    * Set React Flow instance reference
    */
-  const setReactFlowInstance = useCallback((instance: ReactFlowInstance) => {
+  const setReactFlowInstance = useCallback((instance: TreeFlowInstance) => {
     reactFlowInstanceRef.current = instance;
   }, []);
 
@@ -70,9 +70,7 @@ export function useTreeExport() {
           throw new Error('No nodes to export');
         }
 
-        // Lazy-loaded on first export, alongside html-to-image below
-        const { getRectOfNodes } = await import('reactflow');
-        const nodesBounds = getRectOfNodes(nodes);
+        const nodesBounds = instance.getNodesBounds(nodes);
         const padding = 100; // Increased padding for safety
         const exportWidth = nodesBounds.width + padding * 2;
         const exportHeight = nodesBounds.height + padding * 2;

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactFlowInstance } from 'reactflow';
+import type { TreeFlowInstance } from '@/app/components/tree/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -175,8 +175,8 @@ function TreePageContent() {
 
   // Bring into view (#71): move the canvas back to the root person, at no less than
   // a readable zoom, without refetching or laying the tree out again.
-  const flowRef = useRef<ReactFlowInstance | null>(null);
-  const onFlowReady = useCallback((instance: ReactFlowInstance) => {
+  const flowRef = useRef<TreeFlowInstance | null>(null);
+  const onFlowReady = useCallback((instance: TreeFlowInstance) => {
     flowRef.current = instance;
     setReactFlowInstance(instance);
   }, [setReactFlowInstance]);
@@ -186,8 +186,9 @@ function TreePageContent() {
     if (!flow || selectedRootId == null) return;
     const node = flow.getNodes().find((n) => (n.data as { person?: { id?: number } } | undefined)?.person?.id === selectedRootId);
     if (!node) return;
-    const x = (node.positionAbsolute?.x ?? node.position.x) + (node.width ?? 0) / 2;
-    const y = (node.positionAbsolute?.y ?? node.position.y) + (node.height ?? 0) / 2;
+    const inner = flow.getInternalNode(node.id);
+    const x = (inner?.internals.positionAbsolute.x ?? node.position.x) + (node.measured?.width ?? 0) / 2;
+    const y = (inner?.internals.positionAbsolute.y ?? node.position.y) + (node.measured?.height ?? 0) / 2;
     flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), READABLE_ZOOM), duration: 300 });
   }, [selectedRootId, fan]);
 

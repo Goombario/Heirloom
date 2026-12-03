@@ -3,8 +3,8 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { NodeProps } from 'reactflow';
-import type { ChartEdgeChild, ChartEdgeParentFamily, FlowNodeData } from './types';
+import type { NodeProps } from '@xyflow/react';
+import type { ChartEdgeChild, ChartEdgeParentFamily, FlowNode } from './types';
 
 /** The stub node's box: vertical stubs stand above or below the start card,
  *  horizontal ones lie to its left (parents) or right (children). Exported for the placement in TreeVisualization. */
@@ -27,7 +27,7 @@ const KIND_KEY = {
  * the other parent. Same dashed-stub language as the empty parent slots (#307).
  * Takes no layout room and is left out of an exported image.
  */
-function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNodeData>) {
+function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNode>) {
   const t = useTranslations('treeView');
   const stub = data.edgeStub!;
   const [open, setOpen] = useState(false);

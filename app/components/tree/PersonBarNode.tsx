@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Handle, Position, NodeProps, useStore } from 'reactflow';
-import { FlowNodeData } from './types';
+import { Handle, Position, NodeProps, useStore } from '@xyflow/react';
+import { FlowNode } from './types';
 import ProfileImage from '../ProfileImage';
 import { useTree } from '@/app/contexts/TreeContext';
 import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT } from '@/lib/tree/geometry';
@@ -31,7 +31,7 @@ import { StatusMark } from '../ui/StatusMark';
  */
 const AVATAR = 30;
 
-const PersonBarNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
+const PersonBarNode: React.FC<NodeProps<FlowNode>> = ({ data }) => {
   const { activeTreeId } = useTree();
   const person = data.person;
   const tc = useTranslations('common');

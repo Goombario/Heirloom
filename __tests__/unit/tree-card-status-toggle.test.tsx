@@ -2,18 +2,18 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { ReactFlowProvider, type NodeProps } from 'reactflow';
+import { ReactFlowProvider, type NodeProps } from '@xyflow/react';
 import en from '@/messages/en.json';
 import PersonNode from '@/app/components/tree/PersonNode';
 import PersonBarNode from '@/app/components/tree/PersonBarNode';
-import type { FlowNodeData } from '@/app/components/tree/types';
+import type { FlowNodeData, FlowNode } from '@/app/components/tree/types';
 
 vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activeTreeId: 1 }) }));
 
 const person = { id: 7, name: 'Ada Moss', photoMediaId: null, sex: 'F', spouses: [], isDeceased: false };
-const nodeProps = (data: Partial<FlowNodeData>) => ({ id: 'p7', data: { person, ...data } } as unknown as NodeProps<FlowNodeData>);
+const nodeProps = (data: Partial<FlowNodeData>) => ({ id: 'p7', data: { person, ...data } } as unknown as NodeProps<FlowNode>);
 
-function renderCard(Card: React.ComponentType<NodeProps<FlowNodeData>>, data: Partial<FlowNodeData>) {
+function renderCard(Card: React.ComponentType<NodeProps<FlowNode>>, data: Partial<FlowNodeData>) {
     return render(
         <NextIntlClientProvider locale="en" messages={en}>
             <ReactFlowProvider><Card {...nodeProps(data)} /></ReactFlowProvider>
@@ -66,7 +66,7 @@ describe('portrait card second name line', () => {
         const { container } = render(
             <NextIntlClientProvider locale="en" messages={en}>
                 <ReactFlowProvider>
-                    <PersonNode {...({ id: 'p7', data: { person: nick, secondNameOn: true, secondName: 'Dot', mainName: 'Ada Moss' } } as unknown as NodeProps<FlowNodeData>)} />
+                    <PersonNode {...({ id: 'p7', data: { person: nick, secondNameOn: true, secondName: 'Dot', mainName: 'Ada Moss' } } as unknown as NodeProps<FlowNode>)} />
                 </ReactFlowProvider>
             </NextIntlClientProvider>,
         );
