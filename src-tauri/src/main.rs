@@ -3,25 +3,23 @@
 
 use std::fs::OpenOptions;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::Manager;
 
-/// A backup file name the app made: `heirloom-backup-…hlbak`, nothing that
-/// could reach outside the Downloads folder.
-fn safe_backup_name(name: &str) -> bool {
-    name.starts_with("heirloom-backup-")
+/// A backup file name the app made with `prefix` (`heirloom-backup-…hlbak` or
+/// `before-update-…hlbak`), nothing that could reach outside its folder.
+fn safe_backup_name(name: &str, prefix: &str) -> bool {
+    name.starts_with(prefix)
         && name.ends_with(".hlbak")
         && name.len() <= 80
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
         && !name.contains("..")
 }
 
-/// Saves a backup's bytes to the Downloads folder before an update (#24), so
-/// the app knows the file is there before it installs anything. The bytes come
-/// as the raw request body and the file name in the `x-name` header. An existing
-/// file is never overwritten: a number is added instead. Returns the file name.
-#[tauri::command]
-fn save_backup_to_downloads(app: tauri::AppHandle, request: Request<'_>) -> Result<String, String> {
+/// The backup's bytes (the raw request body) and its checked file name (the
+/// `x-name` header).
+fn backup_request<'a>(request: &'a Request<'_>, prefix: &str) -> Result<(&'a [u8], &'a str), String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("the backup must be sent as bytes".into());
     };
@@ -29,9 +27,14 @@ fn save_backup_to_downloads(app: tauri::AppHandle, request: Request<'_>) -> Resu
         .headers()
         .get("x-name")
         .and_then(|v| v.to_str().ok())
-        .filter(|n| safe_backup_name(n))
+        .filter(|n| safe_backup_name(n, prefix))
         .ok_or("a backup file name is required")?;
-    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    Ok((bytes, name))
+}
+
+/// Writes `bytes` to a new file in `dir`. An existing file is never
+/// overwritten: a number is added instead. Returns the path written.
+fn write_new_backup(dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
     let stem = name.trim_end_matches(".hlbak");
     for n in 0..100 {
         let file = if n == 0 { name.to_string() } else { format!("{stem} ({n}).hlbak") };
@@ -44,13 +47,37 @@ fn save_backup_to_downloads(app: tauri::AppHandle, request: Request<'_>) -> Resu
                     let _ = std::fs::remove_file(&path);
                     return Err(e.to_string());
                 }
-                return Ok(file);
+                return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e.to_string()),
         }
     }
-    Err("too many backups with this name in Downloads".into())
+    Err("too many backups with this name".into())
+}
+
+/// Saves a backup's bytes to the Downloads folder before an update (#24), so
+/// the app knows the file is there before it installs anything. Returns the
+/// file name.
+#[tauri::command]
+fn save_backup_to_downloads(app: tauri::AppHandle, request: Request<'_>) -> Result<String, String> {
+    let (bytes, name) = backup_request(&request, "heirloom-backup-")?;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let path = write_new_backup(&dir, name, bytes)?;
+    Ok(path.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default())
+}
+
+/// Saves the backup taken just before a schema upgrade (#355) to `backups/` in
+/// the app's own data folder: out of Downloads, and out of the way of a
+/// clean-up. Nothing in the app deletes or restores these; the docs say how to
+/// go back. Returns the full path.
+#[tauri::command]
+fn save_pre_upgrade_backup(app: tauri::AppHandle, request: Request<'_>) -> Result<String, String> {
+    let (bytes, name) = backup_request(&request, "before-update-")?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("backups");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = write_new_backup(&dir, name, bytes)?;
+    Ok(path.to_string_lossy().into_owned())
 }
 
 fn main() {
@@ -84,7 +111,7 @@ fn main() {
         // Opens external links in the system browser (#1020).
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![save_backup_to_downloads]);
+        .invoke_handler(tauri::generate_handler![save_backup_to_downloads, save_pre_upgrade_backup]);
     if updater {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }
@@ -93,14 +120,34 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::safe_backup_name;
+    use super::{safe_backup_name, write_new_backup};
 
     #[test]
     fn only_app_backup_names_are_saved() {
-        assert!(safe_backup_name("heirloom-backup-2026-11-25.hlbak"));
-        assert!(!safe_backup_name("../heirloom-backup-x.hlbak"));
-        assert!(!safe_backup_name("heirloom-backup-x/../../a.hlbak"));
-        assert!(!safe_backup_name("heirloom-backup-x.exe"));
-        assert!(!safe_backup_name("other.hlbak"));
+        assert!(safe_backup_name("heirloom-backup-2026-11-25.hlbak", "heirloom-backup-"));
+        assert!(!safe_backup_name("../heirloom-backup-x.hlbak", "heirloom-backup-"));
+        assert!(!safe_backup_name("heirloom-backup-x/../../a.hlbak", "heirloom-backup-"));
+        assert!(!safe_backup_name("heirloom-backup-x.exe", "heirloom-backup-"));
+        assert!(!safe_backup_name("other.hlbak", "heirloom-backup-"));
+    }
+
+    #[test]
+    fn pre_upgrade_backups_have_their_own_names() {
+        assert!(safe_backup_name("before-update-v78-to-v79-2026-12-03.hlbak", "before-update-"));
+        assert!(!safe_backup_name("heirloom-backup-2026-11-25.hlbak", "before-update-"));
+        assert!(!safe_backup_name("before-update-v78/../../x.hlbak", "before-update-"));
+    }
+
+    #[test]
+    fn never_overwrites_an_earlier_backup() {
+        let dir = std::env::temp_dir().join(format!("heirloom-backup-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let name = "before-update-v78-to-v79-2026-12-03.hlbak";
+        let first = write_new_backup(&dir, name, b"first").unwrap();
+        let second = write_new_backup(&dir, name, b"second").unwrap();
+        assert_eq!(first.file_name().unwrap(), name);
+        assert_eq!(second.file_name().unwrap(), "before-update-v78-to-v79-2026-12-03 (1).hlbak");
+        assert_eq!(std::fs::read(&first).unwrap(), b"first");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

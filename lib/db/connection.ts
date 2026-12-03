@@ -2,6 +2,7 @@ import { Pool, PoolClient, QueryResult, types } from 'pg';
 import { initializeSchema } from './init-schema';
 import { initializeMembershipSchema, reconcileMembership } from './init-membership';
 import { assertNotNewer, readStoredSchema, recordSchemaVersion } from './schema-version';
+import { backupBeforeUpgrade } from './pre-upgrade-backup';
 import { debugLog } from '@/lib/logger';
 
 /**
@@ -77,8 +78,9 @@ function getPool(): Pool {
  *
  * Under the advisory lock it reads the version the last upgrade recorded in
  * `_SchemaMeta` (#355, ADR 0060), refuses a database a later release upgraded,
- * upgrades, and records this build's version in the same transaction. A second
- * replica waits on the lock and then finds the work done.
+ * backs up one this build would upgrade, upgrades, and records this build's
+ * version in the same transaction. A second replica waits on the lock and then
+ * finds the work done.
  */
 async function ensureSchema(): Promise<void> {
     if (schemaInitialized) return;
@@ -88,7 +90,10 @@ async function ensureSchema(): Promise<void> {
             try {
                 await client.query('BEGIN');
                 await client.query(`SELECT pg_advisory_xact_lock(hashtext('genealogy_schema_init'))`);
-                assertNotNewer(await readStoredSchema(client));
+                const stored = await readStoredSchema(client);
+                assertNotNewer(stored);
+                // Before the first schema statement: the dump sees the old data.
+                await backupBeforeUpgrade(stored);
                 await initializeSchema(client);
                 // Hosted membership (ADR 0029). DESKTOP_MODE has its own local-user
                 // boundary and never creates or reads these tables.
@@ -115,6 +120,14 @@ async function ensureSchema(): Promise<void> {
             });
     }
     return schemaInitPromise;
+}
+
+/**
+ * Bring the schema up to date now, at server start (`instrumentation.ts`), so a
+ * pre-upgrade backup delays readiness rather than the first request.
+ */
+export async function prepareDatabase(): Promise<void> {
+    await ensureSchema();
 }
 
 /** Execute a single query using the pool */

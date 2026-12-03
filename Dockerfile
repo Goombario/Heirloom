@@ -29,9 +29,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # Create non-root user and install su-exec for privilege dropping
+# postgresql18-client: pg_dump/pg_restore for the backup before a schema
+# upgrade (#355). pg_dump must be at least the server's major; 18 reads 9.2 on.
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs && \
-    apk add --no-cache su-exec
+    apk add --no-cache su-exec postgresql18-client
 
 # Copy standalone build output
 COPY --from=builder /app/.next/standalone ./

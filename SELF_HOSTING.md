@@ -20,8 +20,9 @@ The static site and the desktop app need no Google setup and no database. Skip t
 - A **Google OAuth client** (below).
 - A public HTTPS URL for the app, for example `https://heirloom.example.com`.
 
-The schema is created on the first database connection and upgraded automatically when a
-new version starts, so there is no separate migration step.
+The schema is created when the server first starts and upgraded automatically when a new
+version starts, so there is no separate migration step. Before an upgrade the server backs the
+database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 
 ### Environment variables
 
@@ -34,7 +35,9 @@ new version starts, so there is no separate migration step.
 | `NEXTAUTH_URL` | yes | Your public URL, e.g. `https://heirloom.example.com` |
 | `AUTH_TRUST_HOST` | behind a proxy | `true` on Railway and most PaaS hosts |
 | `AUTH_BOOTSTRAP_EMAIL` | first start | The Google address of the first admin (see [First sign-in](#first-sign-in)) |
-| `DATA_DIR` | no | Media folder. The Docker image already sets `/data`. |
+| `DATA_DIR` | no | Media folder, and `backups/` inside it. The Docker image already sets `/data`. |
+| `PG_BIN_DIR` | no | Folder holding `pg_dump` and `pg_restore`, when they aren't on the `PATH`. The Docker image has them. |
+| `HEIRLOOM_SKIP_UPGRADE_BACKUP` | no | `true` lets a schema upgrade go ahead without its backup. Only for a start that a failed backup is blocking. |
 | `MEDIA_TREE_QUOTA_BYTES` | no | Starting media limit per person, across every tree they own. Default 500 MB. Once an admin saves a default on the Admin page's Storage tab, that wins (ADR 0055). |
 | `DEBUG_LOGS` | no | `true` for verbose operational logs while debugging |
 | `SOURCE_URL` | if you change the code | Where people can get your copy's source. Read at build time; see [Source code link](#source-code-link). |
@@ -170,8 +173,50 @@ unprivileged user.
 - **Tools → Import/export** exports the tree as GEDCOM with its media, which any genealogy
   program can read. It is a good second copy, not a replacement for a database backup.
 - To upgrade, pull the new image (or the new code) and redeploy. Pinning a minor line such as
-  `1.3` takes its fixes without jumping to the next release on its own. Take a backup first: schema upgrades run on
+  `1.3` takes its fixes without jumping to the next release on its own. Schema upgrades run on
   start and are not reversed by rolling back the code.
+
+#### The backup before a schema upgrade
+
+From 1.4.0, when a new release is about to upgrade a database that holds data, the server first
+writes a `pg_dump` of it to `DATA_DIR/backups/` (`/data/backups/` in the Docker image), named like
+`pre-upgrade-v78-to-v79-20261203T051500Z.dump`. It reads the file back before upgrading, and the
+log says where it is. A database from before 1.4.0 has no version yet, so its file says
+`unversioned`. Only the database is in it: schema upgrades don't touch the media in `/data`.
+
+- **It is kept until you delete it.** Each one is about the size of your database, without media.
+  It lives on the same volume as your media, so copy it somewhere else if you want it to survive
+  losing the volume.
+- **If the backup fails** (a full disk, or `pg_dump` missing when running from source), the server
+  stops before changing anything and the log says why. Fix the cause and start again. To upgrade
+  without a backup, set `HEIRLOOM_SKIP_UPGRADE_BACKUP=true` for that one start.
+- **Running from source** needs `pg_dump` and `pg_restore` at least as new as your PostgreSQL
+  server, on the `PATH` or in `PG_BIN_DIR`. `npm run db:init` takes the same backup. Under
+  `next dev` a failed backup is only a warning.
+- **A start killed during the backup** (a host health check giving up, say) leaves nothing
+  upgraded; the next start removes the unfinished `.partial` file and backs up again.
+- **An older release refuses an upgraded database.** From 1.4.0, starting a release whose schema
+  is older than the database's stops with a message, instead of running on tables it doesn't know.
+
+To go back to the release you upgraded from:
+
+1. Stop Heirloom.
+2. Restore the backup into an empty database, either a new one or the old one emptied
+   (`DROP DATABASE` and `CREATE DATABASE`, which loses everything written since the upgrade):
+
+   ```bash
+   pg_restore --no-owner --no-privileges --file=- pre-upgrade-v78-to-v79-….dump \
+     | grep -v '^SET transaction_timeout' \
+     | psql --single-transaction -v ON_ERROR_STOP=1 --quiet --dbname="$DATABASE_URL"
+   ```
+
+   `--single-transaction` with `ON_ERROR_STOP` leaves the database empty rather than half
+   filled if anything fails. The `grep` drops one setting that PostgreSQL 17 and newer tools
+   write and PostgreSQL 16 and older servers reject; on a newer server it changes nothing. The
+   image has these tools: `docker exec -it heirloom sh` opens a shell where `$DATABASE_URL` is
+   already set, and the file is in `/data/backups/`.
+3. Start the release you upgraded from, pinned to that version.
+
 
 ## Static site
 

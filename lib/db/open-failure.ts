@@ -43,11 +43,16 @@ function errorText(err: unknown): string {
   return String(err);
 }
 
+/** The storage or disk is full. */
+export function isNoSpaceError(err: unknown): boolean {
+  return (err instanceof DOMException && err.name === 'QuotaExceededError') || NO_SPACE.test(errorText(err));
+}
+
 /** Sorts an open failure into the screen that answers it. `failedBefore`: an open already failed this session. */
 export function classifyOpenFailure(err: unknown, failedBefore: boolean): OpenFailureKind {
   if (err instanceof UnreadableDatabaseError) return 'unreadable';
   const text = errorText(err);
-  if ((err instanceof DOMException && err.name === 'QuotaExceededError') || NO_SPACE.test(text)) return 'no-space';
+  if (isNoSpaceError(err)) return 'no-space';
   if (DAMAGE.test(text)) return 'damaged';
   return failedBefore ? 'still' : 'reload';
 }

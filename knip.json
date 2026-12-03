@@ -12,6 +12,6 @@
   ],
   "project": ["app/**/*.{ts,tsx}", "lib/**/*.ts"],
   "ignore": ["src-tauri/**", ".mockups-extracted/**", "out/**", ".next/**", "release/**", "dist-desktop/**", "lib/empty.ts"],
-  "ignoreBinaries": ["tauri", "taskkill", "lsof", "netstat"],
+  "ignoreBinaries": ["tauri", "taskkill", "lsof", "netstat", "pg_dump", "pg_restore", "psql"],
   "ignoreDependencies": ["tailwindcss", "@auth/core", "@swc/helpers"]
 }

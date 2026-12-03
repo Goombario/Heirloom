@@ -1,27 +1,28 @@
-import { Pool } from 'pg';
-import { initializeSchema } from '../lib/db/init-schema';
+import { closePool, prepareDatabase } from '../lib/db/connection';
 
 /**
  * Standalone database initialization script for PostgreSQL.
- * Also runs automatically on first query at runtime.
+ * Also runs automatically when the server starts. It takes the same path as the
+ * server (#355): it refuses a database a later release upgraded, backs up one
+ * it would upgrade, and records the schema version.
  */
 
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
+  if (!process.env.DATABASE_URL) {
     console.log('DATABASE_URL not set, skipping database initialization');
     process.exit(0);
   }
 
-  const pool = new Pool({ connectionString });
-
   console.log('Initializing PostgreSQL database schema...');
-  await initializeSchema(pool);
-  await pool.end();
+  try {
+    await prepareDatabase();
+  } finally {
+    await closePool();
+  }
   console.log('Database initialization complete!');
 }
 
 main().catch((error) => {
-  console.error('Database initialization failed:', error);
+  console.error('Database initialization failed:', error instanceof Error ? error.message : error);
   process.exit(1);
 });

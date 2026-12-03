@@ -5,7 +5,8 @@ import { SCHEMA_VERSION } from './init-schema';
 import { ensureSchema } from './ensure-schema';
 import { BACKUP_CONTAINER_MAGIC, encodeContainer, decodeContainer, type MediaRecord } from './backup-container';
 import { convertLegacyDatadir, CURRENT_PG_MAJOR, idbPgMajor, LEGACY_PG_MAJOR, tarPgMajor } from './legacy-datadir';
-import { clearOpenFailure, noteOpenFailure, UnreadableDatabaseError } from './open-failure';
+import { clearOpenFailure, isNoSpaceError, noteOpenFailure, UnreadableDatabaseError } from './open-failure';
+import { isDesktopApp } from '@/lib/desktop';
 import { RestoreRefusedError } from './restore-errors';
 import { refreshPlannerStatsIfStale } from './planner-stats';
 import { getUpgradeStatus, setUpgradeStatus, UpgradeNoSpaceError } from './upgrade-status';
@@ -207,7 +208,8 @@ async function ensureSchemaOnLeader(db: PGliteInterface): Promise<void> {
     try {
       await ensureSchema({
         query: ((text: string, params?: unknown[]) => watch.run(() => db.query(text, params))) as PGliteInterface['query'],
-      }, () => { if (getUpgradeStatus().state !== 'updating') setUpgradeStatus({ state: 'updating' }); });
+      }, () => { if (getUpgradeStatus().state !== 'updating') setUpgradeStatus({ state: 'updating' }); },
+      isDesktopApp() ? (fromVersion) => backupBeforeUpgrade(db, watch, fromVersion) : undefined);
       return;
     } catch (err) {
       if (!watch.interrupted && !(err instanceof LeaderChangedError)) throw err;
@@ -216,6 +218,34 @@ async function ensureSchemaOnLeader(db: PGliteInterface): Promise<void> {
     } finally {
       watch.stop();
     }
+  }
+}
+
+/**
+ * The desktop app's backup before a schema upgrade (#355): a `.hlbak` of the
+ * database as it is, taken through the handle the open already holds (the
+ * module's `query` waits for the open to finish), saved to the app's data folder.
+ *
+ * A full disk stops the upgrade with the "not enough space" card, and nothing
+ * is changed. Any other failure is logged and the upgrade goes ahead: the
+ * backup is a safety net, and a broken one must not lock people out of their
+ * tree. A leader change is rethrown so the open retries the whole step.
+ */
+async function backupBeforeUpgrade(db: PGliteInterface, watch: LeaderWatch, fromVersion: number): Promise<void> {
+  try {
+    const physical = await watch.run(() => (db as unknown as { dumpDataDir(c: string): Promise<Blob> }).dumpDataDir('none'));
+    const run = (text: string, params?: unknown[]) => watch.run(() => db.query(text, params));
+    const backup = await logicalBackupFromSnapshot(physical, run);
+    const { savePreUpgradeBackup } = await import('./desktop-upgrade-backup');
+    const file = await savePreUpgradeBackup(backup, fromVersion);
+    console.info(`Backed up the database before updating it: ${file}`);
+  } catch (err) {
+    if (watch.interrupted || err instanceof LeaderChangedError) throw err;
+    if (isNoSpaceError(err)) {
+      setUpgradeStatus({ state: 'no-space' });
+      throw new UpgradeNoSpaceError();
+    }
+    console.error('Could not back up the database before updating it; updating anyway.', err);
   }
 }
 
@@ -595,9 +625,9 @@ export async function datadirToMetadataGz(physical: Blob): Promise<{ metaGz: Blo
  * whole backup unrestorable). A photo deleted after the snapshot fails the
  * backup rather than producing one that silently lacks it (#878).
  */
-async function* streamWorkerMediaBlobs(mediaIds: number[]): AsyncGenerator<MediaRecord> {
+async function* streamWorkerMediaBlobs(mediaIds: number[], run: QueryFn = query): AsyncGenerator<MediaRecord> {
   for (const mediaId of mediaIds) {
-    const r = await query('SELECT "Data" FROM "MediaBlob" WHERE "MediaId" = $1', [mediaId]);
+    const r = await run('SELECT "Data" FROM "MediaBlob" WHERE "MediaId" = $1', [mediaId]);
     const data = (r.rows[0] as { Data: Uint8Array } | undefined)?.Data;
     if (!data) throw new Error('A photo was deleted while the backup was running; run the backup again');
     yield { mediaId, data: new Uint8Array(data) };
@@ -619,12 +649,16 @@ export async function dumpDatabaseLogical(): Promise<Blob> {
 
 /**
  * The second half of `dumpDatabaseLogical`, given its physical snapshot. Split
- * out so a test can write to the live database between the two halves (#878).
+ * out so a test can write to the live database between the two halves (#878),
+ * and so the backup before an upgrade can read media through the open's handle.
  */
-export async function logicalBackupFromSnapshot(physical: Blob): Promise<Blob> {
+export async function logicalBackupFromSnapshot(physical: Blob, run: QueryFn = query): Promise<Blob> {
   const { metaGz, mediaIds } = await datadirToMetadataGz(physical);
-  return encodeContainer(metaGz, streamWorkerMediaBlobs(mediaIds));
+  return encodeContainer(metaGz, streamWorkerMediaBlobs(mediaIds, run));
 }
+
+/** Runs one statement: the module's `query`, or one bound to a handle mid-open. */
+type QueryFn = (text: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
 
 /**
  * Turn a `.hlbak` container back into a physical datadir: verify + parse the
