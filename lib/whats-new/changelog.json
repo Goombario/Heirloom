@@ -8,9 +8,9 @@
         "ru": "Добавляйте родителя, супруга, ребёнка, брата или сестру из меню человека на древе, не покидая древо."
       },
       {
-        "en": "Focus view now works horizontally too: ancestors on the left, descendants on the right.",
-        "fr": "La vue Focus fonctionne aussi à l'horizontale : les ancêtres à gauche, les descendants à droite.",
-        "ru": "Режим «Фокус» теперь бывает и горизонтальным: предки слева, потомки справа."
+        "en": "Horizontal trees now always read from oldest on the left to youngest on the right, and Focus view works horizontally too.",
+        "fr": "Les arbres horizontaux se lisent toujours du plus ancien, à gauche, au plus jeune, à droite, et la vue Focus fonctionne aussi à l'horizontale.",
+        "ru": "Горизонтальные древа теперь всегда читаются от старших слева к младшим справа, а режим «Фокус» тоже бывает горизонтальным."
       },
       {
         "en": "A new Display option, “Show partners’ other marriages”, draws a partner's other spouses and their children faded beside them.",
