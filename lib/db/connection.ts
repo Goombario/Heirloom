@@ -1,6 +1,7 @@
 import { Pool, PoolClient, QueryResult, types } from 'pg';
 import { initializeSchema } from './init-schema';
 import { initializeMembershipSchema, reconcileMembership } from './init-membership';
+import { assertNotNewer, readStoredSchema, recordSchemaVersion } from './schema-version';
 import { debugLog } from '@/lib/logger';
 
 /**
@@ -71,7 +72,14 @@ function getPool(): Pool {
     return pool;
 }
 
-/** Ensure schema is initialized (runs once, subsequent calls are no-ops) */
+/**
+ * Ensure schema is initialized (runs once, subsequent calls are no-ops).
+ *
+ * Under the advisory lock it reads the version the last upgrade recorded in
+ * `_SchemaMeta` (#355, ADR 0060), refuses a database a later release upgraded,
+ * upgrades, and records this build's version in the same transaction. A second
+ * replica waits on the lock and then finds the work done.
+ */
 async function ensureSchema(): Promise<void> {
     if (schemaInitialized) return;
     if (!schemaInitPromise) {
@@ -80,6 +88,7 @@ async function ensureSchema(): Promise<void> {
             try {
                 await client.query('BEGIN');
                 await client.query(`SELECT pg_advisory_xact_lock(hashtext('genealogy_schema_init'))`);
+                assertNotNewer(await readStoredSchema(client));
                 await initializeSchema(client);
                 // Hosted membership (ADR 0029). DESKTOP_MODE has its own local-user
                 // boundary and never creates or reads these tables.
@@ -87,6 +96,7 @@ async function ensureSchema(): Promise<void> {
                     await initializeMembershipSchema(client);
                     await reconcileMembership(client);
                 }
+                await recordSchemaVersion(client);
                 await client.query('COMMIT');
             } catch (err) {
                 await client.query('ROLLBACK').catch(() => {});
