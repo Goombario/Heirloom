@@ -111,18 +111,18 @@ export function computeStandardLayout(
   }
 
   // Horizontal: transpose the finished vertical layout to a left-to-right bar
-  // tree. Root sits on the left in both directions (ancestors reflect the
-  // generation axis). Anchor pins the root to the viewport's left edge so wide
-  // trees always start reading from the root.
+  // tree. Generations always run oldest to youngest from left to right, so the
+  // root sits on the left in descendants and on the right in ancestors. Anchor
+  // pins the root to that viewport edge so wide trees start reading from it.
   if (horizontal) {
-    const t = transposeToHorizontal({ nodes, edges }, { mirror: mode === 'ancestors' });
+    const t = transposeToHorizontal({ nodes, edges }, { mirror: false });
     return {
       nodes: t.nodes,
       edges: t.edges,
       bounds: layoutBounds(t.nodes, { width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT }),
       anchor: {
         nodeId: nodeKeyToId({ personId: rootNode.id, role: 'person' }),
-        placement: 'left',
+        placement: mode === 'ancestors' ? 'right' : 'left',
       },
     };
   }

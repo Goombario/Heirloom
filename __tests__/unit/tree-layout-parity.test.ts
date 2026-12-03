@@ -271,11 +271,11 @@ describe('horizontal orientation', () => {
     expect(out.bounds!.maxX - out.bounds!.minX).toBeGreaterThanOrEqual(188);
   });
 
-  it('places the ancestors root at the left-most x (root flows rightward into the past)', () => {
+  it('places the ancestors root at the right-most x (generations run oldest to youngest, left to right)', () => {
     const out = useTreeLayoutMode('ancestors', { tree: ancestorsTree(), orientation: 'horizontal' });
     const rootNode = out.nodes.find((n) => n.id === 'person-30')!;
-    const minX = Math.min(...out.nodes.map((n) => n.position.x));
-    expect(rootNode.position.x).toBe(minX);
+    const maxX = Math.max(...out.nodes.map((n) => n.position.x));
+    expect(rootNode.position.x).toBe(maxX);
   });
 
   it('leaves vertical layouts identical to the orientation default', () => {

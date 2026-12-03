@@ -61,10 +61,10 @@ export default memo(PedigreeGapNode);
 
 /**
  * A missing parent in the Compact ancestors chart (#307): a short dashed stub
- * from the card toward where the parent would be, ending in a small ring; the
- * father's a quarter of the way along the card, the mother's three quarters.
- * For editors the ring is a button that grows into a round + on hover or focus
- * (always on touch screens) and adds that parent, like an Even slot (#305). For
+ * from the card toward where the parent would be, ending in a miniature dashed
+ * card outline; the father's a quarter of the way along the card, the mother's
+ * three quarters. For editors the mini card is a button that shows a + on hover
+ * or focus (always on touch screens) and adds that parent, like an Even slot (#305). For
  * viewers it is decoration, hidden from screen readers.
  */
 const ParentStubNodeInner: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {

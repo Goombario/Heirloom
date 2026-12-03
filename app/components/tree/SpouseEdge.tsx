@@ -2,10 +2,7 @@
 
 import { EdgeProps } from 'reactflow';
 import { BranchEdgeData } from './types';
-import { SPOUSE_LANE_STEP } from '@/lib/tree/geometry';
-
-/** Spacing between spouse connector lanes; marriage joins (#304) sit on them. */
-const LANE_STEP = SPOUSE_LANE_STEP;
+import { spouseLaneOffset } from '@/lib/tree/geometry';
 
 /**
  * Custom edge for horizontal spouse connectors.
@@ -33,7 +30,8 @@ export default function SpouseEdge({
   const vertical = (data?.laneAxis ?? 'x') === 'y';
 
   // Centre the lanes around the card mid-point, perpendicular to the connector.
-  const offset = (spouseIndex - (totalSpouses - 1) / 2) * LANE_STEP;
+  // Marriage joins (#304) and marks (#368) sit on the same lanes.
+  const offset = spouseLaneOffset(spouseIndex, totalSpouses);
   const x1 = vertical ? sourceX + offset : sourceX;
   const y1 = vertical ? sourceY : sourceY + offset;
   const x2 = vertical ? sourceX + offset : targetX;

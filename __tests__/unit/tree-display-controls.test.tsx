@@ -114,6 +114,10 @@ describe('TreeDisplayControls', () => {
         cleanup();
         renderControls(props({ view: 'focus' }));
         expect(screen.queryByRole('switch', { name: en.treeView.show_empty_slots })).toBeNull();
+        // A viewer can't add a parent, so the page passes no handler and the switch hides.
+        cleanup();
+        renderControls(props({ view: 'ancestors', onShowGapsChange: undefined }));
+        expect(screen.queryByRole('switch', { name: en.treeView.show_empty_slots })).toBeNull();
     });
 
     it('fades partners, in descendants only', () => {

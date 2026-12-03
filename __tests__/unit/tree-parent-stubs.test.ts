@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { computeStandardLayout } from '@/lib/tree/layout/standardLayout';
 import {
-  PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, PARENT_STUB_WIDTH, PARENT_STUB_LENGTH,
+  PERSON_CARD_WIDTH, BAR_CARD_HEIGHT, PARENT_STUB_WIDTH, PARENT_STUB_LENGTH,
 } from '@/lib/tree/geometry';
 import type { TreeNode, FlowNode, LayoutOutput } from '@/app/components/tree/types';
 
@@ -71,12 +71,12 @@ describe('Compact ancestors, vertical', () => {
 describe('Compact ancestors, horizontal', () => {
   const out = computeStandardLayout(ida, 'ancestors', 'horizontal');
 
-  test('the stub points right, toward the parents, father above mother', () => {
+  test('the stub points left, toward the parents, father above mother', () => {
     const card = find(out, 'person-3');
     const father = find(out, 'stub-3-0');
     const mother = find(out, 'stub-3-1');
     expect(father.type).toBe('parentStubBar');
-    expect(father.position.x).toBeCloseTo(card.position.x + BAR_CARD_WIDTH, 5);
+    expect(father.position.x + PARENT_STUB_LENGTH).toBeCloseTo(card.position.x, 5);
     expect(father.position.y + PARENT_STUB_WIDTH / 2).toBeCloseTo(card.position.y + BAR_CARD_HEIGHT / 4, 5);
     expect(mother.position.y + PARENT_STUB_WIDTH / 2).toBeCloseTo(card.position.y + BAR_CARD_HEIGHT * 3 / 4, 5);
   });

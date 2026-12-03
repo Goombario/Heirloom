@@ -127,7 +127,7 @@ function underNameData(
 /**
  * The chart-edge stub node (#367): above the Descendants start card when they
  * have parents, below the Ancestors start card when they have children (to its
- * left in the horizontal layout). It sits in the empty gap past the chart's edge,
+ * left in horizontal Descendants, its right in horizontal Ancestors). It sits in the empty gap past the chart's edge,
  * so it takes no layout room. Null in Focus, or with nothing past the edge.
  */
 function chartEdgeStubNode(
@@ -146,7 +146,8 @@ function chartEdgeStubNode(
   const horizontal = orientation === 'horizontal';
   let position: { x: number; y: number };
   if (horizontal) {
-    position = { x: root.position.x - EDGE_STUB_HORIZONTAL.width, y: root.position.y + (BAR_CARD_HEIGHT - EDGE_STUB_HORIZONTAL.height) / 2 };
+    const x = direction === 'up' ? root.position.x - EDGE_STUB_HORIZONTAL.width : root.position.x + BAR_CARD_WIDTH;
+    position = { x, y: root.position.y + (BAR_CARD_HEIGHT - EDGE_STUB_HORIZONTAL.height) / 2 };
   } else {
     const x = root.position.x + PERSON_CARD_WIDTH / 2 - EDGE_STUB_VERTICAL.width / 2;
     position = { x, y: direction === 'up' ? root.position.y - EDGE_STUB_VERTICAL.height : root.position.y + personCardHeight(secondName) };
@@ -356,6 +357,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       (allNodes.length
         ? allNodes.reduce((a, b) => {
             if (anchor.placement === 'left') return a.position.x <= b.position.x ? a : b;
+            if (anchor.placement === 'right') return a.position.x >= b.position.x ? a : b;
             return (anchor.placement === 'bottom' ? a.position.y >= b.position.y : a.position.y <= b.position.y) ? a : b;
           })
         : null);
@@ -368,22 +370,24 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     const VERT_PAD = 60;
     const HORIZ_PAD = 60;
 
-    // Horizontal placement: 'left' pins the anchor to the viewport's left edge
-    // (wide horizontal trees read from the root rightward); everything else
-    // centers the anchor horizontally.
+    // Horizontal placement: 'left' / 'right' pin the anchor to that viewport edge
+    // (wide horizontal trees read from the root); everything else centers the
+    // anchor horizontally.
     const targetX =
       anchor.placement === 'left'
         ? HORIZ_PAD - anchorNode.position.x * zoom
-        : w / 2 - (anchorNode.position.x + CARD_W / 2) * zoom;
+        : anchor.placement === 'right'
+          ? w - HORIZ_PAD - (anchorNode.position.x + CARD_W) * zoom
+          : w / 2 - (anchorNode.position.x + CARD_W / 2) * zoom;
 
     // Position the anchor vertically per the layout-declared placement
-    // ('left' and 'center' both center vertically).
+    // ('left', 'right' and 'center' all center vertically).
     const targetY =
       anchor.placement === 'top'
         ? VERT_PAD - anchorNode.position.y * zoom
         : anchor.placement === 'bottom'
           ? h - VERT_PAD - CARD_H * zoom - anchorNode.position.y * zoom
-          : h / 2 - (anchorNode.position.y + CARD_H / 2) * zoom; // center / left
+          : h / 2 - (anchorNode.position.y + CARD_H / 2) * zoom; // center / left / right
 
     instance.setViewport({ x: targetX, y: targetY, zoom }, { duration: animated ? 200 : 0 });
   }, [bounds, anchor, orientation, secondName]);

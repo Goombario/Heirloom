@@ -34,7 +34,7 @@ import {
   BRANCH_COLORS,
   DEFAULT_LAYOUT_GEOMETRY,
   MARRIAGE_JOIN_SIZE,
-  SPOUSE_LANE_STEP,
+  spouseLaneOffset,
   PARENT_STUB_WIDTH,
   PARENT_STUB_LENGTH,
   type LayoutGeometry,
@@ -248,7 +248,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   const laneOf = (spouses: Spouse[], sp: Spouse): number => {
     if (sp.stepOf !== undefined) return 0;
     const own = ownSpouses(spouses);
-    return (own.indexOf(sp) - (own.length - 1) / 2) * SPOUSE_LANE_STEP;
+    return spouseLaneOffset(own.indexOf(sp), own.length);
   };
 
   // ── Sort children by birth year at every level ────────────────────────────
@@ -592,7 +592,10 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     if (node.parent) {
       const childData = node.data;
       const parentData = node.parent.data;
-      const parentMultiSpouse = ownSpouses(parentData.spouses).length > 1;
+      // Branch shapes and colours tell a parent's marriages apart. In an upward
+      // chart the d3 parent is the child, whose partners say nothing about this
+      // line, so a start person with two partners drew stray colourblind shapes.
+      const parentMultiSpouse = orientation === 'down' && ownSpouses(parentData.spouses).length > 1;
 
       const parentSpouseIds = spouseTmp.get(node.parent) ?? [];
       let sourceId = mainTmp.get(node.parent)!;
@@ -629,13 +632,6 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           oneParent = true;
           dashed = node.parent.children!.some((c) => c !== node && !c.data.step && c.data.otherParentId !== undefined
             && parentData.spouses!.some((s) => s.id === c.data.otherParentId && s.stepOf === undefined));
-        }
-      } else if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
-        // Multi-spouse: connect from the specific spouse so branches read apart.
-        const spouseIdx = parentData.spouses.findIndex((s) => s.id === childData.otherParentId);
-        if (spouseIdx !== -1) {
-          sourceId = parentSpouseIds[spouseIdx];
-          shapeIndex = spouseIdx;
         }
       }
 

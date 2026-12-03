@@ -25,7 +25,8 @@ describe('numbered marriages', () => {
       expect([ann.n, bea.n, ann.ofName]).toEqual([1, 2, 'Tom']);
       expect(ann.gap).toBeGreaterThan(0);
       expect(bea.gap).toBeUndefined();
-      expect(ann.lane).toBeLessThan(bea.lane);
+      // Lanes stack ascending: the first marriage is the lowest line.
+      expect(ann.lane).toBeGreaterThan(bea.lane);
       expect(bea.lane).toBe(rings[0].lane);
       expect(bea.color).toBe(rings[0].color);
       const lines = out.edges.filter((e) => e.type === 'spouse').map((e) => (e.data as { couple?: number[] }).couple);
@@ -65,5 +66,25 @@ describe('numbered marriages', () => {
     const out = computeStandardLayout(withStepFamilies(p(1, 'Tom', 1868, { spouses: [bea] })), 'descendants', 'vertical');
     expect(card(out, 1, false).data.marriageRings).toBeUndefined();
     expect(card(out, 4, true).data.marriageBadge).toBeUndefined();
+  });
+});
+
+// An ancestors chart whose start person has two partners: the lines up to their
+// parents belong to no marriage, so they carry no branch shape (colourblind marks).
+describe('ancestors with a twice-married start person', () => {
+  test('the lines to the parents are plain, with no branch shape', () => {
+    const start = p(1, 'Tom', 1868, {
+      spouses: [sp(2, 'Ann'), sp(3, 'Bea')],
+      children: [p(7, 'Olaf', 1840, { sex: 'M' }), p(8, 'Una', 1842, { sex: 'F' })],
+    });
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const out = computeStandardLayout(start, 'ancestors', orientation);
+      const up = out.edges.filter((e) => e.target === 'person-7' || e.target === 'person-8');
+      expect(up).toHaveLength(2);
+      for (const e of up) {
+        expect(e.type).not.toBe('branch');
+        expect((e.data as { shapeIndex?: number } | undefined)?.shapeIndex).toBeUndefined();
+      }
+    }
   });
 });
