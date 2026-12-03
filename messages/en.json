@@ -3263,8 +3263,8 @@
     "family_with": "With {names}",
     "family_no_other_parent": "No other parent",
     "names_pair": "{a} and {b}",
-    "add_role_for": "{role, select, parent {Add a parent for {name}} partner {Add a partner for {name}} child {Add a child for {name}} other {Add a brother or sister for {name}}}",
-    "relation_of": "{role, select, parent {Parent of {names}} partner {Partner of {names}} child {Child of {names}} other {Brother or sister of {names}}}",
+    "add_role_for": "{role, select, parent {Add a parent for {name}} partner {Add a partner for {name}} child {Add a child for {name}} other {Add a sibling for {name}}}",
+    "relation_of": "{role, select, parent {Parent of {names}} partner {Partner of {names}} child {Child of {names}} other {Sibling of {names}}}",
     "role_sibling_short": "Sibling"
   },
   "personDetail": {
@@ -6109,7 +6109,7 @@
     "role_parent": "Parent",
     "role_partner": "Partner",
     "role_child": "Child",
-    "role_sibling": "Brother or sister",
+    "role_sibling": "Sibling",
     "copy_link": "Copy link",
     "link_copied": "Link copied",
     "link_copy_failed": "Couldn’t copy the link"
