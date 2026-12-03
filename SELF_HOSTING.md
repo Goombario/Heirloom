@@ -205,13 +205,16 @@ To go back to the release you upgraded from:
    (`DROP DATABASE` and `CREATE DATABASE`, which loses everything written since the upgrade):
 
    ```bash
-   pg_restore --no-owner --no-privileges --single-transaction --exit-on-error \
-     --dbname="$DATABASE_URL" pre-upgrade-v78-to-v79-….dump
+   pg_restore --no-owner --no-privileges --file=- pre-upgrade-v78-to-v79-….dump \
+     | grep -v '^SET transaction_timeout' \
+     | psql --single-transaction -v ON_ERROR_STOP=1 --quiet --dbname="$DATABASE_URL"
    ```
 
-   With `--single-transaction` a failed restore leaves the database empty rather than half
-   filled. The image has `pg_restore`: `docker exec -it heirloom sh -c 'pg_restore --no-owner
-   --no-privileges --single-transaction --exit-on-error --dbname="$DATABASE_URL" /data/backups/<file>'`.
+   `--single-transaction` with `ON_ERROR_STOP` leaves the database empty rather than half
+   filled if anything fails. The `grep` drops one setting that PostgreSQL 17 and newer tools
+   write and PostgreSQL 16 and older servers reject; on a newer server it changes nothing. The
+   image has these tools: `docker exec -it heirloom sh` opens a shell where `$DATABASE_URL` is
+   already set, and the file is in `/data/backups/`.
 3. Start the release you upgraded from, pinned to that version.
 
 

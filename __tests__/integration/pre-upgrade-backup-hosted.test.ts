@@ -17,6 +17,7 @@ function hasPgTools(): boolean {
     try {
         execFileSync('pg_dump', ['--version']);
         execFileSync('pg_restore', ['--version']);
+        execFileSync('psql', ['--version']);
         return true;
     } catch {
         return false;
@@ -103,7 +104,10 @@ d('pre-upgrade backup (PostgreSQL)', () => {
 
         // The restore SELF_HOSTING.md describes, into an empty database.
         await admin.query(`CREATE DATABASE "${RESTORED}"`);
-        execFileSync('pg_restore', ['--no-owner', '--no-privileges', '--single-transaction', '--exit-on-error', `--dbname=${urlFor(RESTORED)}`, path.join(dataDir, 'backups', files[0])]);
+        // pg_restore 17+ writes `SET transaction_timeout`, which a 16 server rejects (CI's client is newer than its server).
+        execFileSync('bash', ['-o', 'pipefail', '-c',
+            `pg_restore --no-owner --no-privileges --file=- "$BACKUP" | grep -v '^SET transaction_timeout' | psql --single-transaction -v ON_ERROR_STOP=1 --quiet --dbname="$TARGET"`],
+            { env: { ...process.env, BACKUP: path.join(dataDir, 'backups', files[0]), TARGET: urlFor(RESTORED) } });
         const restored = new Pool({ connectionString: urlFor(RESTORED), max: 1 });
         try {
             expect((await restored.query('SELECT "Version" FROM "_SchemaMeta"')).rows).toEqual([{ Version: SCHEMA_VERSION - 1 }]);
