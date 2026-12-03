@@ -53,18 +53,17 @@ export function MarriageRings({ data, bar = false }: { data: FlowNodeData; bar?:
 
 /**
  * A partner card: the marriage's number where its line arrives (two or more
- * partners only), and, on every partner card, a hover tip naming the couple and
- * the year they married.
+ * partners only), and, on a partner card whose marriage has a date, a hover tip
+ * with the year they married.
  */
-export function MarriageBadge({ data, name, bar = false }: { data: FlowNodeData; name: string; bar?: boolean }) {
+export function MarriageBadge({ data, bar = false }: { data: FlowNodeData; bar?: boolean }) {
   const t = useTranslations('treeView');
   const m = data.marriageBadge;
   const ofName = data.isSpouse && !data.repeatOf ? m?.ofName ?? data.coupleOf : undefined;
   if (!m && !ofName) return null;
   const year = 'marriageYear' in data.person ? data.person.marriageYear : undefined;
-  const tip = !ofName ? null : year !== undefined
-    ? t('couple_tip_year', { a: ofName, b: name, year })
-    : t('couple_tip', { a: ofName, b: name });
+  // Only a known marriage date is worth a hover tip; the cards already name the couple.
+  const tip = ofName && year !== undefined ? t('married_tip', { year }) : null;
   return (
     <>
       {m && (

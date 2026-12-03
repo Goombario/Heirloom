@@ -75,11 +75,12 @@ describe('horizontal layout invariants', () => {
     expect(pos(horizontal, 10).x).toBeGreaterThan(pos(horizontal, 1).x);
   });
 
-  it('anchors ancestors at the left-most column (root flows rightward into the past)', () => {
+  it('anchors ancestors at the right-most column (generations run oldest to youngest, left to right)', () => {
     const out = computeStandardLayout(ancestorsTree(), 'ancestors', 'horizontal');
-    const minX = Math.min(...out.nodes.map((n) => n.position.x));
-    expect(pos(out, 30).x).toBe(minX);
-    // A parent (previous generation) sits to the right of the root.
-    expect(pos(out, 40).x).toBeGreaterThan(pos(out, 30).x);
+    const maxX = Math.max(...out.nodes.map((n) => n.position.x));
+    expect(pos(out, 30).x).toBe(maxX);
+    expect(out.anchor?.placement).toBe('right');
+    // A parent (previous generation) sits to the left of the root.
+    expect(pos(out, 40).x).toBeLessThan(pos(out, 30).x);
   });
 });

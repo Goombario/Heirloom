@@ -91,7 +91,7 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
       {stacked && <OtherMarriagesStack name={displayName} step={4} onOpen={() => data.onPersonDoubleClick?.(personId)} />}
       <RelateBadge relate={data.relate} />
       <MarriageRings data={data} />
-      <MarriageBadge data={data} name={displayName} />
+      <MarriageBadge data={data} />
       {!repeatOf && data.twins?.[0] && <TwinBadge name={displayName} twin={data.twins[0]} />}
       <div
         data-person-id={personId || undefined}

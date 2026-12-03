@@ -34,7 +34,7 @@ import {
   BRANCH_COLORS,
   DEFAULT_LAYOUT_GEOMETRY,
   MARRIAGE_JOIN_SIZE,
-  SPOUSE_LANE_STEP,
+  spouseLaneOffset,
   PARENT_STUB_WIDTH,
   PARENT_STUB_LENGTH,
   type LayoutGeometry,
@@ -248,7 +248,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
   const laneOf = (spouses: Spouse[], sp: Spouse): number => {
     if (sp.stepOf !== undefined) return 0;
     const own = ownSpouses(spouses);
-    return (own.indexOf(sp) - (own.length - 1) / 2) * SPOUSE_LANE_STEP;
+    return spouseLaneOffset(own.indexOf(sp), own.length);
   };
 
   // ── Sort children by birth year at every level ────────────────────────────

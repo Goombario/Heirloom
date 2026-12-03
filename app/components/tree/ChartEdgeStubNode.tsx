@@ -2,12 +2,12 @@
 
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { NodeProps } from 'reactflow';
 import type { ChartEdgeChild, ChartEdgeParentFamily, FlowNodeData } from './types';
 
 /** The stub node's box: vertical stubs stand above or below the start card,
- *  horizontal ones lie to its left. Exported for the placement in TreeVisualization. */
+ *  horizontal ones lie to its left (parents) or right (children). Exported for the placement in TreeVisualization. */
 export const EDGE_STUB_VERTICAL = { width: 200, height: 56 };
 export const EDGE_STUB_HORIZONTAL = { width: 196, height: 32 };
 
@@ -79,9 +79,10 @@ function ChartEdgeStubNodeInner({ data }: NodeProps<FlowNodeData>) {
     aria = kids.length === 1 ? t('edge_down_aria_one', { name: kids[0].name }) : t('edge_down_aria', { name: stub.rootName, count: kids.length });
     single = kids.length === 1 ? kids[0].id : null;
   }
-  const Icon = stub.horizontal ? ChevronLeft : up ? ChevronUp : ChevronDown;
+  // Horizontal charts run oldest to youngest left to right: parents lie left, children right.
+  const Icon = stub.horizontal ? (up ? ChevronLeft : ChevronRight) : up ? ChevronUp : ChevronDown;
   const box = stub.horizontal ? EDGE_STUB_HORIZONTAL : EDGE_STUB_VERTICAL;
-  const cls = `tree-edge-stub tree-edge-stub--${stub.horizontal ? 'side' : stub.direction}`;
+  const cls = `tree-edge-stub tree-edge-stub--${stub.horizontal ? (up ? 'side' : 'side-end') : stub.direction}`;
 
   return (
     <div ref={wrap} className={cls} style={box}>

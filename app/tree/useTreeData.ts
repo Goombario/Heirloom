@@ -284,6 +284,10 @@ export function useTreeData() {
         setFitViewVersion((v) => v + 1);
     }, [maxDepth]);
 
+    // Re-frame the canvas for a layout change that leaves the data alone (the
+    // Display menu's Arrangement): the new layout has a different extent.
+    const refit = useCallback(() => setFitViewVersion((v) => v + 1), []);
+
     return {
         treeData,
         loading,
@@ -310,6 +314,7 @@ export function useTreeData() {
         depth: depth ?? maxDepth,
         maxDepth,
         setDepth,
+        refit,
         // Orientation control
         orientation,
         setOrientation,

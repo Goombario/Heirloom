@@ -3040,8 +3040,8 @@ html.dark .research-ws__side { background: transparent; }
 .tree-pedigree-gap--add:hover .tree-pedigree-gap__plus, .tree-pedigree-gap--add:focus-visible .tree-pedigree-gap__plus { opacity: 1; }
 @media (hover: none) { .tree-pedigree-gap__plus { opacity: 0.6; } }
 /* #307: a missing parent in Compact ancestors. A dashed stub from the card ends
-   in a small ring 11px from its far end; for editors the ring grows into a round
-   + on hover and focus (always on touch), with the parent named in a tip. */
+   in a miniature dashed card outline; for editors it turns solid with a + on
+   hover and focus (always on touch), with the parent named in a tip. */
 /* The chart-edge stub (#367): past the start person's edge of a Descendants or
    Ancestors chart, a dashed stub (the #307 language) ending in a pill that names
    where it goes. The box takes no layout room; only the pill and menu take clicks. */
@@ -3050,10 +3050,12 @@ html.dark .research-ws__side { background: transparent; }
 .tree-edge-stub--up .tree-edge-stub__line { top: 26px; bottom: 0; }
 .tree-edge-stub--down .tree-edge-stub__line { top: 0; bottom: 26px; }
 .tree-edge-stub--side .tree-edge-stub__line { left: auto; right: 0; width: 24px; top: calc(50% - 0.75px); border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
+.tree-edge-stub--side-end .tree-edge-stub__line { left: 0; width: 24px; top: calc(50% - 0.75px); border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
 .tree-edge-stub__pill { position: absolute; left: 50%; transform: translateX(-50%); max-width: 100%; height: 26px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 6px; border: 1.5px dashed var(--color-text-muted); border-radius: 999px; background: var(--color-card); color: var(--color-text); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 .tree-edge-stub--up .tree-edge-stub__pill { top: 0; }
 .tree-edge-stub--down .tree-edge-stub__pill { bottom: 0; }
 .tree-edge-stub--side .tree-edge-stub__pill { left: auto; right: 24px; top: 3px; transform: none; max-width: calc(100% - 24px); }
+.tree-edge-stub--side-end .tree-edge-stub__pill { left: 24px; top: 3px; transform: none; max-width: calc(100% - 24px); }
 .tree-edge-stub__pill:hover, .tree-edge-stub__pill:focus-visible, .tree-edge-stub__pill[aria-expanded="true"] { border-style: solid; border-color: var(--color-text); box-shadow: 0 1px 3px rgba(31, 41, 55, 0.18); }
 .tree-edge-stub__icon { width: 14px; height: 14px; flex-shrink: 0; }
 .tree-edge-stub__text { overflow: hidden; text-overflow: ellipsis; }
@@ -3061,24 +3063,30 @@ html.dark .research-ws__side { background: transparent; }
 .tree-edge-stub--up .tree-edge-stub__menu { top: 30px; }
 .tree-edge-stub--down .tree-edge-stub__menu { bottom: 30px; }
 .tree-edge-stub--side .tree-edge-stub__menu { left: auto; right: 24px; top: 34px; transform: none; }
+.tree-edge-stub--side-end .tree-edge-stub__menu { left: 24px; top: 34px; transform: none; }
 .tree-edge-stub__menu-title { padding: 2px 12px 6px; font-size: 11px; color: var(--color-text-muted); }
 .tree-edge-stub__item { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 12px; border: 0; border-top: 1px solid var(--color-border); background: none; color: var(--color-text); font-size: 13px; cursor: pointer; text-align: left; }
 .tree-edge-stub__item:hover { background: var(--color-surface-2); }
 .tree-edge-stub__item-name { font-weight: 600; white-space: nowrap; }
 .tree-edge-stub__item-sub { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
 .tree-parent-stub { position: relative; pointer-events: none; }
-.tree-parent-stub__line { position: absolute; left: calc(50% - 0.75px); top: 15px; bottom: 0; border-left: 1.5px dashed var(--color-text-muted); }
-.tree-parent-stub--bar .tree-parent-stub__line { left: 0; right: 15px; top: calc(50% - 0.75px); bottom: auto; border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
-.tree-parent-stub__mark { position: absolute; left: 50%; top: 11px; transform: translate(-50%, -50%); box-sizing: border-box; width: 8px; height: 8px; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 1.5px solid var(--color-text-muted); background: var(--color-surface); color: var(--color-text); font: inherit; transition: width 120ms, height 120ms; }
-.tree-parent-stub--bar .tree-parent-stub__mark { left: calc(100% - 11px); top: 50%; }
+/* Vertical: the mini card (16x22, a portrait card's proportions) at the top,
+   toward the parent's row; the dashed stub runs down from it to the card. */
+.tree-parent-stub__line { position: absolute; left: calc(50% - 0.75px); top: 22px; bottom: 0; border-left: 1.5px dashed var(--color-text-muted); }
+.tree-parent-stub__mark { position: absolute; left: 3px; top: 0; box-sizing: border-box; width: 16px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 3px; border: 1.5px dashed var(--color-text-muted); background: var(--color-surface); color: var(--color-text); font: inherit; transition: border-color 120ms, background-color 120ms; }
+/* Horizontal: parents lie to the left, so the mini bar (24x12) sits at the left
+   end and the stub runs right to the card. */
+.tree-parent-stub--bar .tree-parent-stub__line { left: 24px; right: 0; top: calc(50% - 0.75px); bottom: auto; border-left: 0; border-top: 1.5px dashed var(--color-text-muted); }
+.tree-parent-stub--bar .tree-parent-stub__mark { left: 0; top: 5px; width: 24px; height: 12px; border-radius: 2px; }
 .tree-parent-stub__mark--add { cursor: pointer; pointer-events: auto; }
-.tree-parent-stub__mark--add:hover, .tree-parent-stub__mark--add:focus-visible { width: 22px; height: 22px; border-color: var(--color-text); background: var(--color-card); box-shadow: 0 1px 3px rgba(31, 41, 55, 0.18); }
+.tree-parent-stub__mark--add:hover, .tree-parent-stub__mark--add:focus-visible { border-style: solid; border-color: var(--color-text); background: var(--color-card); box-shadow: 0 1px 3px rgba(31, 41, 55, 0.18); }
 .tree-parent-stub__plus { width: 12px; height: 12px; opacity: 0; flex-shrink: 0; }
+.tree-parent-stub--bar .tree-parent-stub__plus { width: 10px; height: 10px; }
 .tree-parent-stub__mark--add:hover .tree-parent-stub__plus, .tree-parent-stub__mark--add:focus-visible .tree-parent-stub__plus { opacity: 1; }
 .tree-parent-stub__tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px 9px; border-radius: 6px; background: var(--color-hero-bg); color: #fff; font-size: 11px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 4px 10px rgba(31, 41, 55, 0.25); opacity: 0; pointer-events: none; transition: opacity 120ms; }
 .tree-parent-stub__mark--add:hover .tree-parent-stub__tip, .tree-parent-stub__mark--add:focus-visible .tree-parent-stub__tip { opacity: 1; }
 @media (hover: none) {
-  .tree-parent-stub__mark--add { width: 22px; height: 22px; background: var(--color-card); }
+  .tree-parent-stub__mark--add { background: var(--color-card); }
   .tree-parent-stub__plus { opacity: 1; }
 }
 /* A repeat card (#13): the person is drawn in full elsewhere in this tree. The

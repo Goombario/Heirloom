@@ -77,10 +77,11 @@ describe('Even ancestors (pedigree slots)', () => {
   test('horizontal keeps the slots as bar gaps', () => {
     const bars = computeStandardLayout(tree, 'ancestors', 'horizontal', false, 'normal', 'even');
     expect(bars.nodes.find((n) => n.id === 'gap-3-0')!.type).toBe('pedigreeGapBar');
-    // The dotted line follows the transpose onto the bars' side handles.
+    // The dotted line follows the transpose onto the bars' side handles; the
+    // parents' slots lie to the left of the child.
     const line = bars.edges.find((e) => e.target === 'gap-3-0')!;
-    expect(line.sourceHandle).toBe('right');
-    expect(line.targetHandle).toBe('left');
+    expect(line.sourceHandle).toBe('left-source');
+    expect(line.targetHandle).toBe('right-target');
   });
 
   test('a person shown with more than two parents keeps Compact', () => {

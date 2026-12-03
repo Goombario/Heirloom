@@ -363,7 +363,7 @@ export interface LayoutBounds {
  */
 interface LayoutAnchor {
   nodeId: string;
-  placement: 'top' | 'bottom' | 'center' | 'left';
+  placement: 'top' | 'bottom' | 'center' | 'left' | 'right';
 }
 
 /**
