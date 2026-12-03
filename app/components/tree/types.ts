@@ -42,6 +42,12 @@ export interface TreeNode {
   /** A stepchild of the person above: recorded as Step to them, or a partner's
    *  child from another family (#366, ADR 0058). Drawn faded (#350). */
   step?: true;
+  /** Ancestors mode, on a parent: the person below's link to them when it isn't
+   *  by birth (#376). */
+  parentLink?: 'Adoption' | 'Foster' | 'Step' | 'Guardian';
+  /** Ancestors mode, on a parent of someone with two or more parent families:
+   *  which of that person's parent families (record order) it came from (#376). */
+  parentFamily?: number;
 }
 
 /**

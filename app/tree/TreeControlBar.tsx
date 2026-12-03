@@ -4,9 +4,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Button, SegmentedControl, cx } from '@/app/components/ui';
+import { useMenuKeyboard } from '@/app/components/ui/useMenuKeyboard';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { useTree } from '@/app/contexts/TreeContext';
-import { ArrowDownFromLine, ArrowUpToLine, ChevronDown, Crosshair, Download, Target } from '@/lib/icons';
+import { ArrowDownFromLine, ArrowUpToLine, Check, ChevronDown, Crosshair, Download, Target } from '@/lib/icons';
+import type { TreeChart } from './useTreeDisplayPrefs';
 import { initialsFromName } from '@/lib/utils/initials';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
 import { TreeFindField } from './TreeFindField';
@@ -53,10 +55,12 @@ export function TreeControlBar({
     const tn = useTranslations('nav');
     const { activeTreeId } = useTree();
     const iconClass = 'w-4 h-4';
+    // The fan chart draws ancestors only (#376 P1): the other two directions say why.
+    const fan = display.chart === 'fan';
     const modeOptions = [
-        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants, why: t('no_descendants_tooltip') },
-        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: canViewAncestors, why: t('no_ancestors_tooltip') },
-        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus, why: t('no_focus_tooltip') },
+        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants && !fan, why: fan ? t('fan_ancestors_only') : t('no_descendants_tooltip') },
+        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: canViewAncestors || fan, why: t('no_ancestors_tooltip') },
+        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus && !fan, why: fan ? t('fan_ancestors_only') : t('no_focus_tooltip') },
     ].map(({ can, why, ...o }) => ({
         ...o,
         // Say why only once the data can actually say so (#751).
@@ -118,6 +122,7 @@ export function TreeControlBar({
 
                 <div className="flex-1" />
 
+                {display.onChartChange && <ChartMenu chart={display.chart} onChange={display.onChartChange} disabled={!ready} />}
                 <SegmentedControl
                     className="shrink-0 [&_button]:whitespace-nowrap"
                     aria-label={t('direction')}
@@ -125,7 +130,7 @@ export function TreeControlBar({
                     onChange={(v) => onModeChange(v as TreeMode)}
                     options={modeOptions}
                 />
-                <DisplayMenu display={display} />
+                <DisplayMenu display={{ ...display, onChartChange: undefined }} />
             </div>
         </div>
     );
@@ -198,6 +203,129 @@ function DisplayMenu({ display }: { display: TreeDisplayProps }) {
                     style={{ top: pos.top, right: pos.right }}
                 >
                     <TreeDisplayControls {...display} />
+                </div>,
+                document.body,
+            )}
+        </>
+    );
+}
+
+/** Mini fan glyph: rings over one person (#376). */
+function FanIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 13a6 6 0 0 1 12 0M5 13a3 3 0 0 1 6 0M8 7v3M3.8 8.8l2.1 2.1M12.2 8.8l-2.1 2.1" />
+        </svg>
+    );
+}
+
+/** Mini card tree glyph. */
+function CardTreeIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="5.5" y="1.5" width="5" height="3.5" rx="1" />
+            <rect x="1.5" y="11" width="5" height="3.5" rx="1" />
+            <rect x="9.5" y="11" width="5" height="3.5" rx="1" />
+            <path d="M8 5V8M4 11V8H12V11" />
+        </svg>
+    );
+}
+
+/**
+ * Chart ⌄ (#376 P1): the drawing, kept apart from the direction it follows, so a
+ * later chart is one more row here. A radio menu anchored under its trigger.
+ */
+function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: (c: TreeChart) => void; disabled: boolean }) {
+    const t = useTranslations('treeView');
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+    const menuId = useId();
+    const close = (returnFocus: boolean) => {
+        setOpen(false);
+        if (returnFocus) trigger.current?.focus();
+    };
+    const onMenuKey = useMenuKeyboard({ open, menuRef: menu, onClose: close });
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: PointerEvent) => {
+            const target = e.target as Node;
+            if (trigger.current?.contains(target) || menu.current?.contains(target)) return;
+            setOpen(false);
+        };
+        const onResize = () => setOpen(false);
+        document.addEventListener('pointerdown', onDown);
+        window.addEventListener('resize', onResize);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            window.removeEventListener('resize', onResize);
+        };
+    }, [open]);
+
+    const items: { v: TreeChart; l: string; d: string; icon: React.ReactNode }[] = [
+        { v: 'tree', l: t('chart_tree'), d: t('chart_tree_desc'), icon: <CardTreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+        { v: 'fan', l: t('chart_fan'), d: t('chart_fan_desc'), icon: <FanIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+    ];
+    const current = items.find((i) => i.v === chart) ?? items[0];
+
+    return (
+        <>
+            <button
+                ref={trigger}
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? menuId : undefined}
+                aria-haspopup="menu"
+                aria-label={`${t('chart')}: ${current.l}`}
+                disabled={disabled}
+                onClick={() => {
+                    if (open) { setOpen(false); return; }
+                    const r = trigger.current?.getBoundingClientRect();
+                    if (r) setPos({ top: r.bottom + 6, right: window.innerWidth - r.right });
+                    setOpen(true);
+                }}
+                className={cx(
+                    'inline-flex items-center gap-1.5 min-h-8 px-3 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-meta font-medium text-text cursor-pointer whitespace-nowrap hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed',
+                    open && 'bg-surface-2',
+                )}
+            >
+                {chart === 'fan' ? <FanIcon className="w-4 h-4" /> : <CardTreeIcon className="w-4 h-4" />}
+                {current.l}
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            {open && pos && createPortal(
+                <div
+                    ref={menu}
+                    id={menuId}
+                    role="menu"
+                    aria-label={t('chart')}
+                    onKeyDown={onMenuKey}
+                    className="fixed z-50 w-72 flex flex-col gap-0.5 rounded-lg border border-border bg-card p-1.5 shadow-[var(--shadow-float)] text-text"
+                    style={{ top: pos.top, right: pos.right }}
+                >
+                    {items.map((i) => (
+                        <button
+                            key={i.v}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={i.v === chart}
+                            tabIndex={-1}
+                            onClick={() => { onChange(i.v); close(true); }}
+                            className={cx(
+                                'flex items-start gap-2.5 w-full text-left rounded-md px-2.5 py-2 cursor-pointer hover:bg-hover-surface focus-ring-inset',
+                                i.v === chart && 'bg-surface-2',
+                            )}
+                        >
+                            {i.icon}
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-sm font-semibold">{i.l}</span>
+                                <span className="block text-meta text-text-muted">{i.d}</span>
+                            </span>
+                            {i.v === chart && <Check className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
+                        </button>
+                    ))}
                 </div>,
                 document.body,
             )}

@@ -12,7 +12,8 @@ import { useChange } from '@/app/people/view/mobile/useChange';
 /** The slot that was clicked, and where it sat on screen when it was. */
 export interface GapPick {
   gap: GapTarget;
-  anchor: HTMLElement;
+  /** A pedigree slot's card, or a fan chart segment (#376). */
+  anchor: HTMLElement | SVGElement;
 }
 
 /**

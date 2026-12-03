@@ -44,6 +44,13 @@ vi.mock('@/lib/db/init-schema', () => ({
   SCHEMA_VERSION: 1,
 }));
 
+// The version marker's SQL is covered by schema-version-hosted.test.ts.
+vi.mock('@/lib/db/schema-version', () => ({
+  readStoredSchema: vi.fn(async () => ({ kind: 'empty' })),
+  assertNotNewer: vi.fn(),
+  recordSchemaVersion: vi.fn(async () => {}),
+}));
+
 vi.mock('@/lib/db/init-membership', () => ({
   initializeMembershipSchema: vi.fn(async () => {}),
   reconcileMembership: vi.fn(async () => {}),
@@ -166,6 +173,14 @@ describe('PostgreSQL pool lifecycle', () => {
     const { initializeMembershipSchema, reconcileMembership } = await import('@/lib/db/init-membership');
     expect(initializeMembershipSchema).toHaveBeenCalledWith(client);
     expect(reconcileMembership).toHaveBeenCalledWith(client);
+    // The version is read before the upgrade and recorded inside it (#355).
+    const { readStoredSchema, recordSchemaVersion } = await import('@/lib/db/schema-version');
+    expect(readStoredSchema).toHaveBeenCalledWith(client);
+    expect(recordSchemaVersion).toHaveBeenCalledWith(client);
+    expect(vi.mocked(readStoredSchema).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(initializeSchema).mock.invocationCallOrder[0]);
+    expect(vi.mocked(recordSchemaVersion).mock.invocationCallOrder[0])
+      .toBeGreaterThan(vi.mocked(reconcileMembership).mock.invocationCallOrder[0]);
     expect(client.release).toHaveBeenCalledTimes(1);
   });
 

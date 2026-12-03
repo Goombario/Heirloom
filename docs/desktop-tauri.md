@@ -182,6 +182,27 @@ app and data model, rendered at the display's rate. Its data lives in that brows
 profile, separate from the desktop app's, so move it with a backup and restore.
 Windows is unaffected (WebView2 is Chromium).
 
+## Backups before an update
+
+When a new release opens a database from an older one, it first saves a backup of it as it
+was, then updates it (#355). This is always on: there is no prompt and no setting. The file
+is an ordinary `.hlbak`, named like `before-update-v78-to-v79-2026-12-03.hlbak`, in the
+`backups` folder of the app's own data folder, out of Downloads:
+
+| System | Folder |
+| --- | --- |
+| Windows | `%APPDATA%\com.heirloom.desktop\backups` |
+| Linux (Flatpak) | `~/.var/app/com.heirloom.desktop/data/com.heirloom.desktop/backups` |
+
+- The app never deletes these files and has no command to restore them: opening an older
+  database in the newer app would only update it again.
+- To go back to the release you updated from, uninstall this one, install the earlier release
+  from the releases page, and use **Options → Restore from file…** with the backup.
+- If the disk is full, the update stops with "Not enough space to update your tree" and
+  nothing is changed. Any other failure is logged and the update goes ahead.
+- Uninstalling with "delete app data" (Windows) or `flatpak uninstall --delete-data` removes
+  these backups too. Copy any you want to keep first.
+
 ## Minimum window size
 `tauri.conf.json` sets `minWidth: 800` / `minHeight: 600` in logical px. With no
 page zoom that is 800 CSS px, above the 767px phone breakpoint, on both platforms:

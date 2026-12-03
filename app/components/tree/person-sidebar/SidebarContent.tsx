@@ -25,8 +25,10 @@ type Editor = ReturnType<typeof useTreePersonEditor>;
 const inputClass = fieldClass('sm');
 const readClass = 'text-sm text-text';
 
-export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose, focusNameKey = 0 }: {
+export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose, focusNameKey = 0, focusLabel }: {
     editor: Editor;
+    /** Words for the Focus here button when it means something else (#376). */
+    focusLabel?: string;
     personId: number;
     onFocusPerson: (id: number) => void;
     /** "How is … related to…" (#256): the desktop panel's icon button, then a click on someone. */
@@ -326,7 +328,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
                             {t('full_profile')}
                         </Button>
                         <Button variant="primary" onClick={() => onFocusPerson(personId)} size="sm" className="flex-1">
-                            {t('focus_person')}
+                            {focusLabel ?? t('focus_person')}
                         </Button>
                     </div>
 
@@ -404,7 +406,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
                 </Button>
                 <Button variant="outline" onClick={() => onFocusPerson(personId)} size="sm" className="flex-1"
                     icon={<Target className="w-3.5 h-3.5" aria-hidden="true" />}>
-                    {t('focus_person')}
+                    {focusLabel ?? t('focus_person')}
                 </Button>
                 {onRelate && (
                     <IconButton

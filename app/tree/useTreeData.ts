@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
 
-export function useTreeData() {
+export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
     const { activeTreeId, currentUserId } = useTree();
     const tCommon = useTranslations('common');
     const { redirectIfUnauthorized } = useErrorToast();
@@ -58,7 +58,12 @@ export function useTreeData() {
         setFitViewVersion((v) => v + 1); // reframe — each card size has a different extent
     }, []);
 
-    const { exportAsJPEG, isExporting, setReactFlowInstance, containerRef } = useTreeExport();
+    const { exportAsJPEG, exportWith, isExporting, setReactFlowInstance, containerRef } = useTreeExport();
+
+    // A chart that draws one direction only (the fan chart, #376) pins every load
+    // to it, whatever the URL, the saved view or the server's suggestion says.
+    const lockRef = useRef(lockMode);
+    lockRef.current = lockMode;
 
     const lastLoadKeyRef = useRef<string | null>(null);
     const loadGenerationRef = useRef(0);
@@ -66,6 +71,7 @@ export function useTreeData() {
     const loadTree = useCallback(async (rootId?: number, viewMode?: TreeMode, options?: { silent?: boolean }) => {
         const generation = ++loadGenerationRef.current;
         const silent = options?.silent ?? false;
+        if (lockRef.current) viewMode = lockRef.current;
         const modeParam = viewMode || mode;
 
         const cacheKey = (rootId != null && viewMode !== undefined)
@@ -307,6 +313,7 @@ export function useTreeData() {
         handleSidebarDataChanged,
         handleModeChange,
         handleExport,
+        exportWith,
         isExporting,
         setReactFlowInstance,
         containerRef,

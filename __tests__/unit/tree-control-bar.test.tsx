@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '@/messages/en.json';
 import { TreeControlBar } from '@/app/tree/TreeControlBar';
@@ -14,7 +14,7 @@ const display: TreeDisplayProps = {
     orientation: 'vertical', onOrientationChange: vi.fn(),
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 3, maxDepth: 3, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(), showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants',
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', chart: 'tree', fanShape: 'half', onFanShapeChange: vi.fn(), fanGenerations: 5, onFanGenerationsChange: vi.fn(), fanColour: 'lines', onFanColourChange: vi.fn(), fanYears: true, onFanYearsChange: vi.fn(),
 };
 
 function search(): ReturnType<typeof useTreeSearch> {
@@ -91,5 +91,28 @@ describe('TreeControlBar', () => {
         document.body.dispatchEvent(ev);
         expect(ev.defaultPrevented).toBe(true);
         expect(document.activeElement).toBe(screen.getByRole('textbox', { name: en.treeView.find_in_tree }));
+    });
+
+    // #376 P1: Chart sits before the direction switch; the fan draws ancestors only.
+    it('switches to the fan chart from the Chart menu', () => {
+        const onChartChange = vi.fn();
+        renderBar({ display: { ...display, onChartChange } });
+        fireEvent.click(screen.getByRole('button', { name: `${en.treeView.chart}: ${en.treeView.chart_tree}` }));
+        const menu = screen.getByRole('menu', { name: en.treeView.chart });
+        expect(within(menu).getByRole('menuitemradio', { name: new RegExp(en.treeView.chart_tree) }).getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(within(menu).getByRole('menuitemradio', { name: new RegExp(en.treeView.chart_fan) }));
+        expect(onChartChange).toHaveBeenCalledWith('fan');
+        expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('disables Descendants and Focus with a reason while the fan is on', () => {
+        renderBar({ mode: 'ancestors', display: { ...display, chart: 'fan', onChartChange: vi.fn() } });
+        const descendants = screen.getByRole('radio', { name: new RegExp(en.treeView.root_view) }) as HTMLButtonElement;
+        const focus = screen.getByRole('radio', { name: new RegExp(en.treeView.focus_view) }) as HTMLButtonElement;
+        expect(descendants.disabled).toBe(true);
+        expect(focus.disabled).toBe(true);
+        expect(descendants.getAttribute('title')).toBe(en.treeView.fan_ancestors_only);
+        // Ancestors stays usable even for a person with no recorded ancestors.
+        expect((screen.getByRole('radio', { name: new RegExp(en.treeView.leaf_view) }) as HTMLButtonElement).disabled).toBe(false);
     });
 });

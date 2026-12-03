@@ -10,7 +10,7 @@ const props = (over: Partial<TreeDisplayProps> = {}): TreeDisplayProps => ({
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 4, maxDepth: 4, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(),
     showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', ...over,
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', chart: 'tree', fanShape: 'half', onFanShapeChange: vi.fn(), fanGenerations: 5, onFanGenerationsChange: vi.fn(), fanColour: 'lines', onFanColourChange: vi.fn(), fanYears: true, onFanYearsChange: vi.fn(), ...over,
 });
 const renderControls = (p: TreeDisplayProps) => render(
     <NextIntlClientProvider locale="en" messages={en}><TreeDisplayControls {...p} /></NextIntlClientProvider>,
@@ -186,4 +186,33 @@ describe('TreeDisplayControls', () => {
         expect(field.textContent).toContain(en.personDetail.vtype_nickname);
         expect(screen.getByText(en.treeView.second_name_vertical_only)).toBeTruthy();
     });
+
+    // #376: the Display sheet below lg holds the chart switch; with the fan on,
+    // only the fan's own settings show.
+    it('shows the Chart switch only when it has a handler', () => {
+        renderControls(props());
+        expect(screen.queryByRole('radiogroup', { name: en.treeView.chart })).toBeNull();
+        cleanup();
+        const onChartChange = vi.fn();
+        renderControls(props({ onChartChange }));
+        fireEvent.click(screen.getByRole('radio', { name: en.treeView.chart_fan }));
+        expect(onChartChange).toHaveBeenCalledWith('fan');
+    });
+
+    it('shows the fan settings instead of the tree ones', () => {
+        const p = props({ chart: 'fan', view: 'ancestors' });
+        renderControls(p);
+        expect(screen.queryByRole('radiogroup', { name: en.treeView.orientation })).toBeNull();
+        expect(screen.queryByRole('slider', { name: en.treeView.depth })).toBeNull();
+        fireEvent.click(screen.getByRole('radio', { name: en.treeView.fan_shape_full }));
+        expect(p.onFanShapeChange).toHaveBeenCalledWith('full');
+        fireEvent.change(screen.getByRole('slider', { name: en.treeView.fan_generations }), { target: { value: '7' } });
+        expect(p.onFanGenerationsChange).toHaveBeenCalledWith(7);
+        fireEvent.click(screen.getByRole('radio', { name: en.treeView.fan_colour_plain }));
+        expect(p.onFanColourChange).toHaveBeenCalledWith('plain');
+        fireEvent.click(screen.getByRole('switch', { name: en.treeView.fan_show_years }));
+        expect(p.onFanYearsChange).toHaveBeenCalledWith(false);
+        expect(screen.getByRole('switch', { name: en.treeView.show_empty_slots })).toBeTruthy();
+    });
 });
+

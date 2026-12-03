@@ -44,10 +44,12 @@ export function TreeHeader({
     const [displayOpen, setDisplayOpen] = useState(false);
     const isMobile = useIsMobile();
     const belowLg = useIsMobile('lg');
+    // The fan chart draws ancestors only (#376): the other two directions say why.
+    const fan = display.chart === 'fan';
     const modeOptions = [
-        { v: 'descendants', l: t('root_view'), icon: '⤓', can: canViewDescendants, why: t('no_descendants_tooltip') },
-        { v: 'ancestors', l: t('leaf_view'), icon: '⤒', can: canViewAncestors, why: t('no_ancestors_tooltip') },
-        { v: 'focus', l: t('focus_view'), icon: '◎', can: canFocus, why: t('no_focus_tooltip') },
+        { v: 'descendants', l: t('root_view'), icon: '⤓', can: canViewDescendants && !fan, why: fan ? t('fan_ancestors_only') : t('no_descendants_tooltip') },
+        { v: 'ancestors', l: t('leaf_view'), icon: '⤒', can: canViewAncestors || fan, why: t('no_ancestors_tooltip') },
+        { v: 'focus', l: t('focus_view'), icon: '◎', can: canFocus && !fan, why: fan ? t('fan_ancestors_only') : t('no_focus_tooltip') },
     ].map(({ can, why, ...o }) => ({
         ...o,
         title: ready && !can ? why : undefined,
