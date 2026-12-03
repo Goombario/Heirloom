@@ -149,6 +149,15 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     if (!link) return false;
     return (p1(fam) === partnerId && link.partner1) || (p2(fam) === partnerId && link.partner2);
   };
+  // A child's non-birth link to each partner of a parent family (#376): the fan
+  // chart names it in words. Birth and Unknown leave no entry.
+  const NON_BIRTH = ['Adoption', 'Foster', 'Step', 'Guardian'];
+  const parentLinks = new Map<string, [string | null, string | null]>();
+  for (const fp of familyPersons) {
+    const r1 = NON_BIRTH.includes(fp.Partner1Relationship ?? '') ? fp.Partner1Relationship : null;
+    const r2 = NON_BIRTH.includes(fp.Partner2Relationship ?? '') ? fp.Partner2Relationship : null;
+    if (r1 || r2) parentLinks.set(`${fp.FamiliesAsChildId}-${fp.ChildrenId}`, [r1, r2]);
+  }
   const familiesByChildId = new Map<number, TreeFamily[]>();
   for (const fam of allFamilies) {
     for (const childId of childrenByFamilyId.get(fam.Id) ?? []) {
@@ -445,11 +454,19 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     const spouses: TreeNode['spouses'] = [];
     const processedSpouseIds = new Set<number>();
 
-    for (const fam of parentFamilies) {
+    parentFamilies.forEach((fam, fi) => {
+      const links = parentLinks.get(`${fam.Id}-${p.Id}`);
+      // Which parent family a parent came from, only when there are several, and a
+      // non-birth link to them (#376): the fan chart picks one family and says so.
+      const tag = (node: TreeNode, link: string | null | undefined): TreeNode => {
+        if (parentFamilies.length > 1) node.parentFamily = fi;
+        if (link) node.parentLink = link as NonNullable<TreeNode['parentLink']>;
+        return node;
+      };
       const famP1 = p1(fam); const famP2 = p2(fam);
-      if (famP1 && personMap.has(famP1)) ancestors.push(buildAncestorNode(personMap.get(famP1)!, false));
-      if (famP2 && personMap.has(famP2)) ancestors.push(buildAncestorNode(personMap.get(famP2)!, false));
-    }
+      if (famP1 && personMap.has(famP1)) ancestors.push(tag(buildAncestorNode(personMap.get(famP1)!, false), links?.[0]));
+      if (famP2 && personMap.has(famP2)) ancestors.push(tag(buildAncestorNode(personMap.get(famP2)!, false), links?.[1]));
+    });
 
     if (isRoot) {
       for (const fam of p.families) {

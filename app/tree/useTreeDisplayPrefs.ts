@@ -3,6 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
+import { FAN_COLOURS, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+
+/** The tree page's chart (#376): the card tree, or the fan chart. */
+export type TreeChart = 'tree' | 'fan';
 
 /** A stored "Second name" choice, or null for none (also for anything unrecognised). */
 function parseSecondNameType(value: string | null): TreeSecondNameType | null {
@@ -32,6 +36,12 @@ export function useTreeDisplayPrefs() {
     const [stepFamilies, setStepFamiliesState] = useState(false);
     const [stepChildren, setStepChildrenState] = useState(false);
     const [mutePartners, setMutePartnersState] = useState(false);
+    const [chart, setChartState] = useState<TreeChart>('tree');
+    const [fanShape, setFanShapeState] = useState<FanShape>('half');
+    /** null = the device's default (5 generations, 4 on a phone). */
+    const [fanGenerations, setFanGenerationsState] = useState<number | null>(null);
+    const [fanColour, setFanColourState] = useState<FanColour>('lines');
+    const [fanYears, setFanYearsState] = useState(true);
 
     // Read persisted prefs after mount (server render + first client paint use the
     // defaults, so there is no hydration mismatch).
@@ -50,6 +60,14 @@ export function useTreeDisplayPrefs() {
             setStepFamiliesState(localStorage.getItem('treeStepFamilies') === 'true');
             setStepChildrenState(localStorage.getItem('treeStepChildren') === 'true');
             setMutePartnersState(localStorage.getItem('treeMutePartners') === 'true');
+            setChartState(localStorage.getItem('treeChart') === 'fan' ? 'fan' : 'tree');
+            const shape = localStorage.getItem('treeFanShape');
+            setFanShapeState((FAN_SHAPES as readonly string[]).includes(shape ?? '') ? shape as FanShape : 'half');
+            const gens = Number(localStorage.getItem('treeFanGenerations'));
+            setFanGenerationsState(Number.isInteger(gens) && gens >= FAN_MIN_GENERATIONS && gens <= FAN_MAX_GENERATIONS ? gens : null);
+            const fanColourStored = localStorage.getItem('treeFanColour');
+            setFanColourState((FAN_COLOURS as readonly string[]).includes(fanColourStored ?? '') ? fanColourStored as FanColour : 'lines');
+            setFanYearsState(localStorage.getItem('treeFanYears') !== 'false');
             // Partners › One couple card (#248), dropped after 1.3.1-rc.2.
             localStorage.removeItem('treePartners');
             // Debug-only card styles with no switch anywhere, removed by #271.
@@ -134,7 +152,35 @@ export function useTreeDisplayPrefs() {
         else localStorage.removeItem('treeMutePartners');
     }, []);
 
+    // The fan chart (#376): which chart, and its own Display settings, per device.
+    const setChart = useCallback((value: TreeChart) => {
+        setChartState(value);
+        if (value === 'fan') localStorage.setItem('treeChart', 'fan');
+        else localStorage.removeItem('treeChart');
+    }, []);
+    const setFanShape = useCallback((value: FanShape) => {
+        setFanShapeState(value);
+        if (value === 'half') localStorage.removeItem('treeFanShape');
+        else localStorage.setItem('treeFanShape', value);
+    }, []);
+    const setFanGenerations = useCallback((value: number) => {
+        setFanGenerationsState(value);
+        localStorage.setItem('treeFanGenerations', String(value));
+    }, []);
+    const setFanColour = useCallback((value: FanColour) => {
+        setFanColourState(value);
+        if (value === 'lines') localStorage.removeItem('treeFanColour');
+        else localStorage.setItem('treeFanColour', value);
+    }, []);
+    const setFanYears = useCallback((value: boolean) => {
+        setFanYearsState(value);
+        if (value) localStorage.removeItem('treeFanYears');
+        else localStorage.setItem('treeFanYears', 'false');
+    }, []);
+
     return {
+        chart, setChart, fanShape, setFanShape, fanGenerations, setFanGenerations,
+        fanColour, setFanColour, fanYears, setFanYears,
         mutePartners, setMutePartners,
         stepFamilies, setStepFamilies,
         stepChildren, setStepChildren,
