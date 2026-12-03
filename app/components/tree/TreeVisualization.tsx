@@ -34,6 +34,7 @@ import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnder
 import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT, cardSize } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
+import { quietReactFlowStrictModeWarning } from './quietReactFlowStrictModeWarning';
 
 /**
  * Live zoom-level badge rendered inside the React Flow canvas.
@@ -168,6 +169,9 @@ function chartEdgeStubNode(
     },
   };
 }
+
+// Module constants, so React Flow's "new nodeTypes object" warning is a Strict Mode false positive.
+quietReactFlowStrictModeWarning();
 
 /**
  * Register custom node types
