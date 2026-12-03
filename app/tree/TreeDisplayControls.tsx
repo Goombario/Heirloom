@@ -7,6 +7,8 @@ import { SelectField } from '@/app/components/ui/Select';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { cx } from '@/app/components/ui/cx';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
+import { FAN_COLOURS, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import type { TreeChart } from './useTreeDisplayPrefs';
 
 /** Mini pedigree glyph flowing downward — the vertical (portrait-card) layout. */
 function TreeIconVertical() {
@@ -82,6 +84,19 @@ export interface TreeDisplayProps {
     onMutePartnersChange: (v: boolean) => void;
     /** The tree's view; focus has no arrangement. */
     view: 'descendants' | 'ancestors' | 'focus';
+    /** Tree or Fan chart (#376). The switch shows here only with a handler: the
+     *  Display sheet holds it below lg; the lg bar has its own Chart menu. */
+    chart: TreeChart;
+    onChartChange?: (c: TreeChart) => void;
+    /** The fan chart's own settings (#376); with the fan on, only these show. */
+    fanShape: FanShape;
+    onFanShapeChange: (v: FanShape) => void;
+    fanGenerations: number;
+    onFanGenerationsChange: (v: number) => void;
+    fanColour: FanColour;
+    onFanColourChange: (v: FanColour) => void;
+    fanYears: boolean;
+    onFanYearsChange: (v: boolean) => void;
 }
 
 /** Each "Second name" choice's label: the person page's own name-type words. */
@@ -105,6 +120,7 @@ export function TreeDisplayControls({
     depth, maxDepth, onDepthCommit, showAges, onShowAgesChange, showStatus, onShowStatusChange,
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
     underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
+    chart, onChartChange, fanShape, onFanShapeChange, fanGenerations, onFanGenerationsChange, fanColour, onFanColourChange, fanYears, onFanYearsChange,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -129,8 +145,72 @@ export function TreeDisplayControls({
         ...TREE_SECOND_NAME_TYPES.map((type) => ({ value: type, label: tNames(SECOND_NAME_LABEL[type]) })),
     ];
 
+    const chartSwitch = onChartChange && (
+        <div>
+            <div className="eyebrow mb-2">{t('chart')}</div>
+            <SegmentedControl
+                fullWidth
+                aria-label={t('chart')}
+                value={chart}
+                onChange={(v) => onChartChange(v as TreeChart)}
+                options={[{ v: 'tree', l: t('chart_tree') }, { v: 'fan', l: t('chart_fan') }]}
+            />
+        </div>
+    );
+
+    // The fan chart's settings (#376): the tree's layout settings don't apply to it.
+    if (chart === 'fan') {
+        return (
+            <>
+                {chartSwitch}
+                <div>
+                    <div className="eyebrow mb-2">{t('fan_shape')}</div>
+                    <SegmentedControl
+                        fullWidth
+                        aria-label={t('fan_shape')}
+                        value={fanShape}
+                        onChange={(v) => onFanShapeChange(v as FanShape)}
+                        options={FAN_SHAPES.map((v) => ({ v, l: t(`fan_shape_${v}`) }))}
+                    />
+                </div>
+                <div>
+                    <div className="row mb-1.5" style={{ justifyContent: 'space-between' }}>
+                        <span className="eyebrow">{t('fan_generations')}</span>
+                        <span className="tabular-nums text-xs muted">{fanGenerations}</span>
+                    </div>
+                    <input
+                        type="range"
+                        min={FAN_MIN_GENERATIONS}
+                        max={FAN_MAX_GENERATIONS}
+                        value={fanGenerations}
+                        aria-label={t('fan_generations')}
+                        onChange={(e) => onFanGenerationsChange(Number(e.target.value))}
+                        style={{ width: '100%', accentColor: 'var(--primary)', cursor: 'pointer' }}
+                    />
+                    <div className="row text-xs" style={{ justifyContent: 'space-between' }}>
+                        <span className="muted">{FAN_MIN_GENERATIONS}</span>
+                        <span className="muted">{FAN_MAX_GENERATIONS}</span>
+                    </div>
+                </div>
+                <div>
+                    <div className="eyebrow mb-2">{t('fan_colour')}</div>
+                    <SegmentedControl
+                        fullWidth
+                        aria-label={t('fan_colour')}
+                        value={fanColour}
+                        onChange={(v) => onFanColourChange(v as FanColour)}
+                        options={FAN_COLOURS.map((v) => ({ v, l: t(`fan_colour_${v}`) }))}
+                    />
+                </div>
+                <DisplaySwitch label={t('fan_show_years')} checked={fanYears} onChange={onFanYearsChange} />
+                {onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+            </>
+        );
+    }
+
     return (
         <>
+            {chartSwitch}
             <div>
                 <div className="eyebrow mb-2">{t('orientation')}</div>
                 {/* Stays truthful in focus view: the control is disabled there, but the

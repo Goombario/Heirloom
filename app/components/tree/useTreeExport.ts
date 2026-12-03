@@ -157,8 +157,32 @@ export function useTreeExport() {
     [t]
   );
 
+  /**
+   * Export a drawing that makes its own JPEG (the fan chart, #376): the same busy
+   * state, file name and failure message as the tree's export.
+   */
+  const exportWith = useCallback(
+    async (capture: () => Promise<string>, currentRootId: number) => {
+      setIsExporting(true);
+      try {
+        const dataUrl = await capture();
+        const link = document.createElement('a');
+        link.download = `family_tree_${currentRootId}.jpg`;
+        link.href = dataUrl;
+        link.click();
+      } catch (error) {
+        console.error('Failed to export tree as JPEG:', error);
+        alert(t('export_failed'));
+      } finally {
+        setIsExporting(false);
+      }
+    },
+    [t]
+  );
+
   return {
     exportAsJPEG,
+    exportWith,
     isExporting,
     setReactFlowInstance,
     containerRef,

@@ -30,6 +30,10 @@ import { TreeRelateCard, TreeRelateHint } from './TreeRelateCard';
 import { drawnPeople } from '@/lib/tree/relate';
 import { GapParentFinder, type GapPick } from './GapParentFinder';
 import { RelativeFinder, type RelativePick } from './RelativeFinder';
+import type { FanChartHandle } from '@/app/components/tree/FanChart';
+import { FAN_DEFAULT_GENERATIONS, FAN_DEFAULT_GENERATIONS_PHONE } from '@/lib/tree/fan';
+
+const FanChart = dynamic(() => import('@/app/components/tree/FanChart'), { ssr: false });
 
 const TreeVisualization = dynamic(() => import('@/app/components/tree/TreeVisualization'), {
   ssr: false,
@@ -45,11 +49,18 @@ function TreePageContent() {
   const t = useTranslations('treeView');
   const tCommon = useTranslations('common');
   const isMobile = useIsMobile();
-  const data = useTreeData();
+  const {
+    colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
+    secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
+    showGaps, setShowGaps, stepFamilies, setStepFamilies, stepChildren, setStepChildren, mutePartners, setMutePartners,
+    chart, setChart, fanShape, setFanShape, fanGenerations: storedFanGenerations, setFanGenerations, fanColour, setFanColour, fanYears, setFanYears,
+  } = useTreeDisplayPrefs();
+  const fan = chart === 'fan';
+  const data = useTreeData({ lockMode: fan ? 'ancestors' : undefined });
   const {
     treeData, loading, error, retry, mode, selectedRootId, selectedPersonId, isSavingTree,
     isExporting, fitViewVersion, containerRef, selectPerson, setSelectedPersonId,
-    handlePersonClick, navigateTree, handleSidebarDataChanged, handleModeChange, handleExport, setReactFlowInstance,
+    handlePersonClick, navigateTree, handleSidebarDataChanged, handleModeChange, handleExport, exportWith, setReactFlowInstance,
     displayTree, displayFocusTrees, depth, maxDepth, setDepth, refit,
     orientation, setOrientation,
     barZoomThreshold, setBarZoomThreshold,
@@ -70,7 +81,7 @@ function TreePageContent() {
   // Editors can click an empty pedigree slot to add that parent (#305).
   const canAddParent = activePermission != null && activePermission !== 'view';
   const [gapPick, setGapPick] = useState<GapPick | null>(null);
-  const onAddParent = useCallback((gap: GapPick['gap'], anchor: HTMLElement) => {
+  const onAddParent = useCallback((gap: GapPick['gap'], anchor: GapPick['anchor']) => {
     if (!guardNavigation()) return;
     setGapPick({ gap, anchor });
   }, [guardNavigation]);
@@ -137,11 +148,27 @@ function TreePageContent() {
   });
   const search = useTreeSearch(treeData?.allPeople, guardedPersonSelect);
   const { setShowDropdown } = search;
-  const {
-    colorblindMode, setColorblindMode, showAgeIndicator, setShowAgeIndicator, showStatusMark, setShowStatusMark,
-    secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
-    showGaps, setShowGaps, stepFamilies, setStepFamilies, stepChildren, setStepChildren, mutePartners, setMutePartners,
-  } = useTreeDisplayPrefs();
+
+  // The fan chart (#376): ancestors only. Every load is pinned to Ancestors while
+  // it is on (useTreeData's lockMode); turning it on moves the current person there.
+  const fanGenerations = storedFanGenerations ?? (isMobile ? FAN_DEFAULT_GENERATIONS_PHONE : FAN_DEFAULT_GENERATIONS);
+  const fanRef = useRef<FanChartHandle>(null);
+  const [fanFitVersion, setFanFitVersion] = useState(0);
+  useEffect(() => {
+    if (fan && treeData && mode !== 'ancestors' && selectedRootId != null) handleModeChange('ancestors');
+  });
+  // Double-click, or the panel's "Centre the fan here": the fan redraws around them.
+  const fanRecentre = useCallback((personId: number) => {
+    if (!guardNavigation()) return;
+    setSelectedPersonId(null);
+    navigateTree(personId, 'ancestors');
+  }, [guardNavigation, setSelectedPersonId, navigateTree]);
+  const exportCurrent = () => {
+    if (fan && fanRef.current && selectedRootId != null) {
+      const handle = fanRef.current;
+      void exportWith(() => handle.exportJpeg(), selectedRootId);
+    } else handleExport();
+  };
 
   const phase = useLoadPhase(loading);
 
@@ -153,6 +180,7 @@ function TreePageContent() {
     setReactFlowInstance(instance);
   }, [setReactFlowInstance]);
   const bringIntoView = useCallback(() => {
+    if (fan) { setFanFitVersion((v) => v + 1); return; }
     const flow = flowRef.current;
     if (!flow || selectedRootId == null) return;
     const node = flow.getNodes().find((n) => (n.data as { person?: { id?: number } } | undefined)?.person?.id === selectedRootId);
@@ -160,7 +188,7 @@ function TreePageContent() {
     const x = (node.positionAbsolute?.x ?? node.position.x) + (node.width ?? 0) / 2;
     const y = (node.positionAbsolute?.y ?? node.position.y) + (node.height ?? 0) / 2;
     flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), READABLE_ZOOM), duration: 300 });
-  }, [selectedRootId]);
+  }, [selectedRootId, fan]);
 
   const currentPersonInfo = treeData?.allPeople?.find(p => p.id === selectedRootId);
   const allPeople = treeData?.allPeople;
@@ -213,6 +241,16 @@ function TreePageContent() {
     mutePartners,
     onMutePartnersChange: setMutePartners,
     view: mode,
+    chart,
+    onChartChange: setChart,
+    fanShape,
+    onFanShapeChange: setFanShape,
+    fanGenerations,
+    onFanGenerationsChange: setFanGenerations,
+    fanColour,
+    onFanColourChange: setFanColour,
+    fanYears,
+    onFanYearsChange: setFanYears,
   };
 
   return (
@@ -229,7 +267,7 @@ function TreePageContent() {
         rootFace={rootFace}
         onBringIntoView={bringIntoView}
         canExport={activePermission !== 'view'}
-        onExport={handleExport}
+        onExport={exportCurrent}
         isExporting={isExporting}
         selectedRootId={selectedRootId}
         search={search}
@@ -246,9 +284,10 @@ function TreePageContent() {
             <PersonSidebar
               personId={selectedPersonId}
               onClose={() => setSelectedPersonId(null)}
-              onFocusPerson={guardedPersonSelect}
+              onFocusPerson={fan ? fanRecentre : guardedPersonSelect}
+              focusLabel={fan ? t('fan_centre_here') : undefined}
               onDataChanged={handleSidebarDataChanged}
-              onRelate={relating.startPicking}
+              onRelate={fan ? undefined : relating.startPicking}
               focusNameKey={focusNameKey}
             />
           )}
@@ -292,6 +331,26 @@ function TreePageContent() {
                 onRetry={retry}
               />
             )}
+            {fan ? (
+              mode === 'ancestors' ? (
+                <FanChart
+                  ref={fanRef}
+                  tree={treeData.tree}
+                  shape={fanShape}
+                  generations={fanGenerations}
+                  colour={fanColour}
+                  showYears={fanYears}
+                  gaps={canAddParent && showGaps}
+                  selectedId={selectedPersonId}
+                  onSelect={guardedSidebarSelect}
+                  onRecentre={fanRecentre}
+                  onAddParent={canAddParent ? onAddParent : undefined}
+                  onBackgroundClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
+                  fitVersion={fanFitVersion}
+                  treeId={activeTreeId}
+                />
+              ) : <div className="h-full p-2" role="status" aria-busy="true" aria-label={t('loading')} />
+            ) : (
             <TreeVisualization
               treeData={displayTree ?? treeData.tree}
               mode={mode}
@@ -323,6 +382,7 @@ function TreePageContent() {
               fitViewVersion={fitViewVersion}
               isExporting={isExporting}
             />
+            )}
             {menu && menuPerson && (
               <TreePersonMenu
                 key={`${menu.personId}-${menu.x}-${menu.y}`}

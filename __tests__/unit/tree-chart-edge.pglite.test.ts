@@ -76,3 +76,24 @@ describe('the chart-edge stub data', () => {
     expect((await data(ids.Abe, 'descendants')).rootParentFamilies).toEqual([]);
   });
 });
+
+// The fan chart (#376) picks one parent family and names a non-birth link.
+describe('the ancestors tree’s parent tags', () => {
+  it('tags each parent with its family and any non-birth link', async () => {
+    const d = await data(ids.Tom, 'ancestors');
+    const parents = (d.tree.children ?? []).map((c) => [c.name.split(' ')[0], c.parentFamily, c.parentLink ?? null]);
+    expect(parents).toEqual([
+      ['Lou', 0, 'Adoption'], ['May', 0, 'Adoption'],
+      ['Abe', 1, null], ['Ida', 1, null],
+    ]);
+  });
+
+  it('leaves single-family birth parents untagged', async () => {
+    const d = await data(ids.Dora, 'ancestors');
+    for (const c of d.tree.children ?? []) {
+      expect(c.parentFamily).toBeUndefined();
+      expect(c.parentLink).toBeUndefined();
+    }
+  });
+});
+

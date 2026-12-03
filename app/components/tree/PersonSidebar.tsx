@@ -19,9 +19,11 @@ interface PersonSidebarProps {
   onRelate?: (id: number) => void;
   /** Bumped by the tree's Quick edit (#257) to put focus in the first name. */
   focusNameKey?: number;
+  /** The second button's words when it doesn't mean Focus here (the fan chart's "Centre the fan here", #376). */
+  focusLabel?: string;
 }
 
-export default function PersonSidebar({ personId, onClose, onFocusPerson, onDataChanged, onRelate, focusNameKey }: PersonSidebarProps) {
+export default function PersonSidebar({ personId, onClose, onFocusPerson, onDataChanged, onRelate, focusNameKey, focusLabel }: PersonSidebarProps) {
   const t = useTranslations('treeSidebar');
   const tCommon = useTranslations('common');
   const editor = useTreePersonEditor({ personId, onClose, onDataChanged });
@@ -122,7 +124,7 @@ export default function PersonSidebar({ personId, onClose, onFocusPerson, onData
           <InlineDataError message={mediaError} retryLabel={tCommon('retry')} onRetry={retryMedia} />
         </div>
       )}
-      <SidebarContent editor={editor} personId={personId} onFocusPerson={onFocusPerson} onRelate={panel ? onRelate : undefined} panel={panel} onClose={panel ? handleClose : undefined} focusNameKey={focusNameKey} />
+      <SidebarContent editor={editor} personId={personId} onFocusPerson={onFocusPerson} onRelate={panel ? onRelate : undefined} panel={panel} onClose={panel ? handleClose : undefined} focusNameKey={focusNameKey} focusLabel={focusLabel} />
     </>
   );
 
