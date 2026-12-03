@@ -592,7 +592,10 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
     if (node.parent) {
       const childData = node.data;
       const parentData = node.parent.data;
-      const parentMultiSpouse = ownSpouses(parentData.spouses).length > 1;
+      // Branch shapes and colours tell a parent's marriages apart. In an upward
+      // chart the d3 parent is the child, whose partners say nothing about this
+      // line, so a start person with two partners drew stray colourblind shapes.
+      const parentMultiSpouse = orientation === 'down' && ownSpouses(parentData.spouses).length > 1;
 
       const parentSpouseIds = spouseTmp.get(node.parent) ?? [];
       let sourceId = mainTmp.get(node.parent)!;
@@ -629,13 +632,6 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           oneParent = true;
           dashed = node.parent.children!.some((c) => c !== node && !c.data.step && c.data.otherParentId !== undefined
             && parentData.spouses!.some((s) => s.id === c.data.otherParentId && s.stepOf === undefined));
-        }
-      } else if (parentMultiSpouse && childData.otherParentId && parentData.spouses) {
-        // Multi-spouse: connect from the specific spouse so branches read apart.
-        const spouseIdx = parentData.spouses.findIndex((s) => s.id === childData.otherParentId);
-        if (spouseIdx !== -1) {
-          sourceId = parentSpouseIds[spouseIdx];
-          shapeIndex = spouseIdx;
         }
       }
 

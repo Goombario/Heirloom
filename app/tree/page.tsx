@@ -204,7 +204,8 @@ function TreePageContent() {
     // Compact and Even differ in extent, so re-centre on the root after a switch.
     onArrangementChange: (value) => { setArrangement(value); refit(); },
     showGaps,
-    onShowGapsChange: setShowGaps,
+    // Empty parent slots are a way to add a parent: viewers get neither them nor the switch.
+    onShowGapsChange: canAddParent ? setShowGaps : undefined,
     stepFamilies,
     onStepFamiliesChange: setStepFamilies,
     stepChildren,
@@ -312,7 +313,7 @@ function TreePageContent() {
               underName={underName}
               spacing={spacing}
               arrangement={arrangement}
-              showGaps={showGaps}
+              showGaps={canAddParent && showGaps}
               stepFamilies={stepFamilies}
               stepChildren={stepChildren}
               mutePartners={mutePartners}

@@ -68,9 +68,10 @@ export interface TreeDisplayProps {
     arrangement: TreeArrangement;
     onArrangementChange: (v: TreeArrangement) => void;
     /** Ancestors only: the Even chart's dashed slots and the Compact chart's
-     *  stubs for unknown parents (no other view draws them). */
+     *  stubs for unknown parents (no other view draws them). Only for people who
+     *  can add a parent (contribute and up); without the handler the switch is hidden. */
     showGaps: boolean;
-    onShowGapsChange: (v: boolean) => void;
+    onShowGapsChange?: (v: boolean) => void;
     /** A partner's other marriages, drawn faded (#350); descendants only. */
     stepFamilies: boolean;
     onStepFamiliesChange: (v: boolean) => void;
@@ -221,7 +222,7 @@ export function TreeDisplayControls({
 
             <DisplaySwitch label={t('show_ages')} checked={showAges} onChange={onShowAgesChange} />
             <DisplaySwitch label={t('show_living_status')} checked={showStatus} onChange={onShowStatusChange} />
-            {view === 'ancestors' && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+            {view === 'ancestors' && onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
             {view === 'descendants' && <DisplaySwitch label={t('fade_partners')} checked={mutePartners} onChange={onMutePartnersChange} />}
             {view !== 'ancestors' && <DisplaySwitch label={t('show_step_children')} checked={stepChildren} onChange={onStepChildrenChange} />}
             {view === 'descendants' && <DisplaySwitch label={t('show_step_families')} checked={stepFamilies} onChange={onStepFamiliesChange} />}
