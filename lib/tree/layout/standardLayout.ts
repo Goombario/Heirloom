@@ -14,19 +14,17 @@ import {
   layoutGeometry,
   type TreeSpacing,
   type TreeArrangement,
-  PERSON_CARD_WIDTH,
-  personCardHeight,
-  BAR_CARD_WIDTH,
-  BAR_CARD_HEIGHT,
+  type TreeOrientation,
+  cardSize,
 } from '@/lib/tree/geometry';
 import { nodeKeyToId } from '@/lib/tree/keys';
-import { computeColumnLayout, layoutBounds, transposeToHorizontal } from './columnEngine';
+import { computeColumnLayout, layoutBounds, toCompactCards, transposeToHorizontal } from './columnEngine';
 
 export function computeStandardLayout(
   rootNode: TreeNode | null,
   mode: 'descendants' | 'ancestors' = 'descendants',
-  orientation: 'vertical' | 'horizontal' = 'vertical',
-  /** Second name line on the portrait cards (vertical only; bars ignore it). */
+  orientation: TreeOrientation = 'vertical',
+  /** Second name line on the vertical cards (picture and compact; bars ignore it). */
   secondName = false,
   /** The Display menu's Spacing (#249); Normal is today's gaps. */
   spacing: TreeSpacing = 'normal',
@@ -38,8 +36,10 @@ export function computeStandardLayout(
   }
 
   const horizontal = orientation === 'horizontal';
+  const compact = orientation === 'compact';
   const tall = !horizontal && secondName;
-  const geometry = layoutGeometry({ horizontal, secondName: tall, spacing });
+  const geometry = layoutGeometry({ horizontal, compact, secondName: tall, spacing });
+  const dims = cardSize(orientation, tall);
 
   const { nodes, edges } = computeColumnLayout(rootNode, {
     orientation: mode === 'ancestors' ? 'up' : 'down',
@@ -48,7 +48,7 @@ export function computeStandardLayout(
     // Each of the start person's partners sits beside their own children (#249).
     rootRoom: mode === 'descendants',
     arrangement,
-    cardDepth: horizontal ? BAR_CARD_WIDTH : personCardHeight(tall),
+    cardDepth: horizontal ? dims.width : dims.height,
   });
 
   // Ancestor mode: place the root person's siblings at the same generation,
@@ -119,7 +119,7 @@ export function computeStandardLayout(
     return {
       nodes: t.nodes,
       edges: t.edges,
-      bounds: layoutBounds(t.nodes, { width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT }),
+      bounds: layoutBounds(t.nodes, dims),
       anchor: {
         nodeId: nodeKeyToId({ personId: rootNode.id, role: 'person' }),
         placement: mode === 'ancestors' ? 'right' : 'left',
@@ -130,10 +130,12 @@ export function computeStandardLayout(
   // Viewport anchor: the root person's card — pinned to the top edge in
   // descendants mode, the bottom edge in ancestors mode (Y is inverted there,
   // so the root person is on the bottom row).
+  // Vertical compact (#379): the same layout, drawn with the compact cards.
+  const out = compact ? toCompactCards({ nodes, edges }) : { nodes, edges };
   return {
-    nodes,
-    edges,
-    bounds: layoutBounds(nodes, { width: PERSON_CARD_WIDTH, height: personCardHeight(tall) }),
+    nodes: out.nodes,
+    edges: out.edges,
+    bounds: layoutBounds(nodes, dims),
     anchor: {
       nodeId: nodeKeyToId({ personId: rootNode.id, role: 'person' }),
       placement: mode === 'ancestors' ? 'bottom' : 'top',

@@ -9,8 +9,11 @@
 import type { FlowNode, LayoutOutput, TreeNode } from '@/app/components/tree/types';
 import { parseNodeId } from '@/lib/tree/keys';
 
+/** The vertical cards: the picture card and the compact card (#379). */
+const isPortrait = (n: FlowNode) => n.type === 'person' || n.type === 'personCompact';
+
 function isFullCard(n: FlowNode): boolean {
-  if (n.type !== 'person' || n.data.placeholder || n.data.repeatOf || n.data.stepLine) return false;
+  if (!isPortrait(n) || n.data.placeholder || n.data.repeatOf || n.data.stepLine) return false;
   const p = n.data.person as Partial<TreeNode> & { stepOf?: number };
   return p.stepOf === undefined && !p.step && !!n.data.person.id;
 }
@@ -23,7 +26,7 @@ export function markTwinCards(out: LayoutOutput): LayoutOutput {
     if (list) list.push(n); else byPerson.set(n.data.person.id, [n]);
   }
   const nameOf = new Map<number, string>();
-  for (const n of out.nodes) if (n.type === 'person' && n.data.person.id) nameOf.set(n.data.person.id, n.data.person.name);
+  for (const n of out.nodes) if (isPortrait(n) && n.data.person.id) nameOf.set(n.data.person.id, n.data.person.name);
 
   const twins = new Map<string, NonNullable<FlowNode['data']['twins']>>();
   for (const cards of byPerson.values()) {

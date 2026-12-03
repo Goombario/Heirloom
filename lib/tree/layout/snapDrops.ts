@@ -12,7 +12,7 @@
  * Pure, over a finished LayoutOutput; the edge renderer reads `data.snapTo`.
  */
 import type { FlowEdge, FlowNode, LayoutOutput } from '@/app/components/tree/types';
-import { BAR_CARD_HEIGHT, PERSON_CARD_WIDTH } from '@/lib/tree/geometry';
+import { BAR_CARD_HEIGHT, COMPACT_CARD_WIDTH, PERSON_CARD_WIDTH } from '@/lib/tree/geometry';
 
 /** A child this close to the parent's middle gets the drop. */
 export const SNAP_TOLERANCE = 24;
@@ -27,7 +27,8 @@ export function snapParentDrops(out: LayoutOutput): LayoutOutput {
   // The cross axis is the one the bracket runs along: x for portrait cards,
   // y for horizontal bars.
   const span = (n: FlowNode): [number, number] =>
-    n.type === 'personBar' ? [n.position.y, n.position.y + BAR_CARD_HEIGHT] : [n.position.x, n.position.x + PERSON_CARD_WIDTH];
+    n.type === 'personBar' ? [n.position.y, n.position.y + BAR_CARD_HEIGHT]
+      : [n.position.x, n.position.x + (n.type === 'personCompact' ? COMPACT_CARD_WIDTH : PERSON_CARD_WIDTH)];
   const mid = (n: FlowNode) => { const [a, b] = span(n); return (a + b) / 2; };
 
   const bySource = new Map<string, FlowEdge[]>();

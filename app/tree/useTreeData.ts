@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTreeExport } from '@/app/components/tree/useTreeExport';
 import { TreeData, TreeNode, FocusTrees } from '@/app/components/tree/types';
 import { treeDepth, focusMaxDepth, pruneTreeDepth, pruneFocusDepth } from '@/lib/tree/pruneDepth';
+import { TREE_ORIENTATIONS, type TreeOrientation } from '@/lib/tree/geometry';
 import { useTree } from '@/app/contexts/TreeContext';
 import { getDataClient } from '@/lib/data';
 import { dataCache } from '@/lib/data/cache';
@@ -32,9 +33,10 @@ export function useTreeData() {
     // Generation-depth limit. null = show all generations (the default). Reset
     // whenever the tree identity (root or mode) changes.
     const [depth, setDepthState] = useState<number | null>(null);
-    // Card orientation (vertical portrait cards vs horizontal bars). A display
-    // preference applied to descendants/ancestors; persisted like other tree prefs.
-    const [orientation, setOrientationState] = useState<'vertical' | 'horizontal'>('vertical');
+    // The Layout: Vertical picture ('vertical', the saved value from before the
+    // compact card), Vertical compact (#379) or Horizontal bars. Persisted like
+    // other tree prefs.
+    const [orientation, setOrientationState] = useState<TreeOrientation>('vertical');
     // DEBUG (horizontal bar review aid — dev-only rail control): tune the zoom
     // threshold at which bars go name-only.
     const [barZoomThreshold, setBarZoomThreshold] = useState(0.6);
@@ -47,13 +49,13 @@ export function useTreeData() {
     // Restore persisted orientation on mount.
     useEffect(() => {
         const saved = localStorage.getItem('tree:orientation');
-        if (saved === 'horizontal' || saved === 'vertical') setOrientationState(saved);
+        if ((TREE_ORIENTATIONS as readonly string[]).includes(saved ?? '')) setOrientationState(saved as TreeOrientation);
     }, []);
 
-    const setOrientation = useCallback((o: 'vertical' | 'horizontal') => {
+    const setOrientation = useCallback((o: TreeOrientation) => {
         setOrientationState(o);
         localStorage.setItem('tree:orientation', o);
-        setFitViewVersion((v) => v + 1); // reframe — the bar layout has a different extent
+        setFitViewVersion((v) => v + 1); // reframe — each card size has a different extent
     }, []);
 
     const { exportAsJPEG, isExporting, setReactFlowInstance, containerRef } = useTreeExport();

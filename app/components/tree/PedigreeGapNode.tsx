@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Handle, Position, type NodeProps } from 'reactflow';
 import type { FlowNodeData } from './types';
-import { BAR_CARD_HEIGHT, BAR_CARD_WIDTH, PARENT_STUB_LENGTH, PARENT_STUB_WIDTH, PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
+import { PARENT_STUB_LENGTH, PARENT_STUB_WIDTH, cardSize } from '@/lib/tree/geometry';
 
 /**
  * An empty slot in the Even ancestors chart (#250): an unknown parent of a known
@@ -16,11 +16,11 @@ import { BAR_CARD_HEIGHT, BAR_CARD_WIDTH, PARENT_STUB_LENGTH, PARENT_STUB_WIDTH,
  */
 const PedigreeGapNode: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
   const t = useTranslations('treeView');
-  const bar = type === 'pedigreeGapBar';
-  const style = {
-    width: bar ? BAR_CARD_WIDTH : PERSON_CARD_WIDTH,
-    height: bar ? BAR_CARD_HEIGHT : personCardHeight(!!data.secondNameOn),
-  };
+  // The slot takes the size of the cards around it (#379: compact too).
+  const style = cardSize(
+    type === 'pedigreeGapBar' ? 'horizontal' : type === 'pedigreeGapCompact' ? 'compact' : 'vertical',
+    !!data.secondNameOn,
+  );
   const handles = (
     <>
       <Handle type="target" position={Position.Top} id="top-target" isConnectable={false} style={{ opacity: 0 }} />

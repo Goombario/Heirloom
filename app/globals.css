@@ -3097,6 +3097,81 @@ html.dark .research-ws__side { background: transparent; }
    photo, but the name and dates keep full contrast. */
 .tree-card--step { box-shadow: none; border-style: dashed; border-color: var(--color-text-muted); }
 .tree-card--step img, .tree-card--step [class*="avatar-"] { opacity: 0.45; }
+
+/* ── Vertical compact card (#379): a round portrait in a sex-coloured ring beside the text ── */
+.tree-compact-card { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 7px; }
+.tree-compact-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tree-compact-portrait {
+  --sex: var(--color-neutral);
+  /* The ring is the sex token; dark mode's tokens are made for white initials on
+     a solid fill, so the ring lifts toward the text colour to keep 3:1 on the
+     dark card. The initials mix in the text colour to keep 4.5:1 on the tint. */
+  --sex-ring: var(--sex);
+  --sex-ink: color-mix(in srgb, var(--sex) 60%, var(--color-text));
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border: 2.5px solid var(--sex-ring);
+  border-radius: 50%;
+}
+html.dark .tree-compact-portrait { --sex-ring: color-mix(in srgb, var(--sex) 70%, var(--color-text)); }
+.tree-compact-portrait[data-sex="male"] { --sex: var(--color-male); }
+.tree-compact-portrait[data-sex="female"] { --sex: var(--color-female); }
+.tree-compact-portrait[data-sex="nonbinary"] { --sex: var(--color-nonbinary); }
+/* No photo: the initials in the sex colour on a tint of it. */
+.tree-compact-portrait__in {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sex) 16%, var(--color-card));
+  color: var(--sex-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+.tree-card--step .tree-compact-portrait__in { opacity: 0.45; }
+/* Colourblind mode: the ring's line also marks sex, so it survives a photo and a
+   black-and-white print. Men get five long dashes (a CSS dashed border is too fine
+   at this size, so a conic-gradient ring masked to 2.5px), women dashed,
+   non-binary dotted, and unknown stays solid. */
+.tree-compact-portrait.is-cb[data-sex="female"] { border-style: dashed; }
+.tree-compact-portrait.is-cb[data-sex="nonbinary"] { border-style: dotted; border-width: 3px; }
+.tree-compact-portrait.is-cb[data-sex="male"] { border-color: transparent; }
+.tree-compact-portrait.is-cb[data-sex="male"]::before {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -27deg, var(--sex-ring) 0 54deg, transparent 54deg 72deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  pointer-events: none;
+}
+.tree-compact-age { color: var(--color-text-secondary); font-size: 12px; font-weight: 700; line-height: 14px; font-variant-numeric: tabular-nums; user-select: none; }
+.tree-compact-text { flex: 1; min-width: 0; }
+/* The name: semibold, two lines (three when even 11px can't make two); its size
+   comes from fitCompactName, and a too-long word breaks only at the soft hyphen
+   it puts in. */
+.tree-compact-name {
+  color: var(--color-text);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  hyphens: manual;
+  overflow-wrap: normal;
+}
+.tree-compact-second-name { height: 14px; font-size: 11.5px; line-height: 14px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tree-compact-dates { margin-top: 1px; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Who married whom (#368): a ring numbered in marriage order where each spouse
    line leaves a person with two or more partners, and the same number where it
    arrives on the partner card. --lane is the line's offset from the card's

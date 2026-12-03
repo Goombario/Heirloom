@@ -155,6 +155,18 @@ export function layoutBounds(
 }
 
 /**
+ * Retype a vertical layout's cards for the Vertical compact card (#379): people
+ * render as `personCompact` and Even pedigree slots as `pedigreeGapCompact`, so
+ * the slot takes the compact card's size. The engine must have run with the
+ * compact geometry (layoutGeometry({ compact: true })); positions are kept.
+ */
+export function toCompactCards(result: LayoutResult): LayoutResult {
+  const compactType = (t: string | undefined): string | undefined =>
+    t === 'person' ? 'personCompact' : t === 'pedigreeGap' ? 'pedigreeGapCompact' : t;
+  return { ...result, nodes: result.nodes.map((n) => ({ ...n, type: compactType(n.type) })) };
+}
+
+/**
  * Transpose a vertical column-engine result into a horizontal (left-to-right)
  * bar layout: swap each node's x/y (generation → horizontal, sibling spread →
  * vertical, so spouses stack), retype nodes to `personBar`, and rewrite edge

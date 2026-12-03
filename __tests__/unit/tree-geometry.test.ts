@@ -11,6 +11,11 @@ import {
   PERSON_CARD_HEIGHT,
   layoutGeometry,
   personCardHeight,
+  COMPACT_CARD_WIDTH,
+  COMPACT_CARD_HEIGHT,
+  PARENT_STUB_LENGTH,
+  compactCardHeight,
+  cardSize,
 } from '@/lib/tree/geometry';
 import { computeStandardLayout } from '@/lib/tree/layout/standardLayout';
 import { computeFocusLayout } from '@/lib/tree/layout/focusLayout';
@@ -152,5 +157,70 @@ describe('room for the start person\'s partners', () => {
     const one: TreeNode = { ...root, spouses: [wife(2)], children: [kid(10, 2), kid(11, 2)] };
     const out = computeStandardLayout(one, 'descendants', 'vertical');
     expect(centre(out, 'person-2-spouse0-of1') - centre(out, 'person-1')).toBe(PERSON_CARD_WIDTH + SPOUSE_GAP);
+  });
+});
+
+// #379: the Vertical compact card, a third vertical geometry beside the picture
+// card and the bars.
+describe('Vertical compact geometry', () => {
+  const person = (id: number, children?: TreeNode[]): TreeNode =>
+    ({ id, name: `P${id}`, photoMediaId: null, spouses: [], children });
+  const tree = person(1, [person(2, [person(4), person(5)]), person(3)]);
+  const rowGap = (nodes: { position: { y: number } }[]) => {
+    const ys = [...new Set(nodes.map((n) => n.position.y))].sort((a, b) => a - b);
+    return ys[1] - ys[0];
+  };
+  const gap = (spacing: 'tight' | 'normal' | 'roomy', secondName = false) =>
+    layoutGeometry({ horizontal: false, compact: true, secondName, spacing }).generationSpacing - compactCardHeight(secondName);
+
+  test('the card is 144 x 62, 14px taller with the second name line', () => {
+    expect([COMPACT_CARD_WIDTH, COMPACT_CARD_HEIGHT]).toEqual([144, 62]);
+    expect(compactCardHeight(true)).toBe(76);
+    expect(cardSize('compact')).toEqual({ width: 144, height: 62 });
+    expect(cardSize('compact', true)).toEqual({ width: 144, height: 76 });
+    expect(cardSize('vertical', true)).toEqual({ width: PERSON_CARD_WIDTH, height: 168 });
+    expect(cardSize('horizontal', true)).toEqual({ width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT });
+  });
+
+  test('44px between rows at Normal, scaled for Tight and Roomy, never under the parent stubs', () => {
+    expect(gap('normal')).toBe(44);
+    expect(gap('normal', true)).toBe(44);
+    expect(gap('roomy')).toBe(68);
+    expect(gap('tight')).toBeGreaterThanOrEqual(PARENT_STUB_LENGTH);
+    expect(gap('tight')).toBeLessThan(gap('normal'));
+  });
+
+  test('siblings, cousins and partners keep the picture card\'s gaps', () => {
+    for (const spacing of ['tight', 'normal', 'roomy'] as const) {
+      const c = layoutGeometry({ horizontal: false, compact: true, spacing });
+      const v = layoutGeometry({ horizontal: false, spacing });
+      expect(c.spreadExtent).toBe(COMPACT_CARD_WIDTH);
+      expect([c.spouseGap, c.minSiblingGap, c.minBranchGap]).toEqual([v.spouseGap, v.minSiblingGap, v.minBranchGap]);
+    }
+  });
+
+  test('the layout draws compact cards, 106px per generation, and is shorter than the picture tree', () => {
+    const compact = computeStandardLayout(tree, 'descendants', 'compact');
+    const picture = computeStandardLayout(tree, 'descendants', 'vertical');
+    expect(new Set(compact.nodes.map((n) => n.type))).toEqual(new Set(['personCompact']));
+    expect(rowGap(compact.nodes)).toBe(62 + 44);
+    expect(compact.bounds!.maxY - compact.bounds!.minY).toBe(2 * 106 + 62);
+    expect(compact.bounds!.maxY - compact.bounds!.minY).toBeLessThan(picture.bounds!.maxY - picture.bounds!.minY);
+    // Siblings sit a card width plus the sibling gap apart.
+    const kids = compact.nodes.filter((n) => [4, 5].includes(n.data.person.id)).map((n) => n.position.x).sort((a, b) => a - b);
+    expect(kids[1] - kids[0]).toBe(COMPACT_CARD_WIDTH + MIN_SIBLING_GAP);
+  });
+
+  test('the second name line makes every row 14px taller', () => {
+    const on = computeStandardLayout(tree, 'descendants', 'compact', true);
+    expect(rowGap(on.nodes)).toBe(76 + 44);
+  });
+
+  test('focus view and ancestors use it too', () => {
+    const focus = computeFocusLayout({ stage: 'A', center: tree, focusPersonId: 1 }, false, 'normal', 'compact');
+    expect(focus.nodes.every((n) => n.type === 'personCompact')).toBe(true);
+    expect(rowGap(focus.nodes)).toBe(106);
+    const ancestors = computeStandardLayout(tree, 'ancestors', 'compact');
+    expect(ancestors.nodes.filter((n) => !n.data.placeholder).every((n) => n.type === 'personCompact')).toBe(true);
   });
 });

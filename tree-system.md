@@ -22,6 +22,7 @@ This document maps the complete tree visualization system. **Keep it up to date 
 | `app/components/tree/TreeVisualization.tsx` | React Flow wrapper — renders nodes/edges, handles fit-view. `nodeTypes` registers `person` + `personBar`. |
 | `app/components/tree/PersonNode.tsx` | 104×152px portrait card with a 72px photo (104×168 with the Display menu's second name line; #184) (vertical orientation) with photo, status mark, name, dates (anatomy below) |
 | `app/components/tree/PersonBarNode.tsx` | 188×44px compact bar card (horizontal orientation) — avatar chip + name + dates, then the age (when on) and status mark at the right end |
+| `app/components/tree/PersonCompactNode.tsx` | 144×62px Vertical compact card (#379; 144×76 with the second name line) — a 36px round portrait in a 2.5px sex-coloured ring (initials on a tint of the sex colour, or the photo), the status mark on its corner and the age under it, then the name (fitted by `fitCompactName`), the second name and the dates or fact |
 | `app/components/tree/personCardModel.ts` | Shared derivation (name abbreviation, initials, living status, shown age) consumed by both `PersonNode` and `PersonBarNode` so the two cards never drift |
 | `app/components/tree/TreeCardLifespan.tsx` | Both cards' (and the descendants panel's) life span: the payload's `lifespan` through the shared `Lifespan` (#808). The standard card's lifespan line is 11px mono, like the bar card, and borrows 3px of side padding, so the widest case ("~1796 – ~1819", 77px; 86px if the mono font falls back and draws thin spaces full width) fits its 88px without an ellipsis (#934, #1215) |
 | `app/components/tree/PersonSidebar.tsx` | Slide-in editor panel — inline edits, focus-person, photo display |
@@ -209,9 +210,32 @@ React Flow renders nodes and edges
 - Auto-suggested when the focus person has both parents and children
 
 ### Orientation (vertical ⇄ horizontal) — *not a mode*
-Orientation is an **orthogonal layout input**, not a registry mode. It applies to
-**descendants and ancestors** only; it renders the compact `PersonBarNode` (188×44)
-laid out left-to-right instead of the portrait `PersonNode`.
+Orientation is an **orthogonal layout input**, not a registry mode: the Display
+menu's **Layout**, `TreeOrientation` in `lib/tree/geometry.ts`. `'vertical'` is
+Vertical picture (the portrait `PersonNode`; the saved value predates the compact
+card and keeps its name), `'compact'` is Vertical compact (`PersonCompactNode`,
+#379) and `'horizontal'` is the bar card (`PersonBarNode`, 188×44) laid out
+left-to-right. `cardSize(orientation, secondName)` is the one footprint lookup
+(fit view, chart-edge stub, Even slots, debug overlay).
+
+- **Vertical compact (#379)** runs the vertical layout with its own geometry
+  (`layoutGeometry({ compact: true })`: 144px spread, 44px between rows at Normal,
+  36 / 68 at Tight / Roomy; Tight stops at 36 so the parent stubs still clear; the
+  picture card's sibling, cousin and partner gaps), then `toCompactCards()` retypes
+  `person` → `personCompact` and `pedigreeGap` → `pedigreeGapCompact`. Focus view
+  does the same after its three passes. Every mark (step tag on the top edge,
+  stacks, marriage numbers, repeat pill, twin and relate badges, outlines, slots and
+  stubs) carries over; `markTwinCards` and `snapParentDrops` treat it as a vertical card.
+- **Compact names**: `fitCompactName` measures with the page's real font on a
+  canvas. 13px when every unbreakable run fits the ~82px column and the name takes
+  two lines; else the largest size down to 11px (quarter pixels) that does; else
+  13px on three; a word too long for 11px gets 12px and a soft hyphen where it
+  fits. Hard hyphens are breaks. Zoomed out (below 0.6) the dates go and
+  `fitZoomedOutCompactName` grows the name up to 16px in three lines.
+- **Colourblind ring**: with colourblind mode on, the ring's line marks sex too:
+  five long dashes for men (a masked conic gradient), dashed for women, dotted for
+  non-binary, solid when unknown (owner's swap on #379). In dark mode the ring and
+  initials mix in the text colour for contrast.
 
 - Threaded as `orientation` through `TreeLayoutInput` → `useTreeLayoutMode` →
   `computeStandardLayout`. Horizontal runs the same column engine with
@@ -237,7 +261,7 @@ laid out left-to-right instead of the portrait `PersonNode`.
   right, the paternal side above and the maternal below, and partners stack under
   the person as in the other horizontal views. The toggle is never disabled and
   entering focus no longer switches the session to vertical.
-- UI: a Vertical/Horizontal segmented control in `TreeDisplayControls`, between
+- UI: a Vertical picture / Vertical compact / Horizontal segmented control, stacked, in `TreeDisplayControls`, between
   Direction and Depth. At lg and up the control bar's Display menu (`TreeControlBar`,
   #71) opens it in a white popover, and below lg the header's Display button opens the same component in a bottom sheet
   (`Sheet below="lg"`, #936), so every display setting is reachable at every width. State lives in `useTreeData`, persisted to
@@ -380,14 +404,14 @@ Desktop only. Shift-click a card (the person open in the panel is person 1, so o
 |-----|--------|
 | `treeColorblindMode` | Shape markers on branch edges |
 | `treeShowAgeIndicator` | "Show ages" in the Display controls (the desktop Display menu and the Display sheet below lg, #271): the age beside each card's status mark |
-| `tree:orientation` | `vertical` (portrait cards) or `horizontal` (bar cards); descendants/ancestors only. Unlike the others, this is a **layout input**, not a post-layout decoration. |
+| `tree:orientation` | The Layout: `vertical` (Vertical picture), `compact` (Vertical compact, #379) or `horizontal` (bar cards); every view. Unlike the others, this is a **layout input**, not a post-layout decoration. |
 | `treeArrangement` | "Arrangement" in the Display controls (#250): `even`; absent = Compact (d3's tidy packing, today). A **layout input** for descendants and ancestors (focus keeps its own; the control is disabled there). Even replaces `tree()(root)` with `lib/tree/layout/evenArrangement.ts`: descendants get **bands** (`placeBands`: each subtree its own column band, parent centred over its children, two leaves a sibling gap apart and any other pair a cousin gap, so nothing is tucked into a neighbour's space; about a quarter wider), ancestors get **pedigree slots** (`placePedigree`: generation g has 2^g fixed slots at a pitch of card + sibling gap at the deepest generation; father's line first, by sex, then the record's partner order; a known, non-repeat person's unknown parent inside the chart's depth gets an empty `pedigreeGap` / `pedigreeGapBar` node, a dashed box with no lines and nothing to click, id `gap-<childId>-<0 father\|1 mother>`). A person shown with more than two parents can't sit in fixed slots, so that tree keeps Compact. |
 | `treeShowGaps` | "Show empty parent slots" in the Display controls, shown in Ancestors only (no other view draws slots or stubs) and only to people who can add a parent (contribute and up; a viewer gets neither the switch nor the slots): `false` hides the Even ancestors chart's `pedigreeGap` / `pedigreeGapBar` slots and their dotted lines (`data.missing`), and the Compact chart's parent stubs; absent = shown. The slot's dashed outline is `--color-tree-edge`, the same as its dotted line. Post-layout decoration in `TreeVisualization`: the slots keep their space. The old `treePartners` key (One couple card, #248, dropped after 1.3.1-rc.2) is removed on load. |
 | `treeMutePartners` | "Fade partners" in the Display controls (Descendants only): `true` fades every partner card (`className: 'tree-node--muted'` on the node, back to full on hover) so the bloodline reads alone; absent = off. Post-layout decoration in `TreeVisualization`. |
 | `treeStepChildren` | "Show step-children" in the Display controls (descendants and focus): `true` draws a person's own stepchildren (child links marked Step, and a spouse's other children who pass the timing guard, #366), faded on dashed lines with their whole line below; absent = hidden. A **layout input**: off, `withoutStepChildren` prunes them in `getLayoutMode`. |
 | `treeSpacing` | "Spacing" in the Display controls (#249): `tight` or `roomy`; absent = Normal (today's gaps). A **layout input**: `layoutGeometry({ horizontal, secondName, spacing })` in `lib/tree/geometry.ts` builds the engine geometry. Horizontal gaps (generation pitch / siblings / cousins / partners): Tight 224 / 20 / 52 / 8, Normal 260 / 34 / 84 / 12, Roomy 300 / 50 / 120 / 18; vertical takes the same steps from its own constants (gaps between rows 38 / 76 / 118, siblings 35 / 60 / 88, cousins 87 / 140 / 200, partners 13 / 20 / 30). Focus view uses it too, including its side-tree overlap gap. |
 | `treeUnderName` | "Under the name" in the Display controls (#12): `occupation`, `residence` (last residence) or `birthplace` replaces the dates line on portrait and bar cards; absent = Dates (today's cards). Post-layout decoration only. |
-| `treeSecondName` | "Second name" in the Display controls: a NameVariant type (`Nickname`, `Maiden`, `Married`, `Anglicized`, `Alias`, `Given`) shown as a 12px second line under the portrait card's name; absent = None (today's cards). Vertical cards only (focus included); the dropdown is disabled in horizontal. Also a **layout input**: on, every portrait card is 168px (`personCardHeight(true)`) and generations are 244px apart (`SECOND_NAME_LAYOUT_GEOMETRY`), so the gap between rows is unchanged. |
+| `treeSecondName` | "Second name" in the Display controls: a NameVariant type (`Nickname`, `Maiden`, `Married`, `Anglicized`, `Alias`, `Given`) shown as a 12px second line under the portrait card's name; absent = None (today's cards). Vertical cards only (picture and compact, focus included); the dropdown is disabled in horizontal. On the compact card the line is 14px. Also a **layout input**: on, every portrait card is 168px (`personCardHeight(true)`) and generations are 244px apart (`SECOND_NAME_LAYOUT_GEOMETRY`), so the gap between rows is unchanged. |
 
 Node names use each person's **primary name** (the `NameVariant` marked
 `IsPrimary`, else `FirstName`), resolved server-side in `GET /api/tree` via

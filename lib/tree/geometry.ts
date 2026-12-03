@@ -28,6 +28,32 @@ export function personCardHeight(secondName: boolean): number {
 export const BAR_CARD_WIDTH = 188;
 export const BAR_CARD_HEIGHT = 44;
 
+/** The Display menu's Layout (#379). 'vertical' is the Vertical picture card
+ *  (the saved value predates the compact card, so it keeps that name); 'compact'
+ *  is Vertical compact, laid out top to bottom like it; 'horizontal' is the bars. */
+export const TREE_ORIENTATIONS = ['vertical', 'compact', 'horizontal'] as const;
+export type TreeOrientation = typeof TREE_ORIENTATIONS[number];
+
+/** Vertical compact card footprint (#379) — must match PersonCompactNode's
+ *  inline width/height: a 36px round portrait beside a two-line name. */
+export const COMPACT_CARD_WIDTH = 144;
+export const COMPACT_CARD_HEIGHT = 62;
+/** The compact card's second name line (Display › Second name). */
+const COMPACT_SECOND_NAME_LINE_HEIGHT = 14;
+
+/** The compact card's height, with or without the second name line. */
+export function compactCardHeight(secondName: boolean): number {
+  return secondName ? COMPACT_CARD_HEIGHT + COMPACT_SECOND_NAME_LINE_HEIGHT : COMPACT_CARD_HEIGHT;
+}
+
+/** A person card's rendered footprint for a Layout choice. The second name line
+ *  only shows on the two vertical cards. */
+export function cardSize(orientation: TreeOrientation, secondName = false): { width: number; height: number } {
+  if (orientation === 'horizontal') return { width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT };
+  if (orientation === 'compact') return { width: COMPACT_CARD_WIDTH, height: compactCardHeight(secondName) };
+  return { width: PERSON_CARD_WIDTH, height: personCardHeight(secondName) };
+}
+
 /** Horizontal gap between a person card and each of their spouse cards. */
 export const SPOUSE_GAP = 20;
 
@@ -107,7 +133,7 @@ interface SpacingGaps { generation: number; sibling: number; branch: number; spo
  * 188px bar). Vertical takes the same three steps scaled from its own constants
  * by the same ratio per gap, rounded.
  */
-const SPACING_GAPS: Record<'vertical' | 'horizontal', Record<TreeSpacing, SpacingGaps>> = {
+const SPACING_GAPS: Record<TreeOrientation, Record<TreeSpacing, SpacingGaps>> = {
   horizontal: {
     tight: { generation: 224 - BAR_CARD_WIDTH, sibling: 20, branch: 52, spouse: 8 },
     normal: { generation: 260 - BAR_CARD_WIDTH, sibling: 34, branch: 84, spouse: 12 },
@@ -118,6 +144,16 @@ const SPACING_GAPS: Record<'vertical' | 'horizontal', Record<TreeSpacing, Spacin
     normal: { generation: VERTICAL_SPACING - PERSON_CARD_HEIGHT, sibling: MIN_SIBLING_GAP, branch: MIN_BRANCH_GAP, spouse: SPOUSE_GAP },
     roomy: { generation: 118, sibling: 88, branch: 200, spouse: 30 },
   },
+  /* Vertical compact (#379): 44px between rows at Normal, against 76 for the
+     picture card, scaled for Tight and Roomy by the picture card's own ratios
+     (38/76, 118/76). Tight would be 22; it stops at 36, the tightest gap the
+     missing-parent stubs (PARENT_STUB_LENGTH, 34) are drawn to clear. Siblings,
+     cousins and partners keep the picture card's gaps. */
+  compact: {
+    tight: { generation: 36, sibling: 35, branch: 87, spouse: 13 },
+    normal: { generation: 44, sibling: MIN_SIBLING_GAP, branch: MIN_BRANCH_GAP, spouse: SPOUSE_GAP },
+    roomy: { generation: 68, sibling: 88, branch: 200, spouse: 30 },
+  },
 };
 
 /**
@@ -125,11 +161,21 @@ const SPACING_GAPS: Record<'vertical' | 'horizontal', Record<TreeSpacing, Spacin
  * second name line on portrait cards), gaps for the Spacing preset. Normal returns
  * exactly the fixed geometries above, so a tree at Normal doesn't move.
  */
-export function layoutGeometry(opts: { horizontal: boolean; secondName?: boolean; spacing?: TreeSpacing }): LayoutGeometry {
+export function layoutGeometry(opts: { horizontal: boolean; compact?: boolean; secondName?: boolean; spacing?: TreeSpacing }): LayoutGeometry {
   const spacing = opts.spacing ?? 'normal';
   if (opts.horizontal) {
     const g = SPACING_GAPS.horizontal[spacing];
     return { spreadExtent: BAR_CARD_HEIGHT, generationSpacing: BAR_CARD_WIDTH + g.generation, spouseGap: g.spouse, minSiblingGap: g.sibling, minBranchGap: g.branch };
+  }
+  if (opts.compact) {
+    const g = SPACING_GAPS.compact[spacing];
+    return {
+      spreadExtent: COMPACT_CARD_WIDTH,
+      generationSpacing: compactCardHeight(!!opts.secondName) + g.generation,
+      spouseGap: g.spouse,
+      minSiblingGap: g.sibling,
+      minBranchGap: g.branch,
+    };
   }
   const g = SPACING_GAPS.vertical[spacing];
   return {
