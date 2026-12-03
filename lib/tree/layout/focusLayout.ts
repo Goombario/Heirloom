@@ -20,7 +20,6 @@
  */
 import type { FocusTrees, TreeNode, FlowNode, FlowEdge, LayoutOutput } from '@/app/components/tree/types';
 import {
-  PERSON_CARD_WIDTH,
   BAR_CARD_WIDTH,
   BAR_CARD_HEIGHT,
   FOCUS_Y,
@@ -28,10 +27,11 @@ import {
   INNER_GAP,
   layoutGeometry,
   type TreeSpacing,
-  personCardHeight,
+  type TreeOrientation,
+  cardSize,
 } from '@/lib/tree/geometry';
 import { nodeKeyToId, canonicalNodeId, parseNodeId } from '@/lib/tree/keys';
-import { computeColumnLayout, layoutBounds, transposeToHorizontal } from './columnEngine';
+import { computeColumnLayout, layoutBounds, toCompactCards, transposeToHorizontal } from './columnEngine';
 
 // Canonical (dedup) identity comes from the shared NodeKey codec:
 // `center-person-4212-spouse0` and `right-person-4212` both canonicalize to
@@ -43,13 +43,15 @@ export function computeFocusLayout(
   focusTrees: FocusTrees | null,
   secondName = false,
   spacing: TreeSpacing = 'normal',
-  orientation: 'vertical' | 'horizontal' = 'vertical',
+  orientation: TreeOrientation = 'vertical',
 ): LayoutOutput {
   if (!focusTrees) {
     return { nodes: [], edges: [], bounds: null, anchor: null };
   }
   const horizontal = orientation === 'horizontal';
-  const out = layoutFocus(focusTrees, horizontal ? false : secondName, spacing, horizontal);
+  const out = layoutFocus(focusTrees, horizontal ? false : secondName, spacing, orientation);
+  // Vertical compact (#379): the same three passes, drawn with the compact cards.
+  if (orientation === 'compact') return { ...out, ...toCompactCards(out) };
   if (!horizontal) return out;
   // Transposed, not mirrored: the vertical frame's up (ancestors) becomes left
   // and its left (the paternal side) becomes up.
@@ -57,16 +59,17 @@ export function computeFocusLayout(
   return { nodes: t.nodes, edges: t.edges, bounds: layoutBounds(t.nodes, { width: BAR_CARD_WIDTH, height: BAR_CARD_HEIGHT }), anchor: out.anchor };
 }
 
-function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeSpacing, horizontal: boolean): LayoutOutput {
+function layoutFocus(focusTrees: FocusTrees, secondName: boolean, spacing: TreeSpacing, orientation: TreeOrientation): LayoutOutput {
+  const horizontal = orientation === 'horizontal';
   // The second name line makes every card taller and every generation further
   // apart; all three passes share it so their rows still line up.
   // The Spacing preset (#249) sets the gaps; Normal is today's.
-  const geometry = layoutGeometry({ horizontal, secondName, spacing });
+  const geometry = layoutGeometry({ horizontal, compact: orientation === 'compact', secondName, spacing });
   // Before the transpose a bar card spans its height across and its width along
   // the generation axis.
   const dims = horizontal
     ? { width: BAR_CARD_HEIGHT, height: BAR_CARD_WIDTH }
-    : { width: PERSON_CARD_WIDTH, height: personCardHeight(secondName) };
+    : cardSize(orientation, secondName);
   const cardW = dims.width;
   // Stage A fallback anchors for the side trees (Stage D anchors side trees at
   // the parents' CENTER positions instead).

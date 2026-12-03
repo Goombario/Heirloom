@@ -6,7 +6,7 @@ import { SegmentedControl } from '@/app/components/ui/SegmentedControl';
 import { SelectField } from '@/app/components/ui/Select';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { cx } from '@/app/components/ui/cx';
-import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
+import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement, type TreeOrientation } from '@/lib/tree/geometry';
 import { FAN_COLOURS, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
 import type { TreeChart } from './useTreeDisplayPrefs';
 
@@ -18,6 +18,18 @@ function TreeIconVertical() {
             <rect x="1.5" y="11" width="5" height="3.5" rx="1" />
             <rect x="9.5" y="11" width="5" height="3.5" rx="1" />
             <path d="M8 5 V8 M4 11 V8 H12 V11" />
+        </svg>
+    );
+}
+
+/** Mini pedigree glyph of small round portraits flowing downward — Vertical compact (#379). */
+function TreeIconCompact() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="8" cy="3" r="2" />
+            <circle cx="3.5" cy="13" r="2" />
+            <circle cx="12.5" cy="13" r="2" />
+            <path d="M8 5 V8 M3.5 11 V8 H12.5 V11" />
         </svg>
     );
 }
@@ -35,9 +47,9 @@ function TreeIconHorizontal() {
 }
 
 export interface TreeDisplayProps {
-    /** Card orientation (vertical portrait cards vs horizontal bars). */
-    orientation: 'vertical' | 'horizontal';
-    onOrientationChange: (o: 'vertical' | 'horizontal') => void;
+    /** The Layout: Vertical picture, Vertical compact (#379) or Horizontal bars. */
+    orientation: TreeOrientation;
+    onOrientationChange: (o: TreeOrientation) => void;
     /** True in focus view — horizontal isn't available there (Phase 1). */
     /** DEBUG (bar review): zoom threshold for the bar's name-only mode. */
     barZoomThreshold: number;
@@ -135,7 +147,7 @@ export function TreeDisplayControls({
     const atMax = live >= maxDepth;
     const commit = () => { if (live !== depth) onDepthCommit(live); };
 
-    // Bars (horizontal) don't draw the second line yet; the choice is kept for vertical.
+    // Bars (horizontal) don't draw the second line yet; the choice is kept for both vertical cards.
     const underNameId = useId();
     const underNameOptions = TREE_UNDER_NAME.map((v) => ({ value: v, label: t(`under_name_${v}`) }));
     const secondNameId = useId();
@@ -215,13 +227,17 @@ export function TreeDisplayControls({
                 <div className="eyebrow mb-2">{t('orientation')}</div>
                 {/* Stays truthful in focus view: the control is disabled there, but the
                     canvas is still laid out vertically, so the current layout stays marked. */}
+                {/* Three choices with two-word labels don't fit across the menu, so
+                    they stack (#379). */}
                 <SegmentedControl
                     fullWidth
+                    orientation="vertical"
                     aria-label={t('orientation')}
                     value={orientation}
                     onChange={(v) => onOrientationChange(v as typeof orientation)}
                     options={[
-                        { v: 'vertical', l: t('layout_vertical'), icon: <TreeIconVertical /> },
+                        { v: 'vertical', l: t('layout_vertical_picture'), icon: <TreeIconVertical /> },
+                        { v: 'compact', l: t('layout_vertical_compact'), icon: <TreeIconCompact /> },
                         { v: 'horizontal', l: t('layout_horizontal'), icon: <TreeIconHorizontal /> },
                     ]}
                 />

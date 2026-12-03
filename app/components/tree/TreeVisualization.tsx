@@ -24,13 +24,14 @@ import PedigreeGapNode, { ParentStubNode } from './PedigreeGapNode';
 import { ChartEdgeStubNode, EDGE_STUB_HORIZONTAL, EDGE_STUB_VERTICAL } from './ChartEdgeStubNode';
 import MarriageJoinNode from './MarriageJoinNode';
 import PersonBarNode from './PersonBarNode';
+import PersonCompactNode from './PersonCompactNode';
 import { relateRoles, type RelatePair } from '@/lib/tree/relate';
 import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
-import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
+import type { TreeSpacing, TreeArrangement, TreeOrientation } from '@/lib/tree/geometry';
 import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNodeData, type FlowNode, type ChartEdgeParentFamily, type ChartEdgeChild } from './types';
-import { PERSON_CARD_WIDTH, BAR_CARD_WIDTH, BAR_CARD_HEIGHT, personCardHeight } from '@/lib/tree/geometry';
+import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT, cardSize } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
 
@@ -133,7 +134,7 @@ function underNameData(
 function chartEdgeStubNode(
   nodes: FlowNode[],
   layoutModeId: string,
-  orientation: 'vertical' | 'horizontal',
+  orientation: TreeOrientation,
   secondName: boolean,
   edge: TreeVisualizationProps['chartEdge'],
   onGo: (personId: number) => void,
@@ -141,7 +142,7 @@ function chartEdgeStubNode(
   if (!edge || (layoutModeId !== 'descendants' && layoutModeId !== 'ancestors')) return null;
   const direction = layoutModeId === 'descendants' ? 'up' : 'down';
   if (direction === 'up' ? edge.parentFamilies.length === 0 : edge.children.length === 0) return null;
-  const root = nodes.find((n) => (n.type === 'person' || n.type === 'personBar') && n.data.person.id === edge.rootId && !n.data.isSpouse && !n.data.repeatOf);
+  const root = nodes.find((n) => (n.type === 'person' || n.type === 'personBar' || n.type === 'personCompact') && n.data.person.id === edge.rootId && !n.data.isSpouse && !n.data.repeatOf);
   if (!root) return null;
   const horizontal = orientation === 'horizontal';
   let position: { x: number; y: number };
@@ -149,8 +150,9 @@ function chartEdgeStubNode(
     const x = direction === 'up' ? root.position.x - EDGE_STUB_HORIZONTAL.width : root.position.x + BAR_CARD_WIDTH;
     position = { x, y: root.position.y + (BAR_CARD_HEIGHT - EDGE_STUB_HORIZONTAL.height) / 2 };
   } else {
-    const x = root.position.x + PERSON_CARD_WIDTH / 2 - EDGE_STUB_VERTICAL.width / 2;
-    position = { x, y: direction === 'up' ? root.position.y - EDGE_STUB_VERTICAL.height : root.position.y + personCardHeight(secondName) };
+    const card = cardSize(orientation, secondName);
+    const x = root.position.x + card.width / 2 - EDGE_STUB_VERTICAL.width / 2;
+    position = { x, y: direction === 'up' ? root.position.y - EDGE_STUB_VERTICAL.height : root.position.y + card.height };
   }
   return {
     id: 'chart-edge-stub',
@@ -173,8 +175,10 @@ function chartEdgeStubNode(
 const nodeTypes: NodeTypes = {
   person: PersonNode,
   personBar: PersonBarNode,
+  personCompact: PersonCompactNode,
   pedigreeGap: PedigreeGapNode,
   pedigreeGapBar: PedigreeGapNode,
+  pedigreeGapCompact: PedigreeGapNode,
   marriageJoin: MarriageJoinNode,
   parentStub: ParentStubNode,
   parentStubBar: ParentStubNode,
@@ -194,8 +198,9 @@ const edgeTypes: EdgeTypes = {
 interface TreeVisualizationProps {
   treeData: TreeNode;
   mode?: 'descendants' | 'ancestors' | 'focus';
-  /** Card orientation, focus view included (#337). */
-  orientation?: 'vertical' | 'horizontal';
+  /** The Display menu's Layout, focus view included (#337): Vertical picture,
+   *  Vertical compact (#379) or Horizontal. */
+  orientation?: TreeOrientation;
   focusTrees?: FocusTrees;
   onReady?: (instance: ReactFlowInstance) => void;
   onPersonClick?: (id: number, opts?: { shift?: boolean }) => void;
@@ -279,8 +284,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // Note: sidebar selection is NOT a layout input — it is decorated onto the
   // nodes in the effect below, so opening the sidebar never re-runs d3.
   const layoutModeId = focusTrees ? 'focus' : (mode === 'focus' ? 'descendants' : mode);
-  // The second name line is portrait-only: bar cards (horizontal) keep today's look.
-  const secondName = secondNameType != null && orientation === 'vertical';
+  // The second name line is on the vertical cards only: bars keep today's look.
+  const secondName = secondNameType != null && orientation !== 'horizontal';
   const { nodes: layoutNodes, edges: layoutEdges, bounds, anchor } = useTreeLayoutMode(
     layoutModeId,
     { tree: focusTrees ? null : treeData, focusTrees, orientation, secondName, spacing, arrangement, stepFamilies, stepChildren },
@@ -328,8 +333,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       return;
     }
 
-    const CARD_W        = orientation === 'horizontal' ? BAR_CARD_WIDTH : PERSON_CARD_WIDTH;
-    const CARD_H        = orientation === 'horizontal' ? BAR_CARD_HEIGHT : personCardHeight(secondName);
+    const { width: CARD_W, height: CARD_H } = cardSize(orientation, secondName);
     const FIT_PADDING   = 0.2;
 
     // Read from the DOM ref at call time — avoids stale closure if the React
@@ -423,7 +427,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       data: {
         ...node.data,
         ...(node.data.marriageBadge ? { onCoupleHover: setHoverCouple } : {}),
-        ...(node.data.marriageBadge || node.data.marriageRings ? { colorblindMode } : {}),
+        // The compact card's ring takes a line style per sex in colourblind mode (#379).
+        ...(node.data.marriageBadge || node.data.marriageRings || node.type === 'personCompact' ? { colorblindMode } : {}),
         isSidebarSelected: selectedId != null && node.data.person.id === selectedId,
         onPersonClick,
         onPersonDoubleClick,

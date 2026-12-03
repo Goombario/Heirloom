@@ -3,16 +3,15 @@
 import React from 'react';
 import { useNodes, useStore, Panel } from 'reactflow';
 import { FlowNode, FlowNodeData } from './types';
-import {
-  PERSON_CARD_WIDTH, personCardHeight,
-  BAR_CARD_WIDTH, BAR_CARD_HEIGHT,
-} from '@/lib/tree/geometry';
+import { cardSize } from '@/lib/tree/geometry';
 
-/** Card footprint per node — horizontal bars vs portrait cards. */
+/** Card footprint per node — horizontal bars, compact cards or portrait cards. */
 function dimsFor(node: FlowNode): { w: number; h: number } {
-  return node.type === 'personBar'
-    ? { w: BAR_CARD_WIDTH, h: BAR_CARD_HEIGHT }
-    : { w: PERSON_CARD_WIDTH, h: personCardHeight(!!node.data.secondNameOn) };
+  const { width, height } = cardSize(
+    node.type === 'personBar' ? 'horizontal' : node.type === 'personCompact' ? 'compact' : 'vertical',
+    !!node.data.secondNameOn,
+  );
+  return { w: width, h: height };
 }
 
 interface DebugTextProps {

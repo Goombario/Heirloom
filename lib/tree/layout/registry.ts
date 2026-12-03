@@ -10,7 +10,7 @@
  * TreeLeftRail.tsx to list it — both are data/UI concerns, not layout ones.
  */
 import type { TreeNode, FocusTrees, LayoutOutput } from '@/app/components/tree/types';
-import type { TreeSpacing, TreeArrangement } from '@/lib/tree/geometry';
+import type { TreeSpacing, TreeArrangement, TreeOrientation } from '@/lib/tree/geometry';
 import { computeStandardLayout } from './standardLayout';
 import { computeFocusLayout } from './focusLayout';
 import { markTwinCards } from './twinCards';
@@ -22,10 +22,11 @@ export interface TreeLayoutInput {
   tree?: TreeNode | null;
   /** Three-subtree input (focus mode). */
   focusTrees?: FocusTrees | null;
-  /** Card orientation, in every view (focus too since #337). */
-  orientation?: 'vertical' | 'horizontal';
-  /** Portrait cards carry the Display menu's second name line (taller cards,
-   *  generations further apart). Vertical cards only; bars ignore it. */
+  /** The Display menu's Layout, in every view (focus too since #337): the
+   *  Vertical picture or Vertical compact card (#379), or horizontal bars. */
+  orientation?: TreeOrientation;
+  /** Vertical cards carry the Display menu's second name line (taller cards,
+   *  generations further apart). Picture and compact cards; bars ignore it. */
   secondName?: boolean;
   /** The Display menu's Spacing (#249); Normal (today's gaps) when left out. */
   spacing?: TreeSpacing;

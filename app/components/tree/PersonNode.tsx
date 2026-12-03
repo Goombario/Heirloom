@@ -5,7 +5,7 @@ import { FlowNodeData } from './types';
 import ProfileImage from '../ProfileImage';
 import { useTree } from '@/app/contexts/TreeContext';
 import { PERSON_CARD_WIDTH, personCardHeight } from '@/lib/tree/geometry';
-import { personCardModel, getZoomedOutFontSize } from './personCardModel';
+import { personCardModel, getZoomedOutFontSize, secondNameLang } from './personCardModel';
 import { TreeCardLifespan } from './TreeCardLifespan';
 import { avatarClass } from '@/lib/utils/avatar';
 import { RepeatPill, TwinBadge, useJumpToCard } from './RepeatPill';
@@ -198,17 +198,5 @@ const PersonNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
     </>
   );
 };
-
-/**
- * A `lang` hint for a second name written in Chinese or Japanese script, so the
- * browser picks a CJK face with the right glyph forms at the small size. Other
- * scripts inherit the page language.
- */
-function secondNameLang(name: string): string | undefined {
-  if (/[\u3040-\u30ff]/.test(name)) return 'ja';
-  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(name)) return 'zh';
-  if (/[\uac00-\ud7af]/.test(name)) return 'ko';
-  return undefined;
-}
 
 export default memo(PersonNode);
