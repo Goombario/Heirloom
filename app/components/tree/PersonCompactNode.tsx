@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Handle, Position, NodeProps, useStore } from 'reactflow';
-import { FlowNodeData } from './types';
+import { Handle, Position, NodeProps, useStore } from '@xyflow/react';
+import { FlowNode } from './types';
 import ProfileImage from '../ProfileImage';
 import { useTree } from '@/app/contexts/TreeContext';
 import { COMPACT_CARD_WIDTH, compactCardHeight } from '@/lib/tree/geometry';
@@ -87,7 +87,7 @@ function useFontsReady(): boolean {
  * outlines) is the same as on the other two cards; derivation is shared via
  * `personCardModel`.
  */
-const PersonCompactNode: React.FC<NodeProps<FlowNodeData>> = ({ data }) => {
+const PersonCompactNode: React.FC<NodeProps<FlowNode>> = ({ data }) => {
   const isZoomedOut = useStore((s) => s.transform[2] < 0.6);
   const { activeTreeId } = useTree();
   const person = data.person;

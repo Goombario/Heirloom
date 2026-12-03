@@ -1,16 +1,16 @@
 /** @vitest-environment happy-dom */
 import { describe, test, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { Position, type EdgeProps } from 'reactflow';
+import { Position, type EdgeProps } from '@xyflow/react';
 import BranchEdge from '@/app/components/tree/BranchEdge';
 import { BAR_CARD_HEIGHT, PERSON_CARD_WIDTH, TREE_SPACINGS, layoutGeometry, personCardHeight, BAR_CARD_WIDTH } from '@/lib/tree/geometry';
-import type { BranchEdgeData } from '@/app/components/tree/types';
+import type { FlowEdge } from '@/app/components/tree/types';
 
 /** The parent→child path's points along the generation axis, in drawing order. */
-function stalkAxis(props: Partial<EdgeProps<BranchEdgeData>>, horizontal: boolean): number[] {
+function stalkAxis(props: Partial<EdgeProps<FlowEdge>>, horizontal: boolean): number[] {
   const { container } = render(
     <svg>
-      <BranchEdge {...(props as EdgeProps<BranchEdgeData>)} id="e" />
+      <BranchEdge {...(props as EdgeProps<FlowEdge>)} id="e" />
     </svg>,
   );
   const d = container.querySelector('path')!.getAttribute('d')!;

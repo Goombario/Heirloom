@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useNodes, useStore, Panel } from 'reactflow';
+import { useNodes, useStore, Panel } from '@xyflow/react';
 import { FlowNode, FlowNodeData } from './types';
 import { cardSize } from '@/lib/tree/geometry';
 
@@ -69,7 +69,7 @@ function GapBracket({ x1, x2, y, gap, zoom, cardH }: GapBracketProps) {
 }
 
 export default function DebugOverlay() {
-  const nodes = useNodes() as FlowNode[];
+  const nodes = useNodes<FlowNode>();
   const transform = useStore((s) => s.transform);
   const [panX, panY, zoom] = transform;
 

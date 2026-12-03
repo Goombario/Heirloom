@@ -2,11 +2,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { ReactFlowProvider, type NodeProps } from 'reactflow';
+import { ReactFlowProvider, type NodeProps } from '@xyflow/react';
 import en from '@/messages/en.json';
 import PersonNode from '@/app/components/tree/PersonNode';
 import PersonBarNode from '@/app/components/tree/PersonBarNode';
-import type { FlowNodeData } from '@/app/components/tree/types';
+import type { FlowNodeData, FlowNode } from '@/app/components/tree/types';
 
 vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activeTreeId: 1 }) }));
 
@@ -14,10 +14,10 @@ vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activeTreeId: 1
 // the card; activating it re-roots the tree on them.
 const clara = { id: 7, name: 'Clara Moss', photoMediaId: null, sex: 'F', hasChildren: true, otherMarriage: true as const };
 
-function renderCard(Card: React.ComponentType<NodeProps<FlowNodeData>>, data: Partial<FlowNodeData>) {
+function renderCard(Card: React.ComponentType<NodeProps<FlowNode>>, data: Partial<FlowNodeData>) {
     return render(
         <NextIntlClientProvider locale="en" messages={en}>
-            <ReactFlowProvider><Card {...({ id: 'p7', data: { person: clara, ...data } } as unknown as NodeProps<FlowNodeData>)} /></ReactFlowProvider>
+            <ReactFlowProvider><Card {...({ id: 'p7', data: { person: clara, ...data } } as unknown as NodeProps<FlowNode>)} /></ReactFlowProvider>
         </NextIntlClientProvider>,
     );
 }

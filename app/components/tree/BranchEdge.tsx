@@ -1,7 +1,7 @@
 'use client';
 
-import { getSmoothStepPath, EdgeProps, Position } from 'reactflow';
-import { BranchEdgeData } from './types';
+import { getSmoothStepPath, EdgeProps, Position } from '@xyflow/react';
+import { FlowEdge } from './types';
 
 const SIZE = 9;
 
@@ -73,7 +73,7 @@ export default function BranchEdge({
   targetPosition,
   style = {},
   data,
-}: EdgeProps<BranchEdgeData>) {
+}: EdgeProps<FlowEdge>) {
   const horizontal =
     sourcePosition === Position.Left || sourcePosition === Position.Right ||
     targetPosition === Position.Left || targetPosition === Position.Right;

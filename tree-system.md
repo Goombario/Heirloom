@@ -601,6 +601,14 @@ The container div starts at `opacity: 0`. After `fitViewWithAnchor` runs and one
 - Functions used: `hierarchy()`, `tree()`, `.nodeSize()`, `.separation()`
 - React Flow handles all DOM rendering — D3 is only for position calculation
 
+## React Flow
+
+- Package: **`@xyflow/react`** 12 (React Flow 12; moved from `reactflow` 11 in #402). Its stylesheet is `@xyflow/react/dist/style.css`, imported by `TreeVisualization`.
+- Node and edge props are typed by the whole node/edge: `NodeProps<FlowNode>`, `EdgeProps<FlowEdge>`. `FlowNodeData` and `BranchEdgeData` are type aliases, not interfaces, so they meet the library's `Record<string, unknown>` data constraint.
+- `TreeFlowInstance` (`types.ts`) is the instance typed with our nodes and edges; `onReady`, the export hook and the page's "Bring into view" take it.
+- A node's measured size is `node.measured`, and its absolute position is `getInternalNode(id).internals.positionAbsolute` (the repeat pill and "Bring into view" use both). The export bounds come from `instance.getNodesBounds(nodes)`.
+- `nodeTypes` and `edgeTypes` are module constants: React Flow 12 warns when their identity changes.
+
 ---
 
 ## Focus Tree Debug Script (`scripts/debug/test-focus-tree.ts`)

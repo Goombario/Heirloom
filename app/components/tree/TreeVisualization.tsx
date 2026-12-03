@@ -2,7 +2,8 @@
 
 import React, { useCallback } from 'react';
 import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGestures';
-import ReactFlow, {
+import {
+  ReactFlow,
   Background,
   Controls,
   MiniMap,
@@ -10,13 +11,10 @@ import ReactFlow, {
   useNodesState,
   useEdgesState,
   useStore,
-  NodeTypes,
-  EdgeTypes,
   ReactFlowProvider,
-  ReactFlowInstance,
   type Node,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 import { Search } from '@/lib/icons';
 
 import PersonNode from './PersonNode';
@@ -30,7 +28,7 @@ import BranchEdge from './BranchEdge';
 import SpouseEdge from './SpouseEdge';
 import { useTreeLayoutMode } from './useTreeLayoutMode';
 import type { TreeSpacing, TreeArrangement, TreeOrientation } from '@/lib/tree/geometry';
-import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNodeData, type FlowNode, type ChartEdgeParentFamily, type ChartEdgeChild } from './types';
+import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnderName, type TreeCardFacts, type GapTarget, type FlowNode, type FlowEdge, type TreeFlowInstance, type ChartEdgeParentFamily, type ChartEdgeChild } from './types';
 import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT, cardSize } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
@@ -176,7 +174,7 @@ quietReactFlowStrictModeWarning();
 /**
  * Register custom node types
  */
-const nodeTypes: NodeTypes = {
+const nodeTypes = {
   person: PersonNode,
   personBar: PersonBarNode,
   personCompact: PersonCompactNode,
@@ -192,7 +190,7 @@ const nodeTypes: NodeTypes = {
 /**
  * Register custom edge types
  */
-const edgeTypes: EdgeTypes = {
+const edgeTypes = {
   branch: BranchEdge,
   // The built-in smoothstep path, plus the near-child drop snap (#15).
   smoothstep: BranchEdge,
@@ -206,7 +204,7 @@ interface TreeVisualizationProps {
    *  Vertical compact (#379) or Horizontal. */
   orientation?: TreeOrientation;
   focusTrees?: FocusTrees;
-  onReady?: (instance: ReactFlowInstance) => void;
+  onReady?: (instance: TreeFlowInstance) => void;
   onPersonClick?: (id: number, opts?: { shift?: boolean }) => void;
   onPersonDoubleClick?: (id: number) => void;
   /** A person card's menu (#257): right-click, the context-menu key, or a long press. */
@@ -296,10 +294,10 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   );
 
   // React Flow state management
-  const [nodes, setNodes, onNodesChange] = useNodesState(layoutNodes);
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>(layoutNodes);
   // The couple whose numbered partner card is hovered (#368).
   const [hoverCouple, setHoverCouple] = React.useState<[number, number] | null>(null);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(layoutEdges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>(layoutEdges);
   // The cards' zoom breakpoint (names grow below it); the marriage marks grow too.
   const zoomedOut = useStore((s) => s.transform[2] < 0.6);
 
@@ -308,7 +306,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   const [nodeColor, setNodeColor] = React.useState('#3b82f6');
 
   // Store React Flow instance for fitView
-  const reactFlowInstanceRef = React.useRef<ReactFlowInstance | null>(null);
+  const reactFlowInstanceRef = React.useRef<TreeFlowInstance | null>(null);
 
   // Track fitViewVersion to only fitView when explicitly requested by the parent
   const prevFitViewVersionRef = React.useRef<number>(-1);
@@ -331,7 +329,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
    * `bounds` and `anchor` come from the layout output — the renderer does not
    * recompute bounding boxes or re-derive per-mode anchor policy.
    */
-  const fitViewWithAnchor = useCallback((instance: ReactFlowInstance, animated = true) => {
+  const fitViewWithAnchor = useCallback((instance: TreeFlowInstance, animated = true) => {
     if (!bounds || !anchor) {
       instance.fitView({ padding: 0.2, duration: animated ? 200 : 0, minZoom: READABLE_ZOOM });
       return;
@@ -548,7 +546,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
 
   // Handle React Flow initialization
   const onInit = useCallback(
-    (instance: ReactFlowInstance) => {
+    (instance: TreeFlowInstance) => {
       reactFlowInstanceRef.current = instance;
       if (onReady) {
         onReady(instance);
@@ -562,7 +560,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
   // Stable identity so the MiniMap (which redraws a rect per node on pan/zoom)
   // isn't handed a new nodeColor function every render.
   // A marriage join (#304) or a missing-parent stub (#307) is not a card: leave it off the map.
-  const miniMapNodeColor = useCallback((n: Node<FlowNodeData>) => (n.data?.marriageJoin || n.data?.stub ? 'transparent' : nodeColor), [nodeColor]);
+  const miniMapNodeColor = useCallback((n: FlowNode) => (n.data?.marriageJoin || n.data?.stub ? 'transparent' : nodeColor), [nodeColor]);
 
   const menuGestures = usePersonMenuGestures(isExporting ? undefined : onPersonMenu);
 

@@ -1,8 +1,8 @@
 import React, { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
-import { Handle, Position, type NodeProps } from 'reactflow';
-import type { FlowNodeData } from './types';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { FlowNode } from './types';
 import { PARENT_STUB_LENGTH, PARENT_STUB_WIDTH, cardSize } from '@/lib/tree/geometry';
 
 /**
@@ -14,7 +14,7 @@ import { PARENT_STUB_LENGTH, PARENT_STUB_WIDTH, cardSize } from '@/lib/tree/geom
  * match the cards' target set so the line can arrive from below (vertical) or
  * either side (horizontal bars).
  */
-const PedigreeGapNode: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
+const PedigreeGapNode: React.FC<NodeProps<FlowNode>> = ({ type, data }) => {
   const t = useTranslations('treeView');
   // The slot takes the size of the cards around it (#379: compact too).
   const style = cardSize(
@@ -67,7 +67,7 @@ export default memo(PedigreeGapNode);
  * or focus (always on touch screens) and adds that parent, like an Even slot (#305). For
  * viewers it is decoration, hidden from screen readers.
  */
-const ParentStubNodeInner: React.FC<NodeProps<FlowNodeData>> = ({ type, data }) => {
+const ParentStubNodeInner: React.FC<NodeProps<FlowNode>> = ({ type, data }) => {
     const t = useTranslations('treeView');
     const bar = type === 'parentStubBar';
     const style = bar
