@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::Manager;
 
+mod browser_sign_in;
+
 /// A backup file name the app made with `prefix` (`heirloom-backup-…hlbak` or
 /// `before-update-…hlbak`), nothing that could reach outside its folder.
 fn safe_backup_name(name: &str, prefix: &str) -> bool {
@@ -111,7 +113,15 @@ fn main() {
         // Opens external links in the system browser (#1020).
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![save_backup_to_downloads, save_pre_upgrade_backup]);
+        // Google Drive sign-in in the system browser (#6).
+        .manage(browser_sign_in::SignInState::default())
+        .invoke_handler(tauri::generate_handler![
+            save_backup_to_downloads,
+            save_pre_upgrade_backup,
+            browser_sign_in::browser_sign_in_listen,
+            browser_sign_in::browser_sign_in_wait,
+            browser_sign_in::browser_sign_in_cancel
+        ]);
     if updater {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }

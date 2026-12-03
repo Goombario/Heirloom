@@ -85,7 +85,9 @@ install left behind; move a tree across with a backup and restore. Its file acce
 limited to the Downloads folder (`--filesystem=xdg-download`), where WebKit saves
 backups and exports; opening a GEDCOM, photo or backup goes through the file chooser
 portal, which grants only the file picked. Network access stays for map tiles, place
-search and the optional Google Drive backup.
+search and the optional Google Drive backup. Drive sign-in opens Google in the system browser
+through the portal and catches the reply on `127.0.0.1` (`src-tauri/src/browser_sign_in.rs`;
+setup in `docs/drive-backup-setup.md`).
 
 If the Flatpak can't be made to work, the fallback is to drop the Linux desktop app
 and point Linux users at the PWA (see "Linux on high-refresh displays" below).

@@ -8,7 +8,7 @@ import '@testing-library/jest-dom';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 // Drive unavailable (hosted build / fork with no client ID).
-vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false }));
+vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false, driveAvailable: () => false }));
 vi.mock('@/app/components/DriveBackupSection', () => ({ default: () => <div data-testid="drive-section" /> }));
 vi.mock('@/app/components/backup/FileBackupSection', () => ({ default: () => <div data-testid="file-section" /> }));
 vi.mock('@/app/components/backup/useBackupStatus', () => ({

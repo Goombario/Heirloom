@@ -7,10 +7,10 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import '@testing-library/jest-dom';
 
 // next-intl → return the key verbatim (namespace ignored).
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'en' }));
 
 // Feature enabled for these behaviour tests.
-vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: true }));
+vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: true, driveAvailable: () => true }));
 
 const INSPECTED = vi.hoisted(() => new Blob(['inspected datadir']));
 

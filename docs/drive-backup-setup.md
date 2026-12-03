@@ -4,7 +4,8 @@ The static/local-first build (PGlite in the browser: `dev:static`, the Cloudflar
 deployment, and the Tauri desktop app) can back up its database to the user's own
 Google Drive and restore from it. The feature is **manual backup/restore, not
 sync**, and it is **entirely opt-in**: it renders only when
-`NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is set at build time. Without it, the app
+`NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID` is set at build time (in the desktop app,
+the desktop client pair: see [Desktop app](#desktop-app-windows-and-linux)). Without it, the app
 works normally with file-based backup/restore and no Google Cloud account is
 needed.
 
@@ -97,12 +98,61 @@ assessment (CASA) and no verification fee are required.
 3. Connect, approve the consent prompt, and run a backup — a `Heirloom` folder
    with the backup file appears in that Google account's Drive.
 
+## Desktop app (Windows and Linux)
+
+The desktop app can't use the browser token flow above: Google refuses to sign
+in inside an app's webview, and it rejects the webview's own origin
+(`http://tauri.localhost` on Windows, `tauri://localhost` on Linux). So the
+desktop app signs in the way Google documents for
+[desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app):
+
+1. **Connect** opens Google's page in the system browser.
+2. Google sends the browser back to `http://127.0.0.1:<port>`, a port the app
+   opened for this one sign-in. The app checks the `state` value, shows a short
+   "you can close this tab" page and comes back to the front.
+3. The app trades the code for tokens with PKCE, straight with Google.
+
+Tokens stay in memory only. The access token lasts about an hour and the
+refresh token renews it for the rest of the session, so nothing more opens in
+the browser until Heirloom closes. After a restart, the first Drive backup or
+restore opens the browser again, which is usually one click. Disconnect revokes
+the grant with Google.
+
+### Setup
+
+It uses its **own OAuth client**, in the same Google Cloud project and with the
+same consent screen and `drive.file` scope as above:
+
+1. *APIs & Services → Credentials → Create credentials → OAuth client ID*.
+2. Application type: **Desktop app**. There are no origins or redirect URIs to
+   add: Google accepts any `http://127.0.0.1` port for a desktop client.
+3. Copy the client ID and the client secret. Google says a desktop client's
+   secret
+   [isn't treated as a secret](https://developers.google.com/identity/protocols/oauth2#installed):
+   it ships inside every copy of the app. It still goes into CI as a secret, so
+   it stays out of the repository and build logs.
+4. Provide both at build time:
+
+   ```bash
+   NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_ID=1234567890-def456.apps.googleusercontent.com
+   NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET=GOCSPX-...
+   ```
+
+   The release workflows read them from the repository's Actions settings: the
+   **variable** `GOOGLE_DRIVE_DESKTOP_CLIENT_ID` and the **secret**
+   `GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET`. Without them the desktop app builds as
+   before and shows no Drive section.
+
+5. **Publish the consent screen** before other people use your desktop build.
+   Everyone who installs it signs in through your Google project, and in
+   *Testing* only the listed test users (at most 100) can. `drive.file` is
+   non-sensitive, so publishing needs no verification review.
+
 ## Known limitations
 
-- **Tauri desktop:** the OAuth token flow inside the WebView2 shell has not yet
-  been verified end-to-end (release tracker §7.2) — treat desktop Drive backup
-  as experimental until that test lands. The web/static flavors are the
-  supported path.
-- Token sessions are short-lived; reconnecting occasionally re-prompts for
-  consent. Backups themselves are plain files in the user's own Drive and are
-  never touched by any server.
+- **Desktop:** the sign-in lasts until the app closes. Keeping it across
+  restarts needs the refresh token in the system keychain, which comes with the
+  desktop server connection work (#251).
+- **Browser:** token sessions are short-lived; reconnecting occasionally
+  re-prompts for consent. Backups themselves are plain files in the user's own
+  Drive and are never touched by any server.

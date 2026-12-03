@@ -13,8 +13,31 @@ import { DATA_MODE } from '@/lib/data';
  */
 export const DRIVE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID ?? '';
 
-/** True only in the local/PGlite build AND when an operator has supplied a client ID. */
-export const DRIVE_ENABLED = DATA_MODE === 'local' && DRIVE_CLIENT_ID.length > 0;
+/**
+ * The desktop app signs in through the system browser (#6), which needs a
+ * Google OAuth client of the *Desktop app* type: a different client from the
+ * web one. Google treats a desktop client's secret as public (it ships inside
+ * every copy of the app), so it is a `NEXT_PUBLIC_` build value like the ID.
+ */
+export const DRIVE_DESKTOP_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_ID ?? '';
+export const DRIVE_DESKTOP_CLIENT_SECRET = process.env.NEXT_PUBLIC_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET ?? '';
+
+/**
+ * True in the local/PGlite build when an operator has supplied either client.
+ * Which one applies is known only at run time: use `driveAvailable()`.
+ */
+const DRIVE_ENABLED =
+  DATA_MODE === 'local' && (DRIVE_CLIENT_ID.length > 0 || DRIVE_DESKTOP_CLIENT_ID.length > 0);
+
+/** Whether Drive backup can run here: the desktop app needs the desktop client, a browser the web one. */
+export function driveAvailable(desktop: boolean): boolean {
+  if (!DRIVE_ENABLED) return false;
+  // A desktop client needs its secret too: without it Google refuses the code
+  // (a fork PR's build gets the variable but not the secret).
+  return desktop
+    ? DRIVE_DESKTOP_CLIENT_ID.length > 0 && DRIVE_DESKTOP_CLIENT_SECRET.length > 0
+    : DRIVE_CLIENT_ID.length > 0;
+}
 
 /** Non-sensitive scope — access limited to files this app creates. No CASA, $0/yr. */
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
