@@ -23,7 +23,7 @@ const AddPersonSheet = dynamic(() => import('@/app/people/AddPersonSheet').then(
 export interface RelativePick {
   personId: number;
   role: FamilyRole;
-  anchor: HTMLElement;
+  anchor: HTMLElement | SVGElement;
 }
 
 const nameOf = (p: { FirstName?: string | null; LastName?: string | null } | null | undefined) =>

@@ -10,6 +10,7 @@ import {
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { initialsFromName } from '@/lib/utils/initials';
 import type { GapTarget, TreeLifespan, TreeNode } from './types';
+import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGestures';
 
 const DASH = '–';
 const MIN_ZOOM = 0.25;
@@ -47,12 +48,14 @@ const FanChart = forwardRef<FanChartHandle, {
   selectedId: number | null;
   onSelect: (personId: number) => void;
   onRecentre: (personId: number) => void;
+  /** A person segment's menu, as on the tree's cards: right-click, the context-menu key, a long press. */
+  onPersonMenu?: (req: PersonMenuRequest) => void;
   onAddParent?: (gap: GapTarget, anchor: SVGElement) => void;
   onBackgroundClick?: () => void;
   /** Bumped to put the fan back in the middle at the fitted size. */
   fitVersion: number;
   treeId?: number | null;
-}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onAddParent, onBackgroundClick, fitVersion, treeId }, ref) {
+}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onPersonMenu, onAddParent, onBackgroundClick, fitVersion, treeId }, ref) {
   const t = useTranslations('treeView');
   const tl = useTranslations('lifespan');
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -228,6 +231,8 @@ const FanChart = forwardRef<FanChartHandle, {
     }
   };
 
+  const menuGestures = usePersonMenuGestures(onPersonMenu);
+
   const root = layout.slots[0];
   const middle = root?.person;
   // The centre is a whole circle in either shape.
@@ -270,6 +275,8 @@ const FanChart = forwardRef<FanChartHandle, {
         className="block w-full h-full"
         role="group"
         aria-label={t('fan_aria', { name: middle?.name ?? '' })}
+        {...menuGestures}
+        onContextMenu={(e) => { setTip(null); menuGestures.onContextMenu(e); }}
         onPointerLeave={() => setTip(null)}
       >
         {view && (
@@ -288,6 +295,7 @@ const FanChart = forwardRef<FanChartHandle, {
                     aria-label={label}
                     aria-pressed={s.person ? s.person.id === selectedId : undefined}
                     data-fan-slot={s.n}
+                    data-person-id={s.person?.id}
                     className={`fan-seg cursor-pointer outline-none${s.person ? '' : ' fan-gap__seg'}`}
                     fill={s.person ? 'var(--card)' : 'transparent'}
                     stroke={s.person ? 'var(--surface)' : 'var(--text-muted)'}

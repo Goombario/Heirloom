@@ -59,6 +59,18 @@ describe('tree person menu gestures (#257)', () => {
         fireEvent.click(card);
         expect(onCardClick).not.toHaveBeenCalled();
     });
+
+    it('opens on a fan chart segment, an SVG path carrying the person', () => {
+        const onMenu = vi.fn();
+        function Fan() {
+            const g = usePersonMenuGestures(onMenu);
+            return <svg {...g}><path data-testid="seg" data-person-id="7" tabIndex={0} d="M0,0" /></svg>;
+        }
+        render(<Fan />);
+        const seg = screen.getByTestId('seg');
+        fireEvent.contextMenu(seg, { clientX: 0, clientY: 0 });
+        expect(onMenu).toHaveBeenCalledWith(expect.objectContaining({ personId: 7, card: seg }));
+    });
 });
 
 describe('tree person menu (#257)', () => {
@@ -131,6 +143,25 @@ describe('tree person menu (#257)', () => {
         expect(onClose).toHaveBeenCalled();
         delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
         other.remove();
+    });
+
+    it('on the fan chart: Centre the fan here, no Check relation, and nothing to centre on the centre person', () => {
+        const a = actions();
+        const fanMenu = (acts: TreePersonMenuActions) => render(
+            <NextIntlClientProvider locale="en" messages={en}>
+                <TreePersonMenu request={{ personId: 7, x: 10, y: 10, via: 'pointer', card: card() }} name="Anna Kowalski"
+                    actions={acts} focusLabel={en.treeView.fan_centre_here} onClose={vi.fn()} />
+            </NextIntlClientProvider>,
+        );
+        const { unmount } = fanMenu({ ...a, relate: undefined });
+        expect(screen.queryByRole('menuitem', { name: /Focus here/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: /Check relation/ })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('menuitem', { name: en.treeView.fan_centre_here }));
+        expect(a.focus).toHaveBeenCalled();
+        unmount();
+        fanMenu({ open: vi.fn(), copyLink: vi.fn() });
+        expect(screen.queryByRole('menuitem', { name: en.treeView.fan_centre_here })).not.toBeInTheDocument();
+        fireEvent.keyDown(screen.getByRole('menu'), { key: 'f' });
     });
 
     it('takes F for Focus here', () => {

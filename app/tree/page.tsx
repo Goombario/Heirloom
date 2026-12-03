@@ -126,10 +126,11 @@ function TreePageContent() {
   const ft = treeData?.focusTrees;
   const drawnRoots = [treeData?.tree, ft?.center, ft && ft.stage === 'D' ? ft.left : null, ft && ft.stage === 'D' ? ft.right : null];
   const menuPerson = menu ? findDrawnPerson(drawnRoots, menu.personId) : null;
+  // On the fan chart Focus here re-centres the fan (not for its centre person), and there is no Check relation.
   const menuActions = (id: number): TreePersonMenuActions => ({
     open: () => { if (guardNavigation()) router.push(`/people/view?id=${id}`); },
-    focus: () => { guardedPersonSelect(id); },
-    relate: isMobile ? undefined : () => relating.startPicking(id),
+    focus: !fan ? () => { guardedPersonSelect(id); } : id !== treeData?.tree.id ? () => fanRecentre(id) : undefined,
+    relate: isMobile || fan ? undefined : () => relating.startPicking(id),
     quickEdit: canEdit ? () => {
       if (!guardNavigation()) return;
       if (selectedPersonId !== id) handlePersonClick(id);
@@ -347,6 +348,7 @@ function TreePageContent() {
                   selectedId={selectedPersonId}
                   onSelect={guardedSidebarSelect}
                   onRecentre={fanRecentre}
+                  onPersonMenu={setMenu}
                   onAddParent={canAddParent ? onAddParent : undefined}
                   onBackgroundClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
                   fitVersion={fanFitVersion}
@@ -393,6 +395,7 @@ function TreePageContent() {
                 name={menuPerson.name}
                 lifespan={menuPerson.lifespan}
                 actions={menuActions(menu.personId)}
+                focusLabel={fan ? t('fan_centre_here') : undefined}
                 onClose={() => setMenu(null)}
                 onReopen={setMenu}
               />

@@ -17,7 +17,8 @@ const MENU_W = 256;
 
 export interface TreePersonMenuActions {
     open: () => void;
-    focus: () => void;
+    /** Focus here on the tree; Centre the fan here on the fan chart (absent for the fan's centre person). */
+    focus?: () => void;
     /** Desktop only: Check relation (#256). */
     relate?: () => void;
     /** Editors only. */
@@ -30,20 +31,23 @@ export interface TreePersonMenuActions {
  * A person card's menu on the tree (#257, option B): the name and dates, then
  * Open page, Focus here, Check relation, Quick edit, Add a relative › and
  * Copy link. A popover at the pointer; a bottom sheet after a
- * long press on a phone. View only trees leave out the editing items.
+ * long press on a phone. View only trees leave out the editing items. The fan
+ * chart uses it too: no Check relation, and Focus here becomes Centre the fan here.
  */
-export function TreePersonMenu({ request, name, lifespan, actions, onClose, onReopen }: {
+export function TreePersonMenu({ request, name, lifespan, actions, focusLabel, onClose, onReopen }: {
     request: PersonMenuRequest;
     name: string;
     lifespan?: TreeLifespan;
     actions: TreePersonMenuActions;
+    /** The focus item's words, when not "Focus here" (the fan chart's "Centre the fan here"). */
+    focusLabel?: string;
     onClose: () => void;
     /** A right-click on another card while the menu is open opens that card's menu. */
     onReopen?: (req: PersonMenuRequest) => void;
 }) {
     const phone = useIsMobile();
-    if (request.via === 'touch' && phone) return <PersonSheet name={name} lifespan={lifespan} actions={actions} onClose={onClose} />;
-    return <PersonPopover request={request} name={name} lifespan={lifespan} actions={actions} onClose={onClose} onReopen={onReopen} />;
+    if (request.via === 'touch' && phone) return <PersonSheet name={name} lifespan={lifespan} actions={actions} focusLabel={focusLabel} onClose={onClose} />;
+    return <PersonPopover request={request} name={name} lifespan={lifespan} actions={actions} focusLabel={focusLabel} onClose={onClose} onReopen={onReopen} />;
 }
 
 function Header({ name, lifespan }: { name: string; lifespan?: TreeLifespan }) {
@@ -57,8 +61,8 @@ function Header({ name, lifespan }: { name: string; lifespan?: TreeLifespan }) {
 
 const itemClass = 'w-full flex items-center gap-2.5 min-h-9 px-3 rounded-lg border-0 bg-transparent text-left text-sm text-text cursor-pointer hover:bg-hover-surface focus-ring-inset';
 
-function PersonPopover({ request, name, lifespan, actions, onClose, onReopen }: {
-    request: PersonMenuRequest; name: string; lifespan?: TreeLifespan; actions: TreePersonMenuActions; onClose: () => void;
+function PersonPopover({ request, name, lifespan, actions, focusLabel, onClose, onReopen }: {
+    request: PersonMenuRequest; name: string; lifespan?: TreeLifespan; actions: TreePersonMenuActions; focusLabel?: string; onClose: () => void;
     onReopen?: (req: PersonMenuRequest) => void;
 }) {
     const t = useTranslations('treePersonMenu');
@@ -96,8 +100,8 @@ function PersonPopover({ request, name, lifespan, actions, onClose, onReopen }: 
     // underneath: that card's menu replaces this one, as a browser menu would.
     const reopenUnder = (e: React.MouseEvent) => {
         const card = document.elementsFromPoint(e.clientX, e.clientY)
-            .map((el) => el.closest<HTMLElement>('[data-person-id]'))
-            .find((el): el is HTMLElement => el != null);
+            .map((el) => el.closest<HTMLElement | SVGElement>('[data-person-id]'))
+            .find((el): el is HTMLElement | SVGElement => el != null);
         const personId = card ? Number(card.dataset.personId) : 0;
         if (!card || !personId || !onReopen) { close(false); return; }
         onReopen({ personId, x: e.clientX, y: e.clientY, via: 'pointer', card });
@@ -113,13 +117,13 @@ function PersonPopover({ request, name, lifespan, actions, onClose, onReopen }: 
                 <div ref={menuRef} role="menu" aria-label={t('menu_label', { name })}
                     onKeyDown={(e) => {
                         if (e.key === 'ArrowRight' && document.activeElement === addRef.current) { e.preventDefault(); setSub(true); return; }
-                        if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); run(actions.focus)(); return; }
+                        if ((e.key === 'f' || e.key === 'F') && actions.focus && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); run(actions.focus)(); return; }
                         onKey(e);
                     }}
                     className="tree-person-menu">
                     <Header name={name} lifespan={lifespan} />
                     <Item icon={<ArrowUpRight className="w-4 h-4" />} label={t('open_page')} onSelect={run(actions.open)} />
-                    <Item icon={<Target className="w-4 h-4" />} label={t('focus_here')} onSelect={run(actions.focus)} />
+                    {actions.focus && <Item icon={<Target className="w-4 h-4" />} label={focusLabel ?? t('focus_here')} onSelect={run(actions.focus)} />}
                     {actions.relate && <Item icon={<LinkIcon className="w-4 h-4" />} label={t('relate')} onSelect={run(actions.relate)} />}
                     {(actions.quickEdit || actions.addRelative) && <div role="separator" className="my-1 h-px bg-border-light" />}
                     {actions.quickEdit && <Item icon={<Pencil className="w-4 h-4" />} label={t('quick_edit')} onSelect={run(actions.quickEdit)} />}
@@ -162,7 +166,7 @@ function Item({ icon, label, onSelect }: { icon?: React.ReactNode; label: string
     );
 }
 
-function PersonSheet({ name, lifespan, actions, onClose }: { name: string; lifespan?: TreeLifespan; actions: TreePersonMenuActions; onClose: () => void }) {
+function PersonSheet({ name, lifespan, actions, focusLabel, onClose }: { name: string; lifespan?: TreeLifespan; actions: TreePersonMenuActions; focusLabel?: string; onClose: () => void }) {
     const t = useTranslations('treePersonMenu');
     const [open, setOpen] = useState(true);
     // The sheet animates shut, then the menu unmounts.
@@ -177,7 +181,7 @@ function PersonSheet({ name, lifespan, actions, onClose }: { name: string; lifes
             <div className="grid gap-0.5 pb-2">
                 {lifespan && (lifespan.birth || lifespan.death) && <div className="px-3 pb-2"><TreeCardLifespan lifespan={lifespan} className="text-sm" /></div>}
                 {row(t('open_page'), <ArrowUpRight className="w-[18px] h-[18px]" />, actions.open)}
-                {row(t('focus_here'), <Target className="w-[18px] h-[18px]" />, actions.focus)}
+                {actions.focus && row(focusLabel ?? t('focus_here'), <Target className="w-[18px] h-[18px]" />, actions.focus)}
                 {actions.quickEdit && row(t('quick_edit'), <Pencil className="w-[18px] h-[18px]" />, actions.quickEdit)}
                 {actions.addRelative && (
                     <div role="group" aria-label={t('add_relative')} className="grid gap-0.5 mt-1 pt-2 border-t border-border-light">
