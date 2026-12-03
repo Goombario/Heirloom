@@ -2,10 +2,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import type { NodeProps } from 'reactflow';
+import type { NodeProps } from '@xyflow/react';
 import en from '@/messages/en.json';
 import { ChartEdgeStubNode } from '@/app/components/tree/ChartEdgeStubNode';
-import type { ChartEdgeStub, FlowNodeData } from '@/app/components/tree/types';
+import type { ChartEdgeStub, FlowNode } from '@/app/components/tree/types';
 
 // #367: the way past the start person's edge of the chart. Invented family: Tom's
 // birth parents Abe and Ida, adoptive parents Lou and May; children Carl and Dora
@@ -23,7 +23,7 @@ function renderStub(stub: Partial<ChartEdgeStub>) {
   const edgeStub: ChartEdgeStub = { direction: 'up', horizontal: false, rootName: 'Tom Smith', parentFamilies: [abeIda], children: [], onGo, ...stub };
   const utils = render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <ChartEdgeStubNode {...({ id: 'chart-edge-stub', data: { person: { id: 1, name: 'Tom Smith', photoMediaId: null, spouses: [] }, edgeStub } } as unknown as NodeProps<FlowNodeData>)} />
+      <ChartEdgeStubNode {...({ id: 'chart-edge-stub', data: { person: { id: 1, name: 'Tom Smith', photoMediaId: null, spouses: [] }, edgeStub } } as unknown as NodeProps<FlowNode>)} />
     </NextIntlClientProvider>,
   );
   return { ...utils, onGo };

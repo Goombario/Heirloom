@@ -1,6 +1,6 @@
 // TypeScript interfaces for Tree2 visualization
 
-import { Node as ReactFlowNode, Edge as ReactFlowEdge } from 'reactflow';
+import type { Node as ReactFlowNode, Edge as ReactFlowEdge, ReactFlowInstance } from '@xyflow/react';
 
 /**
  * Tree node structure from API endpoint
@@ -223,7 +223,7 @@ export interface ChartEdgeStub {
   onGo: (personId: number) => void;
 }
 
-export interface FlowNodeData {
+export type FlowNodeData = {
   person: TreeNode | Spouse;
   /** A person with two or more partners (#368): a numbered ring where each of
    *  their spouse lines leaves the card. */
@@ -296,7 +296,7 @@ export interface FlowNodeData {
   /** DEBUG (horizontal bar review): zoom level below which the bar switches to
    *  zoomed-out mode (name-only, scaled). Default 0.6. */
   barZoomThreshold?: number;
-}
+};
 
 /**
  * React Flow node with our custom data
@@ -314,7 +314,7 @@ export interface GapTarget {
   childName: string;
 }
 
-export interface BranchEdgeData {
+type BranchEdgeData = {
   shapeIndex?: number;
   colorblindMode?: boolean;
   spouseIndex?: number;   // which spouse this connector leads to (0-based)
@@ -336,12 +336,15 @@ export interface BranchEdgeData {
   /** A line from a marriage join (#304): how far the join sits inside the parents'
    *  row, so the bus to the children runs below the cards, not through them. */
   joinDepth?: number;
-}
+};
 
 /**
  * React Flow edge (connections between nodes)
  */
 export type FlowEdge = ReactFlowEdge<BranchEdgeData>;
+
+/** The tree canvas's React Flow instance, typed with our nodes and edges. */
+export type TreeFlowInstance = ReactFlowInstance<FlowNode, FlowEdge>;
 
 /**
  * Result from a single column-engine pass (nodes + edges only)

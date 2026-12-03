@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { useReactFlow } from 'reactflow';
+import { useReactFlow } from '@xyflow/react';
 import { Users } from 'lucide-react';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
 
@@ -16,8 +16,9 @@ export function useJumpToCard(nodeId: string | undefined): () => void {
     if (!nodeId) return;
     const node = flow.getNode(nodeId);
     if (!node) return;
-    const x = (node.positionAbsolute?.x ?? node.position.x) + (node.width ?? 0) / 2;
-    const y = (node.positionAbsolute?.y ?? node.position.y) + (node.height ?? 0) / 2;
+    const inner = flow.getInternalNode(nodeId);
+    const x = (inner?.internals.positionAbsolute.x ?? node.position.x) + (node.measured?.width ?? 0) / 2;
+    const y = (inner?.internals.positionAbsolute.y ?? node.position.y) + (node.measured?.height ?? 0) / 2;
     flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), READABLE_ZOOM), duration: 300 });
   }, [flow, nodeId]);
 }

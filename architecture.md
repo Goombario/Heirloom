@@ -4,7 +4,7 @@
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict)
 - **PostgreSQL** via `pg` pool (`DATABASE_URL` env var)
 - **Tailwind CSS 4** with CSS variables theme system (light/dark)
-- **D3.js** for tree layout calculation, **React Flow** for rendering
+- **D3.js** for tree layout calculation, **React Flow** (`@xyflow/react` 12) for rendering
 - **NextAuth.js v5** with Google OAuth + JWT sessions
 - **Vitest** for testing
 

@@ -2,16 +2,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { ReactFlowProvider, type NodeProps } from 'reactflow';
+import { ReactFlowProvider, type NodeProps } from '@xyflow/react';
 import en from '@/messages/en.json';
 import PedigreeGapNode from '@/app/components/tree/PedigreeGapNode';
-import type { FlowNodeData } from '@/app/components/tree/types';
+import type { FlowNodeData, FlowNode } from '@/app/components/tree/types';
 
 const blank = { id: 0, name: '', photoMediaId: null, spouses: [] };
 const gapOf = { childId: 7, slot: 1 as const, childName: 'Ivy Holm' };
 
 function renderGap(data: Partial<FlowNodeData>) {
-    const props = { id: 'gap-7-1', type: 'pedigreeGap', data: { person: blank, placeholder: true, gapOf, ...data } } as unknown as NodeProps<FlowNodeData>;
+    const props = { id: 'gap-7-1', type: 'pedigreeGap', data: { person: blank, placeholder: true, gapOf, ...data } } as unknown as NodeProps<FlowNode>;
     return render(
         <NextIntlClientProvider locale="en" messages={en}>
             <ReactFlowProvider><PedigreeGapNode {...props} /></ReactFlowProvider>

@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
-import { Handle, Position, type NodeProps } from 'reactflow';
-import type { FlowNodeData } from './types';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { FlowNode } from './types';
 import { MARRIAGE_JOIN_SIZE } from '@/lib/tree/geometry';
 
 // The handles all sit at the join's centre, so a child's line leaves the marriage
@@ -16,7 +16,7 @@ const CENTRE_HANDLE: React.CSSProperties = {
  * the marriage line, in the gap before the partner's card. That marriage's
  * children's lines leave from it. Draws nothing; hidden from screen readers.
  */
-const MarriageJoinNode: React.FC<NodeProps<FlowNodeData>> = () => (
+const MarriageJoinNode: React.FC<NodeProps<FlowNode>> = () => (
     <div aria-hidden="true" style={{ width: MARRIAGE_JOIN_SIZE, height: MARRIAGE_JOIN_SIZE, position: 'relative' }}>
         <Handle type="source" position={Position.Bottom} id="bottom" style={CENTRE_HANDLE} />
         <Handle type="source" position={Position.Top} id="top" style={CENTRE_HANDLE} />
