@@ -22,7 +22,7 @@ import { errorToastKey } from '@/lib/utils/data-error';
 import { InlineDataError } from '@/app/components/ui';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import PersonAvatar from '@/app/components/PersonAvatar';
-import { FilterChip } from '@/app/components/ui';
+import { ClearAllFilters, FilterChip, FilterRow, FiltersPopover, SelectField } from '@/app/components/ui';
 import { SkeletonList } from '@/app/components/SkeletonLoader';
 import { useLoadPhase } from '@/app/components/useLoadPhase';
 import type { FamilyType } from '@/lib/db/schema';
@@ -35,18 +35,20 @@ import { NewFamilyDialog } from './NewFamilyDialog';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
 
-type FilterKey = 'all' | FamilyFilterKey;
 type Translator = ReturnType<typeof useTranslations>;
 
-const FILTER_KEYS: { key: FilterKey; labelKey: string }[] = [
-    { key: 'all', labelKey: 'filter_all' },
+// Two questions, each answered once: what kind of partnership, and is it still going.
+const TYPE_KEYS: { key: FamilyFilterKey; labelKey: string }[] = [
     { key: 'marriages', labelKey: 'filter_marriages' },
     { key: 'civil', labelKey: 'filter_civil' },
     { key: 'commonlaw', labelKey: 'filter_commonlaw' },
+];
+const STATE_KEYS: { key: FamilyFilterKey; labelKey: string }[] = [
+    { key: 'active', labelKey: 'filter_active' },
     { key: 'ended-death', labelKey: 'filter_ended_death' },
     { key: 'ended-divorce', labelKey: 'filter_ended_divorce' },
-    { key: 'active', labelKey: 'filter_active' },
 ];
+const ANY = '__any__';
 
 function ftypeLabel(type: FamilyType | null | undefined, t: Translator): string {
     switch (type ?? 'Marriage') {
@@ -189,7 +191,8 @@ export default function FamiliesPageClient({
     const dateWords = useDateQualifierWords();
     const { activeTreeId, activePermission, currentUserId } = useTree();
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
+    const [typeFilter, setTypeFilter] = useState<FamilyFilterKey | null>(null);
+    const [stateFilter, setStateFilter] = useState<FamilyFilterKey | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     type SortKey = FamilySortKey;
     const [sortKey, setSortKey] = useState<SortKey>('partner');
@@ -241,27 +244,30 @@ export default function FamiliesPageClient({
         // on a now-out-of-range page showing an empty list).
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setCurrentPage(1);
-    }, [searchQuery, activeFilter, sortKey, sortDir, activeTreeId]);
+    }, [searchQuery, typeFilter, stateFilter, sortKey, sortDir, activeTreeId]);
 
     const filtered = useMemo(() => {
         const searched = searchFamilies(families, searchQuery);
-        const result = activeFilter === 'all' ? searched : searched.filter(f => matchesFilter(f, activeFilter));
+        const result = searched.filter(f => (typeFilter === null || matchesFilter(f, typeFilter))
+            && (stateFilter === null || matchesFilter(f, stateFilter)));
         return sortFamilies(result, sortKey, sortDir === 'asc', locale);
-    }, [families, locale, searchQuery, activeFilter, sortKey, sortDir]);
+    }, [families, locale, searchQuery, typeFilter, stateFilter, sortKey, sortDir]);
 
     const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
     const pagedFamilies = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
     const totalPartnerships = families.length;
     const counts = useMemo(() => {
-        const m = families.filter(f => (f.Type ?? 'Marriage') === 'Marriage').length;
-        const c = families.filter(f => f.Type === 'Civil union').length;
-        const cl = families.filter(f => f.Type === 'Common-law').length;
-        const ed = families.filter(f => matchesFilter(f, 'ended-death')).length;
-        const edv = families.filter(f => matchesFilter(f, 'ended-divorce')).length;
-        const act = families.filter(f => matchesFilter(f, 'active')).length;
-        return { m, c, cl, ed, edv, act };
+        const out = {} as Record<FamilyFilterKey, number>;
+        for (const { key } of [...TYPE_KEYS, ...STATE_KEYS]) out[key] = families.filter(f => matchesFilter(f, key)).length;
+        return out;
     }, [families]);
+    const setFilter = (key: FamilyFilterKey, on: boolean) => {
+        const isType = TYPE_KEYS.some(k => k.key === key);
+        (isType ? setTypeFilter : setStateFilter)(on ? key : null);
+    };
+    const clearFilters = () => { setTypeFilter(null); setStateFilter(null); };
+    const filterLabel = (key: FamilyFilterKey) => t([...TYPE_KEYS, ...STATE_KEYS].find(k => k.key === key)!.labelKey);
 
     const canEdit = activePermission !== 'view';
     const treeName = useActiveTreeName();
@@ -438,8 +444,8 @@ export default function FamiliesPageClient({
                 <MobileFamiliesFilters
                     query={searchQuery}
                     onQuery={setSearchQuery}
-                    filter={activeFilter === 'all' ? null : activeFilter}
-                    onFilter={(key) => setActiveFilter(key ?? 'all')}
+                    filters={[typeFilter, stateFilter].filter((k): k is FamilyFilterKey => k !== null)}
+                    onFilter={setFilter}
                 />
 
                 {/* Desktop: search, the filter chips with counts, then the one main button (#59) */}
@@ -455,28 +461,33 @@ export default function FamiliesPageClient({
                             ? <Button variant="primary" size="md" icon={<Plus className="w-4 h-4" aria-hidden="true" />} onClick={() => setAdding(true)}>{t('new_family')}</Button>
                             : undefined}
                         filters={<>
-                        {FILTER_KEYS.map(f => {
-                            const count = (() => {
-                                switch (f.key) {
-                                    case 'marriages': return counts.m;
-                                    case 'civil': return counts.c;
-                                    case 'commonlaw': return counts.cl;
-                                    case 'ended-death': return counts.ed;
-                                    case 'ended-divorce': return counts.edv;
-                                    case 'active': return counts.act;
-                                    default: return totalPartnerships;
-                                }
-                            })();
-                            return (
-                                <FilterChip
-                                    key={f.key}
-                                    label={t(f.labelKey)}
-                                    count={count}
-                                    active={activeFilter === f.key}
-                                    onClick={() => setActiveFilter(f.key)}
-                                />
-                            );
-                        })}
+                        {/* The same Filters popover as People: only the active filters show as chips. */}
+                        <FiltersPopover count={(typeFilter ? 1 : 0) + (stateFilter ? 1 : 0)}>
+                            {([['filter_type', TYPE_KEYS, typeFilter, setTypeFilter], ['filter_state', STATE_KEYS, stateFilter, setStateFilter]] as const).map(([labelKey, keys, value, set]) => (
+                                <FilterRow key={labelKey} label={t(labelKey)}>
+                                    <SelectField<string>
+                                        aria-label={t(labelKey)}
+                                        size="sm"
+                                        value={value ?? ANY}
+                                        onChange={(v) => set(v === ANY ? null : v as FamilyFilterKey)}
+                                        options={[{ value: ANY, label: tPeople('filter_opt_any') },
+                                            ...keys.map(k => ({ value: k.key, label: phase === 'ready' ? `${t(k.labelKey)} (${counts[k.key]})` : t(k.labelKey) }))]}
+                                    />
+                                </FilterRow>
+                            ))}
+                        </FiltersPopover>
+                        {[typeFilter, stateFilter].map(key => key && (
+                            <FilterChip
+                                key={key}
+                                label={filterLabel(key)}
+                                active
+                                dismissible
+                                dismissLabel={tCommon('clear_filter_named', { name: filterLabel(key) })}
+                                onClick={() => setFilter(key, false)}
+                                onDismiss={() => setFilter(key, false)}
+                            />
+                        ))}
+                        {(typeFilter || stateFilter) && <ClearAllFilters onClick={clearFilters} />}
                         </>}
                     />
                 </div>
@@ -514,7 +525,7 @@ export default function FamiliesPageClient({
                                 variant="filtered"
                                 message={t('no_match')}
                                 clearLabel={tCommon('clear_filters')}
-                                onClear={() => { setSearchQuery(''); setActiveFilter('all'); }}
+                                onClear={() => { setSearchQuery(''); clearFilters(); }}
                             />
                         )}
                     </div>

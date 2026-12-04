@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { AvatarStack, Badge, Button, CoverBand, DataTable, EmptyState, FilterChip, InlineDataError, ListToolbar, Select, TablePanel, type Column } from '@/app/components/ui';
+import { AvatarStack, Badge, Button, ClearAllFilters, CoverBand, DataTable, EmptyState, FilterChip, FilterRow, FiltersPopover, InlineDataError, ListToolbar, SelectField, TablePanel, type Column } from '@/app/components/ui';
 import { SkeletonList } from '@/app/components/SkeletonLoader';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
@@ -18,8 +18,8 @@ type SortKey = 'question' | 'status' | 'people' | 'leads' | 'activity';
 
 const PAGE_SIZE = 25;
 const STATUS_ORDER: Record<string, number> = { in_progress: 0, on_hold: 1, closed: 2 };
-const FILTERS: { key: DesktopStatus; label: string }[] = [
-    { key: 'all', label: 'filter_all' },
+const ANY = '__any__';
+const FILTERS: { key: Exclude<DesktopStatus, 'all'>; label: string }[] = [
     { key: 'in_progress', label: 'filter_in_progress' },
     { key: 'on_hold', label: 'filter_on_hold' },
     { key: 'closed', label: 'filter_closed' },
@@ -28,8 +28,8 @@ const FILTERS: { key: DesktopStatus; label: string }[] = [
 const settledShare = (c: CaseWithRelations) => (c.leads && c.leads.total > 0 ? c.leads.settled / c.leads.total : -1);
 
 /**
- * The Research list on desktop (#59): the short navy band, then search, the status
- * chips with counts, a Tag select and New case, then one white panel holding the
+ * The Research list on desktop (#59): the short navy band, then search, the Filters
+ * popover (status and tag, as on People) and New case, then one white panel holding the
  * cases as a table. Closed cases are rows like the rest, so there is no separate
  * "Closed recently" section. The phone keeps its own list.
  */
@@ -60,7 +60,6 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
     const [page, setPage] = useState(1);
 
     const counts = useMemo(() => ({
-        all: cases.length,
         in_progress: cases.filter((c) => c.Status === 'in_progress').length,
         on_hold: cases.filter((c) => c.Status === 'on_hold').length,
         closed: cases.filter((c) => c.Status === 'closed').length,
@@ -189,19 +188,51 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
                         ? <Button variant="primary" size="md" icon={<Plus className="w-4 h-4" aria-hidden="true" />} onClick={onNewCase}>{t('new_case')}</Button>
                         : undefined}
                     filters={<>
-                        {FILTERS.map((f) => (
-                            <FilterChip key={f.key} label={t(f.label)} count={counts[f.key]} loading={loading}
-                                active={status === f.key} onClick={() => { setStatus(f.key); setPage(1); }} />
-                        ))}
-                        {tags.length > 0 && (
-                            <Select<string>
-                                label={t('field_tags')}
-                                valueLabel={tag || t('all_tags')}
-                                options={[{ key: '', value: '', label: t('all_tags') }, ...tags.map((tg) => ({ key: tg, value: tg, label: tg }))]}
-                                isSelected={(v) => v === tag}
-                                onSelect={(v) => { onTag(v); setPage(1); }}
+                        {/* The same Filters popover as People: only the active filters show as chips. */}
+                        <FiltersPopover count={(status !== 'all' ? 1 : 0) + (tag !== '' ? 1 : 0)}>
+                            <FilterRow label={t('col_status')}>
+                                <SelectField<string>
+                                    aria-label={t('col_status')}
+                                    size="sm"
+                                    value={status === 'all' ? ANY : status}
+                                    onChange={(v) => { setStatus(v === ANY ? 'all' : v as DesktopStatus); setPage(1); }}
+                                    options={[{ value: ANY, label: t('filter_any') },
+                                        ...FILTERS.map((f) => ({ value: f.key, label: loading ? t(f.label) : `${t(f.label)} (${counts[f.key]})` }))]}
+                                />
+                            </FilterRow>
+                            {tags.length > 0 && (
+                                <FilterRow label={t('field_tags')}>
+                                    <SelectField<string>
+                                        aria-label={t('field_tags')}
+                                        size="sm"
+                                        value={tag || ANY}
+                                        onChange={(v) => { onTag(v === ANY ? '' : v); setPage(1); }}
+                                        options={[{ value: ANY, label: t('all_tags') }, ...tags.map((tg) => ({ value: tg, label: tg }))]}
+                                    />
+                                </FilterRow>
+                            )}
+                        </FiltersPopover>
+                        {status !== 'all' && (
+                            <FilterChip
+                                label={t(FILTERS.find((f) => f.key === status)!.label)}
+                                active
+                                dismissible
+                                dismissLabel={tCommon('clear_filter_named', { name: t(FILTERS.find((f) => f.key === status)!.label) })}
+                                onClick={() => { setStatus('all'); setPage(1); }}
+                                onDismiss={() => { setStatus('all'); setPage(1); }}
                             />
                         )}
+                        {tag !== '' && (
+                            <FilterChip
+                                label={tag}
+                                active
+                                dismissible
+                                dismissLabel={tCommon('clear_filter_named', { name: tag })}
+                                onClick={() => { onTag(''); setPage(1); }}
+                                onDismiss={() => { onTag(''); setPage(1); }}
+                            />
+                        )}
+                        {(status !== 'all' || tag !== '') && <ClearAllFilters onClick={() => { onTag(''); setStatus('all'); setPage(1); }} />}
                     </>}
                 />
             </div>

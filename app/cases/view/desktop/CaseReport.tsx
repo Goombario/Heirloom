@@ -131,7 +131,7 @@ export function CaseReport({ caseData, workspace, summaries }: {
                             <li key={c.Id} className={c.StruckAt ? 'case-print-struck' : undefined}>
                                 <span className="case-print-muted">{format.dateTime(new Date(c.CreatedAt), { dateStyle: 'medium', timeStyle: 'short' })}{c.UserName && ` · ${c.UserName}`} · </span>
                                 {c.Kind === 'conclusion' && <strong>{tCases('journal_conclusion')}: </strong>}
-                                <span className="case-print-body">{loggedEntryText(c, tCases) ?? c.Body}</span>
+                                <span className="case-print-body">{loggedEntryText(c, tCases, (id) => summaries.find((x) => x.lead.Id === id)?.lead.Question) ?? c.Body}</span>
                                 {c.citationLabel && <span className="case-print-muted"> · {c.citationLabel}</span>}
                                 {c.StruckAt && <div className="case-print-muted">{[c.StruckByName ? tCases('journal_struck_by', { name: c.StruckByName, date: day(c.StruckAt) }) : tCases('journal_struck', { date: day(c.StruckAt) }), c.StruckReason].filter(Boolean).join(' · ')}</div>}
                             </li>

@@ -373,7 +373,7 @@ export default function PhotoStage(props: PhotoStageProps) {
 
     // Pan (one pointer while zoomed) and pinch (two touches) on the active slide.
     const pointers = useRef(new Map<number, { x: number; y: number }>());
-    const panRef = useRef<{ x: number; y: number; moved: number } | null>(null);
+    const panRef = useRef<{ x: number; y: number; moved: number; el: HTMLElement; id: number; captured: boolean } | null>(null);
     const pinchRef = useRef<{ d0: number; s0: number } | null>(null);
     const suppressClick = useRef(false);
     const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
@@ -395,10 +395,11 @@ export default function PhotoStage(props: PhotoStageProps) {
         if (!isZoomed(zoomRef.current) || e.button > 0) return;
         if (tagMode && !spaceRef.current) return;
         if (startRef.current) return; // a face box is being drawn
-        panRef.current = { x: e.clientX, y: e.clientY, moved: 0 };
+        // The capture waits until the press moves: capturing at once retargets the
+        // click to the slide, so a face link under a zoomed photo never opened.
+        panRef.current = { x: e.clientX, y: e.clientY, moved: 0, el: e.currentTarget, id: e.pointerId, captured: false };
         suppressClick.current = false;
         setPanning(true);
-        e.currentTarget.setPointerCapture?.(e.pointerId);
     }
 
     function onSlidePointerMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -419,7 +420,10 @@ export default function PhotoStage(props: PhotoStageProps) {
         const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
         pan.x = e.clientX; pan.y = e.clientY;
         pan.moved += Math.abs(dx) + Math.abs(dy);
-        if (pan.moved > PAN_SLOP_PX) suppressClick.current = true;
+        if (pan.moved > PAN_SLOP_PX) {
+            suppressClick.current = true;
+            if (!pan.captured) { pan.captured = true; pan.el.setPointerCapture?.(pan.id); }
+        }
         applyZoom((z, box) => panBy(z, dx, dy, box), false);
     }
 
@@ -475,6 +479,15 @@ export default function PhotoStage(props: PhotoStageProps) {
         background: 'transparent',
         display: 'block' as const,
     };
+
+    // The face boxes' labels and outlines ride the zoomed photo's transform; this
+    // undoes it for them, so a name stays reading size instead of growing with the photo.
+    const unzoom = zoomed ? 1 / zoom.scale : 1;
+    const labelStyle = (above: boolean): React.CSSProperties => ({
+        ...(above ? { bottom: '100%' } : { top: '100%' }),
+        transform: `translate(-50%, ${(above ? -4 : 4) * unzoom}px) scale(${unzoom})`,
+        transformOrigin: above ? 'center bottom' : 'center top',
+    });
 
     // − / % / + / Fit at the right end of the top bar (#252 B). Same place browsing
     // and tagging; while tagging, Done tagging sits just left of them.
@@ -700,7 +713,7 @@ export default function PhotoStage(props: PhotoStageProps) {
                                                     {/* A link, not a popover: the face goes straight to the
                                                         person (#457). Focus reveals the box too, so keyboard
                                                         users are not tabbing through invisible targets. */}
-                                                    <a href={`/people/view?id=${tag.PersonId}`} aria-label={name}
+                                                    <a href={`/people/view?id=${tag.PersonId}`} aria-label={name} draggable={false}
                                                         tabIndex={tagMode ? -1 : undefined}
                                                         onFocus={() => { if (!tagMode) onHoverTag(tag.Id); }}
                                                         onBlur={() => { if (!tagMode) onHoverTag(null); }}
@@ -717,9 +730,9 @@ export default function PhotoStage(props: PhotoStageProps) {
                                                             onClick: (e: React.MouseEvent) => { if (hold.current.fired) { e.preventDefault(); hold.current.fired = false; } },
                                                         } : {})}
                                                         className="absolute inset-0 block p-0 rounded shadow-[0_0_0_1px_rgba(0,0,0,0.45)] focus-visible:outline-none"
-                                                        style={{ cursor: tagMode ? 'default' : 'pointer', border: `2px solid ${highlighted ? 'var(--color-ink-on-dark)' : 'rgba(255,255,255,0.85)'}`, background: 'transparent' }} />
+                                                        style={{ cursor: tagMode ? 'default' : 'pointer', border: `${2 * unzoom}px solid ${highlighted ? 'var(--color-ink-on-dark)' : 'rgba(255,255,255,0.85)'}`, background: 'transparent' }} />
                                                     <span className="pointer-events-none absolute left-1/2 whitespace-nowrap max-w-[160px] overflow-hidden text-ellipsis text-white text-xs leading-[1.4] px-[7px] py-[2px] rounded-[10px] bg-black/80"
-                                                        style={above ? { bottom: '100%', transform: 'translate(-50%,-4px)' } : { top: '100%', transform: 'translate(-50%,4px)' }}>
+                                                        style={labelStyle(above)}>
                                                         {name}
                                                     </span>
                                                 </div>
@@ -732,10 +745,11 @@ export default function PhotoStage(props: PhotoStageProps) {
                                                 <div key={`f${face.Id}`} className="absolute"
                                                     style={{ left: `${face.RegionX}%`, top: `${face.RegionY}%`, width: `${face.RegionW}%`, height: `${face.RegionH}%` }}>
                                                     <button type="button" aria-label={ft('who_is_this')} onClick={() => onFace(face.Id)}
+                                                        style={{ borderWidth: 2 * unzoom }}
                                                         className="absolute inset-0 block p-0 rounded border-2 border-dashed border-white/85 bg-white/5 shadow-[0_0_0_1px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:border-ink-on-dark" />
                                                     {overlayTags && (
                                                         <span className="pointer-events-none absolute left-1/2 whitespace-nowrap text-white text-xs leading-[1.4] px-[7px] py-[2px] rounded-[10px] bg-black/80 border border-dashed border-white/50"
-                                                            style={above ? { bottom: '100%', transform: 'translate(-50%,-4px)' } : { top: '100%', transform: 'translate(-50%,4px)' }}>
+                                                            style={labelStyle(above)}>
                                                             {ft('who_is_this')}
                                                         </span>
                                                     )}

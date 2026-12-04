@@ -60,6 +60,17 @@ export interface EvidencePanelProps {
     familyPhoto?: { current: boolean; onSet: () => void; onClear: () => void };
 }
 
+/**
+ * The rail title steps down a size as it gets longer, so a long caption or a
+ * camera filename fits in a line or two instead of filling three at 22px.
+ */
+function titleSize(text: string): string {
+    const longestWord = Math.max(0, ...text.split(/\s+/).map((w) => w.length));
+    if (text.length <= 24 && longestWord <= 16) return 'text-xl';
+    if (text.length <= 48 && longestWord <= 22) return 'text-lg';
+    return 'text-md';
+}
+
 export default function EvidencePanel(props: EvidencePanelProps) {
     const t = useTranslations('mediaLightbox');
     const ft = useTranslations('faceTags');
@@ -86,7 +97,7 @@ export default function EvidencePanel(props: EvidencePanelProps) {
                     // The title takes the rail's full width and wraps (camera filenames have no
                     // spaces, hence overflow-wrap:anywhere); Edit sits on the date row (#894).
                     <div className="flex flex-col gap-1">
-                        <div className="serif text-xl font-semibold leading-tight [overflow-wrap:anywhere] line-clamp-3" title={title || fallbackTitle}>{title || fallbackTitle}</div>
+                        <div className={`serif ${titleSize(title || fallbackTitle)} font-semibold leading-tight [overflow-wrap:anywhere] line-clamp-3`} title={title || fallbackTitle}>{title || fallbackTitle}</div>
                         {document && <div className="text-meta text-white/60 tabular-nums">{document.meta}</div>}
                         {(date || canEdit) && (
                             <div className="flex justify-between items-center gap-[10px]">

@@ -95,7 +95,7 @@ export function PhoneJournal({ cd, leads, openLeadId, lastFiled, onClearFiled, o
             ) : (
                 <ol className="m-0 p-0 list-none">
                     {visible.map((c) => {
-                        const logged = loggedEntryText(c, tCases);
+                        const logged = loggedEntryText(c, tCases, leadName);
                         const author = c.UserName || c.UserEmail || `#${c.UserId}`;
                         const struck = c.StruckAt != null;
                         const filedNames = (c.leadIds ?? []).map(leadName).filter(Boolean);

@@ -303,7 +303,8 @@ async function joinCasePeople(exec: Queryable, caseId: number, treeId: number, p
 async function addJournalEntry(exec: Queryable, entry: {
     caseId: number;
     userId: number;
-    kind: 'finding' | 'search' | 'request' | 'reply' | 'lead';
+    /** Null for a researcher's note, such as a settle's reason. */
+    kind: 'finding' | 'search' | 'request' | 'reply' | 'lead' | null;
     body: string;
     findingId?: number | null;
     requestId?: number | null;
@@ -382,8 +383,10 @@ export async function updateLead(exec: Queryable, caseId: number, treeId: number
 /**
  * Settles, reopens or drops a lead, logged in the journal under it. Settling waits
  * until none of its claims is undecided; a dropped lead's findings stay in the case.
+ * A settle's `note` (why it is settled) follows the logged line as a researcher's
+ * note filed under the lead.
  */
-export async function setLeadState(exec: Queryable, caseId: number, treeId: number, leadId: number, action: 'settle' | 'reopen' | 'drop', userId: number) {
+export async function setLeadState(exec: Queryable, caseId: number, treeId: number, leadId: number, action: 'settle' | 'reopen' | 'drop', userId: number, note: string | null = null) {
     const lead = await lockLead(exec, caseId, leadId);
     if (lead.dropped) throw new ValidationError('This lead was dropped');
     if (action === 'settle') {
@@ -400,6 +403,7 @@ export async function setLeadState(exec: Queryable, caseId: number, treeId: numb
     }
     const body = action === 'settle' ? 'settled' : action === 'reopen' ? 'reopened' : 'dropped';
     await addJournalEntry(exec, { caseId, userId, kind: 'lead', body, leadIds: [leadId] });
+    if (action === 'settle' && note) await addJournalEntry(exec, { caseId, userId, kind: null, body: note, leadIds: [leadId] });
     await touchCase(exec, caseId);
 }
 

@@ -1159,7 +1159,7 @@ export interface AddCommentInput { body: string; mediaId?: number | null; leadId
 
 // ---- The research workspace (#58, ADR 0045) ----
 export interface CaseLeadInput { question: string; fromYear?: number | null; toYear?: number | null; personIds?: number[]; }
-export type CaseLeadChange = { action: 'edit' } & CaseLeadInput | { action: 'settle' | 'reopen' | 'drop' };
+export type CaseLeadChange = { action: 'edit' } & CaseLeadInput | { action: 'settle'; note?: string | null } | { action: 'reopen' | 'drop' };
 export interface CaseClaimInput {
   what: string; personId?: number | null; personName?: string | null; says?: string | null;
   date?: string | null; place?: string | null; evidence?: CaseClaimEvidence | null;

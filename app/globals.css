@@ -690,7 +690,7 @@ body::after {
 
 /* Heading ramp (#687). Every heading is serif 600 except the sans eyebrow
    (.eyebrow). Owners: PageShell → .title / .title-record / .title-workspace;
-   DialogHeader + FormTopBarTitle → .title-dialog; SectionHeader → .section /
+   DialogHeader → .title-dialog; SectionHeader → .section /
    .rail-title / .eyebrow. Person's portrait hero alone uses .title-hero. */
 
 /* Page title — list and utility pages. */
@@ -3065,8 +3065,8 @@ html.dark .react-flow__minimap-mask {
 }
 .research-ws__journal-strip:hover { background: var(--color-hover-surface); color: var(--color-text); }
 .research-ws__journal-strip-label { writing-mode: vertical-rl; font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; }
-/* S1: in dark mode the journal sits on the page colour behind its hairline, like the leads column. */
-html.dark .research-ws__side { background: transparent; }
+/* The journal keeps its card surface in dark mode too, a step up from the page, so it
+   reads as its own panel beside the lead (S1 had put it on the page colour). */
 .research-ws__status:not([data-status='in_progress'])::before { background: rgba(255, 255, 255, 0.6); }
 .research-ws__status-btn { cursor: pointer; font-family: inherit; }
 .research-ws__status-btn:hover { background: rgba(0, 0, 0, 0.4); }

@@ -148,8 +148,14 @@ describe('the research workspace (#58)', () => {
 
         await expect(changeLeadService({ caseId, leadId, ...as(OWNER), body: { action: 'settle' } })).rejects.toThrow(/1 undecided/);
         await decideClaimService({ caseId, claimId, ...as(OWNER), body: { decision: 'accepted' } });
-        const settled = await changeLeadService({ caseId, leadId, ...as(OWNER), body: { action: 'settle' } });
+        const settled = await changeLeadService({ caseId, leadId, ...as(OWNER), body: { action: 'settle', note: '  The census and the baptism agree  ' } });
         expect(leadStatus(settled.workspace.leads[0], settled.workspace.findings, settled.workspace.requests)).toBe('settled');
+        // The settle's note follows its logged line, as a researcher's note filed under the lead.
+        const afterSettle = (await getCaseService({ id: caseId, ...as(OWNER) })).comments;
+        expect(afterSettle.slice(-2).map((c) => [c.Kind ?? null, c.Body, c.leadIds])).toEqual([
+            ['lead', 'settled', [leadId]],
+            [null, 'The census and the baptism agree', [leadId]],
+        ]);
 
         await expect(decideClaimService({ caseId, claimId, ...as(OWNER), body: { decision: 'rejected' } })).rejects.toThrow(/settled lead/);
         await expect(addClaimService({ caseId, findingId: record.id!, ...as(OWNER), body: { what: 'DEAT' } })).rejects.toThrow(/settled lead/);

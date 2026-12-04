@@ -29,7 +29,7 @@ import { yearsLabel } from '../desktop/LeadsRail';
 import type { ClaimConflict } from '../desktop/claims';
 import { PhoneLead } from './PhoneLead';
 import { AddNoteSheet, PhoneJournal, StrikeSheet } from './PhoneJournal';
-import { AboutCaseSheet, CaseMenuSheet, LeadMenuSheet, LeadsSheet, LogReplySheet, WhichHoldsSheet } from './PhoneSheets';
+import { AboutCaseSheet, CaseMenuSheet, LeadMenuSheet, LeadsSheet, LogReplySheet, SettleLeadSheet, WhichHoldsSheet } from './PhoneSheets';
 
 type SheetKind =
     | { kind: 'leads' } | { kind: 'lead-menu' } | { kind: 'case-menu' }
@@ -37,7 +37,8 @@ type SheetKind =
     | { kind: 'find'; leadId: number; start: FindStart } | { kind: 'record'; findingId: number }
     | { kind: 'close' } | { kind: 'note' } | { kind: 'strike'; note: CaseComment }
     | { kind: 'new-lead' } | { kind: 'edit-lead'; leadId: number } | { kind: 'about' } | { kind: 'edit-about' }
-    | { kind: 'add-media'; leadId: number } | { kind: 'export' } | { kind: 'drop'; leadId: number } | { kind: 'delete' };
+    | { kind: 'add-media'; leadId: number } | { kind: 'export' } | { kind: 'drop'; leadId: number } | { kind: 'delete' }
+    | { kind: 'settle'; leadId: number };
 
 /**
  * The phone research case (#135), built on the desktop workspace's model (#58):
@@ -105,7 +106,7 @@ export function PhoneWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?
             showSuccessToast(input.apply.length > 0 ? t('closed_with_changes', { count: input.apply.length }) : t('closed_toast'));
         }
     };
-    const leadChange = (leadId: number, action: 'settle' | 'reopen' | 'drop') =>
+    const leadChange = (leadId: number, action: 'reopen' | 'drop') =>
         ws.run(async () => (await client()).cases.changeLead(caseId, leadId, { action }, activeTreeId)).then(after);
 
     // The eyebrow: Research · status · Opened date, or Closed · outcome · date.
@@ -253,7 +254,7 @@ export function PhoneWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?
                     <LeadMenuSheet open={sheet?.kind === 'lead-menu'} summary={open} onClose={shut}
                         onEdit={() => setSheet({ kind: 'edit-lead', leadId: open.lead.Id })}
                         onAddMedia={() => setSheet({ kind: 'add-media', leadId: open.lead.Id })}
-                        onSettle={() => { void leadChange(open.lead.Id, 'settle'); }}
+                        onSettle={() => setSheet({ kind: 'settle', leadId: open.lead.Id })}
                         onReopen={() => { void leadChange(open.lead.Id, 'reopen'); }}
                         onDrop={() => setSheet({ kind: 'drop', leadId: open.lead.Id })} />
                 )}
@@ -271,6 +272,13 @@ export function PhoneWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?
                 {sheet?.kind === 'which' && (
                     <WhichHoldsSheet conflict={sheet.conflict} onClose={shut}
                         onDecide={(claim, decision) => { void ws.run(async () => (await client()).cases.decideClaim(caseId, claim.Id, decision, activeTreeId)); }} />
+                )}
+                {sheet?.kind === 'settle' && (
+                    <SettleLeadSheet question={leads.find((l) => l.Id === sheet.leadId)?.Question ?? ''} onClose={shut}
+                        onSettle={async (note) => {
+                            const leadId = sheet.leadId;
+                            return after(await ws.run(async () => (await client()).cases.changeLead(caseId, leadId, { action: 'settle', note }, activeTreeId)));
+                        }} />
                 )}
                 {sheet?.kind === 'reply' && (
                     <LogReplySheet request={sheet.request} onClose={shut}

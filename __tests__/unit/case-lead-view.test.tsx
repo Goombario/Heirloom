@@ -141,6 +141,14 @@ describe('loggedEntryText (#58)', () => {
         expect(loggedEntryText(c(null, 'A note'), tCases)).toBeNull();
         expect(loggedEntryText(c('conclusion', 'Answer'), tCases)).toBeNull();
     });
+
+    it('names the lead a lead line is about when it can', () => {
+        const settled = { Kind: 'lead', Body: 'settled', leadIds: [4] } as CaseComment;
+        const names = (id: number) => (id === 4 ? 'Who were Ada’s parents?' : null);
+        expect(loggedEntryText(settled, tCases, names)).toBe('Settled lead: “Who were Ada’s parents?”');
+        expect(loggedEntryText({ ...settled, leadIds: [9] }, tCases, names)).toBe('Lead settled');
+        expect(loggedEntryText(settled, tCases)).toBe('Lead settled');
+    });
 });
 
 describe('LeadsRail (#58)', () => {

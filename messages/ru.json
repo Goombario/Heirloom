@@ -176,7 +176,10 @@
     "change_toasts_label": "Изменения",
     "search_people_and_families": "Искать людей и семьи",
     "pagination": "Страницы",
-    "order": "Порядок"
+    "order": "Порядок",
+    "filters_button": "Фильтры",
+    "filters_active": "{count, plural, one {# фильтр включён} few {# фильтра включено} many {# фильтров включено} other {# фильтра включено}}",
+    "clear_all": "Очистить всё"
   },
   "upload": {
     "set_primary": "Сделать основной",
@@ -771,8 +774,6 @@
     "sourced_count": "{sourced} из {total} с источником",
     "updated_ago": "Изменено {when}",
     "dup_parents": "Родители: {names}",
-    "filters_button": "Фильтры",
-    "filters_active": "{count, plural, one {# фильтр включён} few {# фильтра включено} many {# фильтров включено} other {# фильтра включено}}",
     "filter_opt_any": "Любые",
     "filter_opt_has": "Есть",
     "filter_opt_none": "Нет",
@@ -817,7 +818,6 @@
     "next": "Вперёд →",
     "page_pos": "{current} / {total}",
     "new_partnership": "Добавить союз",
-    "filter_all": "Все",
     "filter_marriages": "Браки",
     "filter_civil": "Гражданские союзы",
     "filter_commonlaw": "Сожительство",
@@ -958,7 +958,9 @@
     "find_or_add": "Найти или добавить человека",
     "type_saved": "Тип семьи сохранён",
     "family_photo_alt": "Фото семьи: {family}",
-    "ages_hint": "Возраст тогда: {ages}."
+    "ages_hint": "Возраст тогда: {ages}.",
+    "filter_type": "Тип",
+    "filter_state": "Статус"
   },
   "geocodingPrompt": {
     "title": "Искать места в интернете?",
@@ -2142,7 +2144,6 @@
     "loading": "Загрузка...",
     "load_error": "Не удалось загрузить дела — обновите страницу",
     "retry": "Повторить",
-    "filter_all": "Все",
     "filter_in_progress": "В работе",
     "filter_on_hold": "На паузе",
     "filter_closed": "Закрытые",
@@ -2248,6 +2249,10 @@
     "journal_lead_settled": "Зацепка решена",
     "journal_lead_reopened": "Зацепка открыта снова",
     "journal_lead_dropped": "Зацепка отброшена",
+    "journal_lead_added_named": "Зацепка добавлена: «{lead}»",
+    "journal_lead_settled_named": "Зацепка решена: «{lead}»",
+    "journal_lead_reopened_named": "Зацепка открыта снова: «{lead}»",
+    "journal_lead_dropped_named": "Зацепка отброшена: «{lead}»",
     "journal_finding": "Найден документ: {title}",
     "journal_search": "Поиск: {searched}, ничего не найдено",
     "journal_request": "Запрошено: {asked}",
@@ -2308,7 +2313,8 @@
     "leads_settled": "Решено {settled} из {total}",
     "cases_count": "{count, plural, one {# дело в этом древе} few {# дела в этом древе} many {# дел в этом древе} other {# дела в этом древе}}",
     "count_of": "{filtered} из {total}",
-    "search_label": "Искать дела"
+    "search_label": "Искать дела",
+    "filter_any": "Любой"
   },
   "importExport": {
     "export_preparing": "Подготовка экспорта…",
@@ -3629,7 +3635,7 @@
     "kind_aft": "После",
     "kind_bet": "Между",
     "kind_from": "С",
-    "about_label": "Приблизительно",
+    "about_label": "Прибл.",
     "placeholder": "напр. 15 марта 1945",
     "alias_abt": "около, ок, прибл",
     "alias_bef": "до, ранее",
@@ -4027,6 +4033,10 @@
     "settled_note": "Эта зацепка решена. Её решения заблокированы; откройте её снова, чтобы изменить их.",
     "edit_lead": "Изменить зацепку",
     "settle_lead": "Решить",
+    "settle_lead_title": "Решить эту зацепку",
+    "settle_note": "Какой вывод? (необязательно)",
+    "settle_note_placeholder": "Например, перепись и запись о крещении сходятся в годе рождения",
+    "settle_note_hint": "Запись попадёт в журнал под этой зацепкой. Решённая зацепка блокирует свои решения; откройте её снова, чтобы их изменить.",
     "reopen_lead": "Открыть снова",
     "drop_lead": "Отбросить зацепку",
     "settle_blocked": "{count, plural, one {Сначала решите # утверждение} few {Сначала решите # утверждения} many {Сначала решите # утверждений} other {Сначала решите # утверждения}}",

@@ -59,8 +59,7 @@ the source of truth when this guide and the stylesheet disagree.
 
 **Text Hierarchy:**
 - Headings follow the ramp in `design-system.md` (#687): page title `.title` (28),
-  record title `.title-record` (32), dialog and form-bar title `DialogHeader` /
-  `FormTopBarTitle` (22), sections and rails through `SectionHeader`. Never hand-type heading sizes.
+  record title `.title-record` (32), dialog title `DialogHeader` (22), sections and rails through `SectionHeader`. Never hand-type heading sizes.
 - Text sizes come from the ramp: `text-xs` 11, `text-meta` 12, `text-sm` 13, `text-base` 14,
   `text-md` 16. `ds/no-arbitrary-font-size` blocks new `text-[Npx]` classes.
 - Person names are serif when the name is a card's title, and on the v1.1 desktop pages also in

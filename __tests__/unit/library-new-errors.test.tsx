@@ -24,7 +24,7 @@ vi.mock('next-intl', () => ({
     useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 // The source-field component is not under test; this keeps the fixture focused
-// on the page's save/error boundary.
+// on the dialog's save/error boundary.
 vi.mock('@/app/components/SourceFields', () => ({
     SourceFields: ({ value, onChange }: { value: { Title: string }; onChange: (patch: { Title: string }) => void }) => (
         <input
@@ -39,7 +39,7 @@ vi.mock('@/app/components/SourceFields', () => ({
     },
 }));
 
-import NewSourcePage from '@/app/library/new/page';
+import { NewSourceDialog } from '@/app/library/NewSourceDialog';
 
 describe('new source save errors', () => {
     beforeEach(() => {
@@ -50,10 +50,9 @@ describe('new source save errors', () => {
 
     it('renders a translated generic error instead of the raw save failure', async () => {
         const user = userEvent.setup();
-        render(<NewSourcePage />);
+        render(<NewSourceDialog open treeId={7} onClose={vi.fn()} onCreated={vi.fn()} />);
         await user.type(screen.getByRole('textbox', { name: 'source title' }), 'A fictional source');
-        // Desktop bar and phone footer both render in jsdom (CSS picks one, #807).
-        await user.click(screen.getAllByRole('button', { name: 'library.save_source' })[0]);
+        await user.click(screen.getByRole('button', { name: 'library.save_source' }));
 
         await waitFor(() => expect(screen.getByText('common.error_generic')).toBeInTheDocument());
         expect(screen.queryByText('PGlite: relation Sources does not exist')).not.toBeInTheDocument();
