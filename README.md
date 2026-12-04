@@ -32,6 +32,10 @@ media volume in one click:
   and as a list, with optional place lookup through the Photon geocoder.
 - **Research cases**: track an open question with a research journal, citations and
   attached photos.
+- **Record search**: turn a fact into a search on free record sites such as FamilySearch,
+  Find a Grave, FreeBMD and Library and Archives Canada. Each site is a link you open;
+  Heirloom never fetches or scrapes them. The site list is data, so adding or fixing a site
+  is a small edit ([how](docs/research-sites.md)).
 - **Data checks**: dates that contradict each other or look unlikely, such as a child born
   long after a parent's death, someone who is their own ancestor, or a person marked living
   who was born too long ago.
@@ -117,7 +121,8 @@ Open [http://localhost:3010](http://localhost:3010). Your data stays in that bro
    ```
 
 For working in several branches at once, Windows notes and the test prerequisites, see
-[docs/worktree-development.md](docs/worktree-development.md).
+[docs/worktree-development.md](docs/worktree-development.md). To add, fix or remove a
+record search site, see [docs/research-sites.md](docs/research-sites.md).
 
 ## Development
 
