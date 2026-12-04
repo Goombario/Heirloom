@@ -69,6 +69,7 @@ export {
   Minus,           // Zoom out (lightbox, #252)
   Maximize2,       // Fit the fan chart to the window (#376)
   Download,        // Download action
+  Printer,         // PDF or print (#410)
   Upload,          // Choose a file to import
   Cloud,           // Google Drive backup section
   CloudUpload,     // Back up to Drive

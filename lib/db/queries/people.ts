@@ -788,3 +788,23 @@ export async function getFanFacts(treeId: number): Promise<FanFactsRow[]> {
     );
     return result.rows as FanFactsRow[];
 }
+
+export interface PedigreeFactsRow {
+    Id: number;
+    BirthDate: string | null;
+    BirthPlace: string | null;
+    DeathDate: string | null;
+    DeathPlace: string | null;
+}
+
+/** Every person's birth and death date and place, for the pedigree chart's boxes (#410). */
+export async function getPedigreeFacts(treeId: number): Promise<PedigreeFactsRow[]> {
+    const result = await query(
+        `SELECT p."Id", p."BirthDate", ${factPlaceTextSql(factPlaceColumnFor('BirthPlace'), 'p')} AS "BirthPlace",
+            p."DeathDate", ${factPlaceTextSql(factPlaceColumnFor('DeathPlace'), 'p')} AS "DeathPlace"
+         FROM "People" p
+         WHERE p."TreeId" = $1`,
+        [treeId]
+    );
+    return result.rows as PedigreeFactsRow[];
+}

@@ -58,7 +58,7 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
         setFitViewVersion((v) => v + 1); // reframe — each card size has a different extent
     }, []);
 
-    const { exportAsJPEG, exportWith, isExporting, setReactFlowInstance, containerRef } = useTreeExport();
+    const { exportAsJPEG, captureTree, exportWith, isExporting, setReactFlowInstance, containerRef } = useTreeExport();
 
     // A chart that draws one direction only (the fan chart, #376) pins every load
     // to it, whatever the URL, the saved view or the server's suggestion says.
@@ -314,6 +314,7 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
         handleModeChange,
         handleExport,
         exportWith,
+        captureTree,
         isExporting,
         setReactFlowInstance,
         containerRef,

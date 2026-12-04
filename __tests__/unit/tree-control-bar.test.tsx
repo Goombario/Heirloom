@@ -14,7 +14,7 @@ const display: TreeDisplayProps = {
     orientation: 'vertical', onOrientationChange: vi.fn(),
     barZoomThreshold: 0.5, onBarZoomThresholdChange: vi.fn(),
     depth: 3, maxDepth: 3, onDepthCommit: vi.fn(), showAges: false, onShowAgesChange: vi.fn(), showStatus: true, onShowStatusChange: vi.fn(), colorblind: false, onColorblindChange: vi.fn(),
-    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', chart: 'tree', fanShape: 'half', onFanShapeChange: vi.fn(), fanGenerations: 5, onFanGenerationsChange: vi.fn(), fanColour: 'lines', onFanColourChange: vi.fn(), fanYears: true, onFanYearsChange: vi.fn(), fanSweep: 180, onFanSweepChange: vi.fn(), hourglassUp: 4, onHourglassUpChange: vi.fn(), hourglassDown: 2, onHourglassDownChange: vi.fn(),
+    secondNameType: null, onSecondNameTypeChange: vi.fn(), underName: 'dates', onUnderNameChange: vi.fn(), spacing: 'normal', onSpacingChange: vi.fn(), arrangement: 'compact', onArrangementChange: vi.fn(), showGaps: true, onShowGapsChange: vi.fn(), stepFamilies: false, onStepFamiliesChange: vi.fn(), stepChildren: false, onStepChildrenChange: vi.fn(), mutePartners: false, onMutePartnersChange: vi.fn(), view: 'descendants', chart: 'tree', fanShape: 'half', onFanShapeChange: vi.fn(), fanGenerations: 5, onFanGenerationsChange: vi.fn(), fanColour: 'lines', onFanColourChange: vi.fn(), fanYears: true, onFanYearsChange: vi.fn(), fanSweep: 180, onFanSweepChange: vi.fn(), hourglassUp: 4, onHourglassUpChange: vi.fn(), hourglassDown: 2, onHourglassDownChange: vi.fn(), pedigreeGenerations: 4, onPedigreeGenerationsChange: vi.fn(), pedigreeBoxes: 'full', onPedigreeBoxesChange: vi.fn(), pedigreeNumbers: true, onPedigreeNumbersChange: vi.fn(),
 };
 
 function search(): ReturnType<typeof useTreeSearch> {
@@ -31,7 +31,7 @@ function renderBar(over: Partial<React.ComponentProps<typeof TreeControlBar>> = 
         mode: 'descendants', ready: true, canViewDescendants: true, canViewAncestors: false, canFocus: true,
         onModeChange: vi.fn(),
         currentPersonInfo: { id: 7, name: 'Agnes Whitfield', isRoot: true, isLeaf: false, hasAncestors: false, hasDescendants: true, isIsolated: false },
-        rootFace: null, onBringIntoView: vi.fn(), canExport: true, onExport: vi.fn(), isExporting: false,
+        rootFace: null, onBringIntoView: vi.fn(), canExport: true, onExport: vi.fn(), onPrint: vi.fn(), isExporting: false,
         selectedRootId: 7, search: search(), display, ...over,
     };
     render(<NextIntlClientProvider locale="en" messages={en}><TreeControlBar {...props} /></NextIntlClientProvider>);

@@ -7,7 +7,7 @@ import { Button, SegmentedControl, cx } from '@/app/components/ui';
 import { useMenuKeyboard } from '@/app/components/ui/useMenuKeyboard';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { useTree } from '@/app/contexts/TreeContext';
-import { ArrowDownFromLine, ArrowUpToLine, Check, ChevronDown, Crosshair, Download, Target } from '@/lib/icons';
+import { ArrowDownFromLine, ArrowUpToLine, Check, ChevronDown, Crosshair, Download, Printer, Target } from '@/lib/icons';
 import type { TreeChart } from './useTreeDisplayPrefs';
 import { initialsFromName } from '@/lib/utils/initials';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
@@ -33,7 +33,7 @@ export interface TreeRootFace {
  */
 export function TreeControlBar({
     mode, ready, canViewDescendants, canViewAncestors, canFocus, onModeChange,
-    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, isExporting, selectedRootId, search, display,
+    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, onPrint, isExporting, selectedRootId, search, display,
 }: {
     mode: TreeMode;
     ready: boolean;
@@ -46,6 +46,8 @@ export function TreeControlBar({
     onBringIntoView: () => void;
     canExport: boolean;
     onExport: () => void;
+    /** PDF or print (#410 X1). */
+    onPrint: () => void;
     isExporting: boolean;
     selectedRootId: number | null;
     search: ReturnType<typeof useTreeSearch>;
@@ -69,25 +71,14 @@ export function TreeControlBar({
         title: ready && !can ? why : undefined,
         disabled: !(ready && can),
     }));
-    const exportLabel = isExporting ? t('exporting') : t('export_jpeg');
+    const exportLabel = isExporting ? t('exporting') : t('export');
 
     return (
         <div className="dark-island tree-control-bar shrink-0 px-4 py-2 bg-[color:var(--color-hero-bg)]">
             <h1 className="sr-only">{tn('tree')}</h1>
             <div className="flex items-center gap-2.5 min-w-0">
                 <TreeFindField search={search} ready={ready} selectedRootId={selectedRootId} variant="bar" />
-                {canExport && (
-                    <button
-                        type="button"
-                        onClick={onExport}
-                        disabled={isExporting || !ready}
-                        aria-label={exportLabel}
-                        title={exportLabel}
-                        className="grid place-items-center w-8 h-8 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-text cursor-pointer hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <Download className={iconClass} aria-hidden="true" />
-                    </button>
-                )}
+                {canExport && <ExportMenu label={exportLabel} disabled={isExporting || !ready} onImage={onExport} onPrint={onPrint} />}
 
                 <span className="h-6 w-px shrink-0 bg-[color:var(--color-border)] mx-1" aria-hidden="true" />
 
@@ -293,6 +284,7 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
         { v: 'tree', l: t('chart_tree'), d: t('chart_tree_desc'), icon: <CardTreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
         { v: 'fan', l: t('chart_fan'), d: t('chart_fan_desc'), icon: <FanIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
         { v: 'hourglass', l: t('chart_hourglass'), d: t('chart_hourglass_desc'), icon: <HourglassIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+        { v: 'pedigree', l: t('chart_pedigree'), d: t('chart_pedigree_desc'), icon: <PedigreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
     ];
     const current = items.find((i) => i.v === chart) ?? items[0];
 
@@ -350,6 +342,101 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
                                 <span className="block text-meta text-text-muted">{i.d}</span>
                             </span>
                             {i.v === chart && <Check className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
+                        </button>
+                    ))}
+                </div>,
+                document.body,
+            )}
+        </>
+    );
+}
+
+/**
+ * Export (#410 X1): the picture as before, or PDF or print with paper, pages and a
+ * title block. A menu anchored under the bar's export button.
+ */
+function ExportMenu({ label, disabled, onImage, onPrint }: { label: string; disabled: boolean; onImage: () => void; onPrint: () => void }) {
+    const t = useTranslations('treeView');
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+    const menuId = useId();
+    const close = (returnFocus: boolean) => {
+        setOpen(false);
+        if (returnFocus) trigger.current?.focus();
+    };
+    const onMenuKey = useMenuKeyboard({ open, menuRef: menu, onClose: close });
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: PointerEvent) => {
+            const target = e.target as Node;
+            if (trigger.current?.contains(target) || menu.current?.contains(target)) return;
+            setOpen(false);
+        };
+        const onResize = () => setOpen(false);
+        document.addEventListener('pointerdown', onDown);
+        window.addEventListener('resize', onResize);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            window.removeEventListener('resize', onResize);
+        };
+    }, [open]);
+
+    const items = [
+        { key: 'image', l: t('export_image'), d: t('export_image_desc'), icon: <Download className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />, run: onImage },
+        { key: 'print', l: t('export_print'), d: t('export_print_desc'), icon: <Printer className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />, run: onPrint },
+    ];
+
+    return (
+        <>
+            <button
+                ref={trigger}
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? menuId : undefined}
+                aria-haspopup="menu"
+                aria-label={label}
+                title={label}
+                disabled={disabled}
+                onClick={() => {
+                    if (open) { setOpen(false); return; }
+                    const r = trigger.current?.getBoundingClientRect();
+                    if (r) setPos({ top: r.bottom + 6, left: r.left });
+                    setOpen(true);
+                }}
+                className={cx(
+                    'grid place-items-center w-8 h-8 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-text cursor-pointer hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed',
+                    open && 'bg-surface-2',
+                )}
+            >
+                <Download className="w-4 h-4" aria-hidden="true" />
+            </button>
+            {open && pos && createPortal(
+                <div
+                    ref={menu}
+                    id={menuId}
+                    role="menu"
+                    aria-label={t('export')}
+                    onKeyDown={onMenuKey}
+                    className="fixed z-50 w-72 flex flex-col gap-0.5 rounded-lg border border-border bg-card p-1.5 shadow-[var(--shadow-float)] text-text"
+                    style={{ top: pos.top, left: pos.left }}
+                >
+                    {items.map((i) => (
+                        <button
+                            key={i.key}
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            onClick={() => { close(false); i.run(); }}
+                            className="flex items-start gap-2.5 w-full text-left rounded-md px-2.5 py-2 cursor-pointer hover:bg-hover-surface focus-ring-inset"
+                        >
+                            {i.icon}
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-sm font-semibold">{i.l}</span>
+                                <span className="block text-meta text-text-muted">{i.d}</span>
+                            </span>
                         </button>
                     ))}
                 </div>,

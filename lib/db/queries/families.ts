@@ -769,3 +769,23 @@ export async function getFamilyEndDates(treeId: number): Promise<Map<number, str
     );
     return new Map((result.rows as { FamilyId: number; Date: string }[]).map((r) => [r.FamilyId, r.Date]));
 }
+
+export interface FamilyMarriageRow {
+    Partner1Id: number | null;
+    Partner2Id: number | null;
+    MarriageDate: string | null;
+    MarriagePlace: string | null;
+}
+
+/** Each couple's marriage date and place, for the pedigree chart's boxes (#410). */
+export async function getFamilyMarriages(treeId: number): Promise<FamilyMarriageRow[]> {
+    const result = await query(
+        `SELECT f."Partner1Id", f."Partner2Id", f."MarriageDate",
+            ${factPlaceTextSql(factPlaceColumnFor('MarriagePlace'), 'f')} AS "MarriagePlace"
+         FROM "Families" f
+         WHERE f."TreeId" = $1 AND f."Partner1Id" IS NOT NULL AND f."Partner2Id" IS NOT NULL
+         ORDER BY f."Id"`,
+        [treeId]
+    );
+    return result.rows as FamilyMarriageRow[];
+}

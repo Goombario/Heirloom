@@ -8,6 +8,7 @@ import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type 
 import { cx } from '@/app/components/ui/cx';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement, type TreeOrientation } from '@/lib/tree/geometry';
 import { FAN_LOOK_COLOURS, FAN_RESEARCH_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_HALF_SWEEP_STEP, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import { PEDIGREE_BOXES, PEDIGREE_MAX_GENERATIONS, PEDIGREE_MIN_GENERATIONS, type PedigreeBoxes } from '@/lib/tree/pedigree';
 import { HOURGLASS_DOWN_MAX, HOURGLASS_DOWN_MIN, HOURGLASS_UP_MAX, HOURGLASS_UP_MIN } from '@/lib/tree/hourglass';
 import { TREE_CHARTS, type TreeChart } from './useTreeDisplayPrefs';
 
@@ -118,6 +119,14 @@ export interface TreeDisplayProps {
     onHourglassUpChange: (v: number) => void;
     hourglassDown: number;
     onHourglassDownChange: (v: number) => void;
+    /** The pedigree's generations (counting the start person), box words and numbers (#410). */
+    pedigreeGenerations: number;
+    onPedigreeGenerationsChange: (v: number) => void;
+    pedigreeBoxes: PedigreeBoxes;
+    /** Absent on a phone, where the boxes always show names and years. */
+    onPedigreeBoxesChange?: (v: PedigreeBoxes) => void;
+    pedigreeNumbers: boolean;
+    onPedigreeNumbersChange: (v: boolean) => void;
 }
 
 /** Each "Second name" choice's label: the person page's own name-type words. */
@@ -143,6 +152,7 @@ export function TreeDisplayControls({
     underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
     chart, onChartChange, fanShape, onFanShapeChange, fanGenerations, onFanGenerationsChange, fanColour, onFanColourChange, fanYears, onFanYearsChange,
     fanSweep, onFanSweepChange, hourglassUp, onHourglassUpChange, hourglassDown, onHourglassDownChange,
+    pedigreeGenerations, onPedigreeGenerationsChange, pedigreeBoxes, onPedigreeBoxesChange, pedigreeNumbers, onPedigreeNumbersChange,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -180,6 +190,30 @@ export function TreeDisplayControls({
             />
         </div>
     );
+
+    // The pedigree (#410): Generations as a slider, like the fan's, then what the boxes show.
+    if (chart === 'pedigree') {
+        return (
+            <>
+                {chartSwitch}
+                <RangeRow label={t('fan_generations')} value={pedigreeGenerations} min={PEDIGREE_MIN_GENERATIONS} max={PEDIGREE_MAX_GENERATIONS} onChange={onPedigreeGenerationsChange} />
+                {onPedigreeBoxesChange && (
+                    <div>
+                        <div className="eyebrow mb-2">{t('pedigree_boxes')}</div>
+                        <SegmentedControl
+                            fullWidth
+                            aria-label={t('pedigree_boxes')}
+                            value={pedigreeBoxes}
+                            onChange={(v) => onPedigreeBoxesChange(v as PedigreeBoxes)}
+                            options={PEDIGREE_BOXES.map((v) => ({ v, l: t(`pedigree_boxes_${v}`) }))}
+                        />
+                    </div>
+                )}
+                <DisplaySwitch label={t('pedigree_numbers')} checked={pedigreeNumbers} onChange={onPedigreeNumbersChange} />
+                {onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+            </>
+        );
+    }
 
     // The hourglass (#409): the fan's colour and years above, two Generations below.
     if (chart === 'hourglass') {
@@ -479,7 +513,7 @@ function RangeRow({ label, value, min, max, onChange }: { label: string; value: 
 }
 
 /** One on/off row in the Display controls. */
-function DisplaySwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function DisplaySwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
     const labelId = useId();
     return (
         <button

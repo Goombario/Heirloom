@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, PAGE_COLUMN, SegmentedControl, cx } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
-import { SlidersHorizontal } from '@/lib/icons';
+import { Printer, SlidersHorizontal } from '@/lib/icons';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
 import { chartDirectionRule, type TreeMode, type TreePersonInfo } from './tree-page-helpers';
 import type { useTreeSearch } from './useTreeSearch';
@@ -17,7 +17,7 @@ type Search = ReturnType<typeof useTreeSearch>;
 
 export function TreeHeader({
     mode, ready, canViewDescendants, canViewAncestors, canFocus, onModeChange,
-    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, isExporting, selectedRootId, search, display,
+    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, onPrint, isExporting, selectedRootId, search, display,
 }: {
     mode: TreeMode;
     /** False until the tree data lands — the chrome renders first, so its controls
@@ -34,6 +34,7 @@ export function TreeHeader({
     onBringIntoView: () => void;
     canExport: boolean;
     onExport: () => void;
+    onPrint: () => void;
     isExporting: boolean;
     selectedRootId: number | null;
     search: Search;
@@ -61,7 +62,7 @@ export function TreeHeader({
     if (isMobile) {
         return (
             <MobileTreeFrame mode={mode} ready={ready} modeOptions={modeOptions.map(({ icon: _icon, ...o }) => o)} onModeChange={onModeChange}
-                currentPersonInfo={currentPersonInfo} canExport={canExport} onExport={onExport} isExporting={isExporting}
+                currentPersonInfo={currentPersonInfo} canExport={canExport} onExport={onExport} onPrint={onPrint} isExporting={isExporting}
                 selectedRootId={selectedRootId} search={search} display={display} />
         );
     }
@@ -71,7 +72,7 @@ export function TreeHeader({
         return (
             <TreeControlBar mode={mode} ready={ready} canViewDescendants={canViewDescendants} canViewAncestors={canViewAncestors}
                 canFocus={canFocus} onModeChange={onModeChange} currentPersonInfo={currentPersonInfo} rootFace={rootFace}
-                onBringIntoView={onBringIntoView} canExport={canExport} onExport={onExport} isExporting={isExporting}
+                onBringIntoView={onBringIntoView} canExport={canExport} onExport={onExport} onPrint={onPrint} isExporting={isExporting}
                 selectedRootId={selectedRootId} search={search} display={display} />
         );
     }
@@ -144,6 +145,13 @@ export function TreeHeader({
                             <span className="hidden lg:inline ml-1">
                                 {isExporting ? t('exporting') : t('export_jpeg')}
                             </span>
+                        </Button>
+                    )}
+                    {canExport && (
+                        <Button variant="outline" onClick={onPrint} disabled={isExporting || !ready} title={t('export_print')} size="sm" className="shrink-0"
+                            icon={<Printer className="w-4 h-4" aria-hidden="true" />}>
+                            <span className="hidden lg:inline">{t('export_print')}</span>
+                            <span className="sr-only lg:hidden">{t('export_print')}</span>
                         </Button>
                     )}
                 </div>

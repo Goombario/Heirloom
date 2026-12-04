@@ -33,11 +33,17 @@ import { RelativeFinder, type RelativePick } from './RelativeFinder';
 import type { FanChartHandle } from '@/app/components/tree/FanChart';
 import { FAN_DEFAULT_GENERATIONS, FAN_DEFAULT_GENERATIONS_PHONE, FAN_HALF_SWEEP, ringRadii } from '@/lib/tree/fan';
 import { HOURGLASS_DOWN_DEFAULT, HOURGLASS_DOWN_DEFAULT_PHONE, HOURGLASS_UP_DEFAULT, layoutHourglass } from '@/lib/tree/hourglass';
-import { useHourglassDescendants } from './useHourglassDescendants';
+import { useExtraTree } from './useExtraTree';
+import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
+import { usePedigreeFacts } from './usePedigreeFacts';
+import type { PedigreeChartHandle } from '@/app/components/tree/PedigreeChart';
+import { PEDIGREE_DEFAULT_GENERATIONS, PEDIGREE_DEFAULT_GENERATIONS_PHONE } from '@/lib/tree/pedigree';
+import { TreePrintDialog, type TreePrintView } from './TreePrintDialog';
 import { useFanFacts } from './useFanFacts';
 import { FanPanelNote } from './FanPanelNote';
 
 const FanChart = dynamic(() => import('@/app/components/tree/FanChart'), { ssr: false });
+const PedigreeChart = dynamic(() => import('@/app/components/tree/PedigreeChart'), { ssr: false });
 
 const TreeVisualization = dynamic(() => import('@/app/components/tree/TreeVisualization'), {
   ssr: false,
@@ -59,15 +65,20 @@ function TreePageContent() {
     showGaps, setShowGaps, stepFamilies, setStepFamilies, stepChildren, setStepChildren, mutePartners, setMutePartners,
     chart, setChart, fanShape, setFanShape, fanGenerations: storedFanGenerations, setFanGenerations, fanColour, setFanColour, fanYears, setFanYears, fanSweep, setFanSweep,
     hourglassUp: storedHourglassUp, setHourglassUp, hourglassDown: storedHourglassDown, setHourglassDown,
+    pedigreeGenerations: storedPedigreeGenerations, setPedigreeGenerations, pedigreeBoxes, setPedigreeBoxes, pedigreeNumbers, setPedigreeNumbers,
   } = useTreeDisplayPrefs();
   // The ring charts (#376, #409) draw the ancestors tree as a fan; the hourglass adds descendants under it.
   const hourglass = chart === 'hourglass';
   const fan = chart === 'fan' || hourglass;
+  // The pedigree (#410) draws the same ancestors tree as boxes.
+  const pedigree = chart === 'pedigree';
+  // Every chart but the tree: centred on one person, ancestors loaded, double-click re-centres.
+  const centred = chart !== 'tree';
   const data = useTreeData({ lockMode: chart !== 'tree' ? 'ancestors' : undefined });
   const {
     treeData, loading, error, retry, mode, selectedRootId, selectedPersonId, isSavingTree,
     isExporting, fitViewVersion, containerRef, selectPerson, setSelectedPersonId,
-    handlePersonClick, navigateTree, handleSidebarDataChanged, handleModeChange, handleExport, exportWith, setReactFlowInstance,
+    handlePersonClick, navigateTree, handleSidebarDataChanged, handleModeChange, handleExport, exportWith, captureTree, setReactFlowInstance,
     displayTree, displayFocusTrees, depth, maxDepth, setDepth, refit,
     orientation, setOrientation,
     barZoomThreshold, setBarZoomThreshold,
@@ -107,6 +118,7 @@ function TreePageContent() {
   // "How are they related?" (#256): Shift-click, or the panel's button then a click.
   // Desktop only: the phone tree has no panel button and no Shift key.
   const { activeTreeId } = useTree();
+  const treeName = useActiveTreeName();
   const relating = useTreeRelate({ panelId: selectedPersonId, treeId: activeTreeId });
   // The fan's research views (#394): fetched only while one is on, again after edits.
   const [factsVersion, setFactsVersion] = useState(0);
@@ -140,8 +152,8 @@ function TreePageContent() {
   // On the fan chart Focus here re-centres the fan (not for its centre person), and there is no Check relation.
   const menuActions = (id: number): TreePersonMenuActions => ({
     open: () => { if (guardNavigation()) router.push(`/people/view?id=${id}`); },
-    focus: !fan ? () => { guardedPersonSelect(id); } : id !== treeData?.tree.id ? () => fanRecentre(id) : undefined,
-    relate: isMobile || fan ? undefined : () => relating.startPicking(id),
+    focus: !centred ? () => { guardedPersonSelect(id); } : id !== treeData?.tree.id ? () => fanRecentre(id) : undefined,
+    relate: isMobile || centred ? undefined : () => relating.startPicking(id),
     quickEdit: canEdit ? () => {
       if (!guardNavigation()) return;
       if (selectedPersonId !== id) handlePersonClick(id);
@@ -167,17 +179,20 @@ function TreePageContent() {
   // The hourglass (#409): the fan's half circle above, the descendants below, each with its own Generations.
   const hourglassUp = storedHourglassUp ?? HOURGLASS_UP_DEFAULT;
   const hourglassDown = storedHourglassDown ?? (isMobile ? HOURGLASS_DOWN_DEFAULT_PHONE : HOURGLASS_DOWN_DEFAULT);
-  const descendants = useHourglassDescendants(hourglass, selectedRootId, activeTreeId, factsVersion);
+  const descendants = useExtraTree(hourglass, selectedRootId, activeTreeId, 'descendants', factsVersion);
+  const pedigreeGenerations = storedPedigreeGenerations ?? (isMobile ? PEDIGREE_DEFAULT_GENERATIONS_PHONE : PEDIGREE_DEFAULT_GENERATIONS);
+  const pedigreeFacts = usePedigreeFacts(pedigree && pedigreeBoxes === 'full' && !isMobile, activeTreeId, factsVersion);
+  const pedigreeRef = useRef<PedigreeChartHandle>(null);
   const hourglassBelow = useMemo(() => (hourglass && descendants ? layoutHourglass(descendants, {
     generations: hourglassDown,
     core: ringRadii(1)[1],
     pillText: (s) => (s.marriageYear ? t('hourglass_with_married', { name: s.name, year: s.marriageYear }) : t('hourglass_with', { name: s.name })),
   }) : null), [hourglass, descendants, hourglassDown, t]);
-  const centreLabel = hourglass ? t('hourglass_centre_here') : t('fan_centre_here');
+  const centreLabel = hourglass ? t('hourglass_centre_here') : pedigree ? t('pedigree_centre_here') : t('fan_centre_here');
   const fanRef = useRef<FanChartHandle>(null);
   const [fanFitVersion, setFanFitVersion] = useState(0);
   useEffect(() => {
-    if (fan && treeData && mode !== 'ancestors' && selectedRootId != null) handleModeChange('ancestors');
+    if (centred && treeData && mode !== 'ancestors' && selectedRootId != null) handleModeChange('ancestors');
   });
   // Double-click, or the panel's "Centre the fan here": the fan redraws around them.
   const fanRecentre = useCallback((personId: number) => {
@@ -186,11 +201,30 @@ function TreePageContent() {
     navigateTree(personId, 'ancestors');
   }, [guardNavigation, setSelectedPersonId, navigateTree]);
   const exportCurrent = () => {
-    if (fan && fanRef.current && selectedRootId != null) {
-      const handle = fanRef.current;
-      void exportWith(() => handle.exportJpeg(), selectedRootId);
-    } else handleExport();
+    const handle = pedigree ? pedigreeRef.current : fan ? fanRef.current : null;
+    if (handle && selectedRootId != null) void exportWith(() => handle.exportJpeg(), selectedRootId);
+    else if (!centred) handleExport();
   };
+
+  // PDF or print (#410 X1): the pedigree from the ancestors tree (fetched when
+  // another direction is on), or the chart on screen as one fitted sheet.
+  const [printOpen, setPrintOpen] = useState(false);
+  const printAncestors = useExtraTree(printOpen && mode !== 'ancestors', selectedRootId, activeTreeId, 'ancestors', factsVersion);
+  const printRoot = mode === 'ancestors' ? treeData?.tree ?? null : printAncestors;
+  const printView = useMemo((): TreePrintView | null => {
+    if (pedigree || !treeData) return null;
+    const name = treeData.tree.name;
+    if (fan) {
+      const handle = fanRef;
+      return {
+        label: t(`chart_${chart}`),
+        title: hourglass ? t('print_family_of', { name }) : t('print_ancestors_of', { name }),
+        capture: () => (handle.current ? handle.current.exportJpeg() : Promise.reject(new Error('Fan chart not mounted'))),
+      };
+    }
+    const title = mode === 'descendants' ? t('print_descendants_of', { name }) : mode === 'ancestors' ? t('print_ancestors_of', { name }) : t('print_family_of', { name });
+    return { label: t('chart_tree'), title, capture: captureTree };
+  }, [pedigree, fan, hourglass, chart, mode, treeData, t, captureTree]);
 
   const phase = useLoadPhase(loading);
 
@@ -202,7 +236,7 @@ function TreePageContent() {
     setReactFlowInstance(instance);
   }, [setReactFlowInstance]);
   const bringIntoView = useCallback(() => {
-    if (fan) { setFanFitVersion((v) => v + 1); return; }
+    if (centred) { setFanFitVersion((v) => v + 1); return; }
     const flow = flowRef.current;
     if (!flow || selectedRootId == null) return;
     const node = flow.getNodes().find((n) => (n.data as { person?: { id?: number } } | undefined)?.person?.id === selectedRootId);
@@ -211,7 +245,7 @@ function TreePageContent() {
     const x = (inner?.internals.positionAbsolute.x ?? node.position.x) + (node.measured?.width ?? 0) / 2;
     const y = (inner?.internals.positionAbsolute.y ?? node.position.y) + (node.measured?.height ?? 0) / 2;
     flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), READABLE_ZOOM), duration: 300 });
-  }, [selectedRootId, fan]);
+  }, [selectedRootId, centred]);
 
   const currentPersonInfo = treeData?.allPeople?.find(p => p.id === selectedRootId);
   const allPeople = treeData?.allPeople;
@@ -280,6 +314,12 @@ function TreePageContent() {
     onHourglassUpChange: setHourglassUp,
     hourglassDown,
     onHourglassDownChange: (v) => { setHourglassDown(v); setFanFitVersion((n) => n + 1); },
+    pedigreeGenerations,
+    onPedigreeGenerationsChange: (v) => { setPedigreeGenerations(v); setFanFitVersion((n) => n + 1); },
+    pedigreeBoxes,
+    onPedigreeBoxesChange: isMobile ? undefined : (v) => { setPedigreeBoxes(v); setFanFitVersion((n) => n + 1); },
+    pedigreeNumbers,
+    onPedigreeNumbersChange: setPedigreeNumbers,
   };
 
   return (
@@ -297,6 +337,7 @@ function TreePageContent() {
         onBringIntoView={bringIntoView}
         canExport={activePermission !== 'view'}
         onExport={exportCurrent}
+        onPrint={() => setPrintOpen(true)}
         isExporting={isExporting}
         selectedRootId={selectedRootId}
         search={search}
@@ -313,10 +354,10 @@ function TreePageContent() {
             <PersonSidebar
               personId={selectedPersonId}
               onClose={() => setSelectedPersonId(null)}
-              onFocusPerson={fan ? fanRecentre : guardedPersonSelect}
-              focusLabel={fan ? centreLabel : undefined}
+              onFocusPerson={centred ? fanRecentre : guardedPersonSelect}
+              focusLabel={centred ? centreLabel : undefined}
               onDataChanged={onTreeEdited}
-              onRelate={fan ? undefined : relating.startPicking}
+              onRelate={centred ? undefined : relating.startPicking}
               focusNameKey={focusNameKey}
               note={fan ? <FanPanelNote personId={selectedPersonId} colour={fanColour} facts={fanFacts.facts} checks={fanFacts.checks} /> : undefined}
             />
@@ -361,7 +402,26 @@ function TreePageContent() {
                 onRetry={retry}
               />
             )}
-            {fan ? (
+            {pedigree ? (
+              mode === 'ancestors' ? (
+                <PedigreeChart
+                  ref={pedigreeRef}
+                  tree={treeData.tree}
+                  generations={pedigreeGenerations}
+                  boxes={pedigreeBoxes}
+                  numbers={pedigreeNumbers}
+                  gaps={canAddParent && showGaps}
+                  facts={pedigreeFacts}
+                  selectedId={selectedPersonId}
+                  onSelect={guardedSidebarSelect}
+                  onRecentre={fanRecentre}
+                  onPersonMenu={setMenu}
+                  onAddParent={canAddParent ? onAddParent : undefined}
+                  onBackgroundClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
+                  fitVersion={fanFitVersion}
+                />
+              ) : <div className="h-full p-2" role="status" aria-busy="true" aria-label={t('loading')} />
+            ) : fan ? (
               mode === 'ancestors' ? (
                 <FanChart
                   ref={fanRef}
@@ -426,7 +486,7 @@ function TreePageContent() {
                 name={menuPerson.name}
                 lifespan={menuPerson.lifespan}
                 actions={menuActions(menu.personId)}
-                focusLabel={fan ? centreLabel : undefined}
+                focusLabel={centred ? centreLabel : undefined}
                 onClose={() => setMenu(null)}
                 onReopen={setMenu}
               />
@@ -467,6 +527,16 @@ function TreePageContent() {
         </div>
       </div>
 
+      {printOpen && printRoot && (
+        <TreePrintDialog
+          open
+          onClose={() => setPrintOpen(false)}
+          root={printRoot}
+          treeName={treeName}
+          treeId={activeTreeId}
+          view={printView}
+        />
+      )}
       <TreeOverlays isSavingTree={isSavingTree} isExporting={isExporting} />
     </PageShell>
   );

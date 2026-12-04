@@ -51,7 +51,7 @@ export interface HourglassCard {
   adopted: boolean;
 }
 
-export interface HourglassPill {
+interface HourglassPill {
   partner: Spouse;
   /** Centre x and top y. */
   x: number;
@@ -59,7 +59,7 @@ export interface HourglassPill {
   w: number;
 }
 
-export interface HourglassEdge {
+interface HourglassEdge {
   d: string;
   dashed: boolean;
 }
