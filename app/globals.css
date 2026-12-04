@@ -2480,6 +2480,38 @@ html.dark .react-flow__minimap-mask {
   fill: rgba(12, 10, 9, 0.7) !important;
 }
 
+/* React Flow themes its own chrome only through its colorMode prop, which the
+   tree doesn't use (the app's dark mode is html.dark), so in dark mode the zoom
+   controls stayed white with inherited near-white icons, and the attribution
+   link sat in a white box. Feed its variables the app's tokens in both modes. */
+.tree-canvas {
+  --xy-controls-button-background-color: var(--color-card);
+  --xy-controls-button-background-color-hover: var(--color-hover-surface);
+  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-color-hover: var(--color-text);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-controls-box-shadow: var(--shadow-card);
+  --xy-attribution-background-color: color-mix(in srgb, var(--color-card) 80%, transparent);
+}
+/* With the minimap showing (md and up, and not on very large trees), the link
+   tucks into the minimap's bottom-right corner instead of the screen's: the
+   panel margin plus the minimap's 1px border, and its 8px corner less that
+   border. Both are .react-flow__panel.right, so they slide together when the
+   person panel opens. */
+@media (min-width: 768px) {
+  .tree-canvas .react-flow:has(.react-flow__minimap) .react-flow__attribution {
+    margin: 16px;
+    border-top-left-radius: 4px;
+    border-bottom-right-radius: 7px;
+  }
+}
+.tree-canvas .react-flow__attribution a {
+  color: var(--color-text-muted);
+}
+.tree-canvas .react-flow__attribution a:hover {
+  text-decoration: underline;
+}
+
 /* MapLibre popups — MapLibre hardcodes a white background with inherited text
    colour, so in dark mode the inherited near-white text sits on white and is
    invisible. Theme the popup with the app's surface/text variables so it reads
