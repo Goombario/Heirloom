@@ -16,6 +16,7 @@ import LocalDataSection from '@/app/components/LocalDataSection';
 import TreesSection from '@/app/components/options/TreesSection';
 import KeyboardSection from '@/app/components/options/KeyboardSection';
 import UpdatesSection from '@/app/components/options/UpdatesSection';
+import TextSizeSetting from '@/app/components/options/TextSizeSetting';
 import { useUpdates } from '@/app/components/updates/UpdateProvider';
 import EraseAllSummary from '@/app/components/options/EraseAllSummary';
 import { isGeocodingEnabled, setGeocodingEnabled } from '@/lib/geocode/prefs';
@@ -282,6 +283,7 @@ export default function OptionsPage() {
                                     {t('theme_system_note')}
                                 </p>
                             </div>
+                            <TextSizeSetting />
                         </Card>
 
                         <Card id="accessibility" pad={false} className="p-6">

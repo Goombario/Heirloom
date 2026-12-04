@@ -51,8 +51,11 @@ const THEN: KeyToken = { sep: 'then' };
 const OR: KeyToken = { sep: 'or' };
 const PLUS: KeyToken = { sep: 'plus' };
 
-/** The cheatsheet, in its two columns: Go to on the left, the rest on the right. */
-export function cheatsheet(mac: boolean): CheatGroup[] {
+/**
+ * The cheatsheet, in its two columns: Go to on the left, the rest on the right.
+ * `desktop` adds the desktop app's text size keys (Ctrl/⌘ + = − 0).
+ */
+export function cheatsheet(mac: boolean, desktop = false): CheatGroup[] {
     const mod = mac ? '⌘' : 'Ctrl';
     const alt = mac ? '⌥' : 'Alt';
     return [
@@ -70,6 +73,7 @@ export function cheatsheet(mac: boolean): CheatGroup[] {
                 { id: 'cheatsheet', labelKey: 'show_shortcuts', labelNs: 'shortcuts', keys: [K('?'), OR, K(mod), PLUS, K('/')] },
                 { id: 'search', labelKey: 'search', labelNs: 'shortcuts', keys: [K(mod), PLUS, K('K'), OR, K('/')] },
                 { id: 'escape', labelKey: 'close', labelNs: 'shortcuts', keys: [K('Esc')] },
+                ...(desktop ? [{ id: 'text-size', labelKey: 'text_size', labelNs: 'shortcuts' as const, keys: [K(mod), PLUS, K('='), K('−'), K('0')] }] : []),
             ],
         },
         {

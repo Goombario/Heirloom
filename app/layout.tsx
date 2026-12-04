@@ -19,6 +19,7 @@ import { PageNoticeProvider } from "./components/ui/PageNotice";
 import DbWarmup from "./components/DbWarmup";
 import RegisterServiceWorker from "./components/RegisterServiceWorker";
 import DesktopWindowFit from "./components/DesktopWindowFit";
+import DesktopZoom from "./components/DesktopZoom";
 import { AppToaster } from "./components/ui";
 import BackgroundJobsTab from "./components/media/BackgroundJobsTab";
 import { UnsavedChangesProvider } from "./components/UnsavedChangesProvider";
@@ -155,6 +156,7 @@ export default function RootLayout({
                 <DbWarmup />
                 <RegisterServiceWorker />
                 <DesktopWindowFit />
+                <DesktopZoom />
                 <GlobalSearch />
                 <KeyboardShortcuts />
                 {/* New person / New family over any page (it reads the URL, hence Suspense). */}

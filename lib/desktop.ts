@@ -73,7 +73,7 @@ export function desktopMinLogicalSize(devicePixelRatio: number, scaleFactor: num
  * The minimum never exceeds the monitor; a screen too small for the desktop
  * layout keeps the phone layout rather than a window larger than the screen.
  */
-export async function fitDesktopMinSize(): Promise<void> {
+async function fitDesktopMinSize(): Promise<void> {
   const { currentMonitor, getCurrentWindow, LogicalSize } = await import('@tauri-apps/api/window');
   const win = getCurrentWindow();
   const scale = await win.scaleFactor();
@@ -88,4 +88,49 @@ export async function fitDesktopMinSize(): Promise<void> {
   const size = (await win.innerSize()).toLogical(scale);
   if (size.width >= min.width && size.height >= min.height) return;
   await win.setSize(new LogicalSize(Math.max(size.width, min.width), Math.max(size.height, min.height)));
+}
+
+/**
+ * Resolves once `window.devicePixelRatio` differs from `from`, or after
+ * `timeoutMs`. A webview zoom set through Tauri lands after its promise
+ * resolves, so a refit waits for the page to see the new ratio.
+ */
+export function waitForDevicePixelRatio(from: number, timeoutMs = 500): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const check = () => {
+      if (window.devicePixelRatio !== from || performance.now() - start >= timeoutMs) resolve();
+      else requestAnimationFrame(check);
+    };
+    check();
+  });
+}
+
+let resolutionQuery: MediaQueryList | undefined;
+let refitQueue: Promise<void> = Promise.resolve();
+
+function onResolutionChange(): void {
+  void refitDesktopWindow();
+}
+
+/**
+ * Fit the window minimum to the current zoom (#85), then watch for the next
+ * display-scale change (a text-scale change, or a move to a monitor with another
+ * scale). WebKitGTK does not fire that media query for a page zoom, so a zoom
+ * change calls this itself. Refits run one at a time, in call order, so a
+ * startup fit can't land after the fit for a saved zoom.
+ */
+export function refitDesktopWindow(): Promise<void> {
+  resolutionQuery?.removeEventListener('change', onResolutionChange);
+  resolutionQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  resolutionQuery.addEventListener('change', onResolutionChange);
+  // The window still works at its configured minimum if a fit fails.
+  refitQueue = refitQueue.then(() => fitDesktopMinSize()).catch(() => {});
+  return refitQueue;
+}
+
+/** Stop watching for display-scale changes. */
+export function stopWatchingResolution(): void {
+  resolutionQuery?.removeEventListener('change', onResolutionChange);
+  resolutionQuery = undefined;
 }

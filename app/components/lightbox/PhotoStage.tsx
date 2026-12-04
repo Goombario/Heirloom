@@ -351,7 +351,8 @@ export default function PhotoStage(props: PhotoStageProps) {
                 setSpaceHeld(true);
                 return;
             }
-            if (!readLetterShortcuts()) return;
+            // Ctrl/⌘ with these keys is the page zoom (the desktop app's text size).
+            if (!readLetterShortcuts() || e.ctrlKey || e.metaKey) return;
             if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomStep(1); }
             else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomStep(-1); }
             else if (e.key === '0') { e.preventDefault(); zoomFit(); }

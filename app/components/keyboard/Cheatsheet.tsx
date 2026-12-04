@@ -9,6 +9,7 @@ import { Keyboard, Search } from '@/lib/icons';
 import { cheatsheet, type CheatGroup, type KeyToken } from '@/lib/keyboard/shortcuts';
 import { Kbd } from './Kbd';
 import { useIsMac } from './useKeyboardPrefs';
+import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
 
 /**
  * The keyboard shortcuts list (#32, cheatsheet option A): a centred two-column
@@ -24,6 +25,7 @@ export function Cheatsheet({ open, onClose, lettersOn }: { open: boolean; onClos
     const [filter, setFilter] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
     const mac = useIsMac();
+    const desktop = useIsDesktopApp();
     const mod = mac ? '⌘' : 'Ctrl';
 
     // The filter box takes focus once the dialog has placed its own.
@@ -36,10 +38,10 @@ export function Cheatsheet({ open, onClose, lettersOn }: { open: boolean; onClos
     const groups = useMemo(() => {
         const q = filter.trim().toLocaleLowerCase();
         const label = (r: CheatGroup['rows'][number]) => (r.labelNs === 'nav' ? tn(r.labelKey) : t(r.labelKey));
-        return cheatsheet(mac)
+        return cheatsheet(mac, desktop)
             .map((g) => ({ ...g, rows: g.rows.filter((r) => !q || label(r).toLocaleLowerCase().includes(q)).map((r) => ({ ...r, label: label(r) })) }))
             .filter((g) => g.rows.length > 0);
-    }, [filter, mac, t, tn]);
+    }, [filter, mac, desktop, t, tn]);
     // Each opening starts with an empty filter.
     const close = () => { setFilter(''); onClose(); };
     const left = groups.filter((g) => g.id === 'go');
