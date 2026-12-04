@@ -19,7 +19,7 @@ export async function GET() {
     }
 }
 
-/** POST /api/members — invite a Google address as a member or admin. No email is sent. */
+/** POST /api/members — invite an email address as a member or admin. No email is sent. */
 export async function POST(request: NextRequest) {
     if (isDesktopMode()) return DESKTOP_DISABLED();
     try {

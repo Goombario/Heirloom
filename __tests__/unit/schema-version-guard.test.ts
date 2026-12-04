@@ -141,7 +141,10 @@ import { SCHEMA_VERSION } from '@/lib/db/init-schema';
 //   People-list queries per tree.
 // v78 — "SortableYear" reads B.C. and years under four digits as cards show them
 //   (#315), through the new "PlainSortYear" helper. No DDL, functions only.
-const EXPECTED_FINGERPRINT = '01a02eef304b65f45af8b888e47a4d4b98e808a6f8a0dd721ee9715c5855ee0e';
+// v79 — sign-in methods (#76, ADR 0061): "SignInMethods" (provider + subject per
+//   user), "Users"."GoogleId" nullable, and the one-time backfill from it. The hosted
+//   "Members" binding moves from Google account to user in init-membership.ts.
+const EXPECTED_FINGERPRINT = '9aadc7b22e7d744ce0be66bb3f2ef7de1b5471af8c3490022e5153470a5fb5f2';
 
 function schemaFingerprint(): string {
   const src = readFileSync(

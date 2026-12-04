@@ -28,7 +28,7 @@ const TREE_CASE: Record<RunningAs, 'browser' | 'desktop' | 'server'> = {
 
 const noSubscribe = () => () => {};
 const PHONE_FLAT = 'max-md:border-x-0 max-md:rounded-none max-md:shadow-none';
-const SECTIONS = ['google_signin', 'drive', 'maps', 'google_pages', 'never', 'removing'] as const;
+const SECTIONS = ['google_signin', 'other_signin', 'drive', 'maps', 'google_pages', 'never', 'removing'] as const;
 
 function Section({ title, tag, children }: { title: string; tag?: ReactNode; children: ReactNode }) {
   return (

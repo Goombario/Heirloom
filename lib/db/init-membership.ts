@@ -17,8 +17,10 @@ const LOG_ACTIONS_SQL = LOG_ACTIONS.map((a) => `'${a}'`).join(', ');
  * stops it shipping without one.
  *
  * - "Members": one row per invited address. `invited` rows have no user; the first
- *   verified Google sign-in binds the row to that `Users` row and Google account
- *   and makes it `active`. Revoking keeps the row so Restore access works.
+ *   sign-in with that verified address binds the row to that `Users` row and makes
+ *   it `active` (ADR 0061: bound to the user, whichever sign-in method they use;
+ *   "GoogleId" is a legacy column no longer read or written). Revoking keeps the
+ *   row so Restore access works.
  * - "MemberLog": the admin log. Never the tree audit log, never undoable.
  * - "MembershipMeta": one-off markers, such as the AUTH_ALLOWED_EMAILS seed, and the
  *   default per-person media limit an admin saved (#292).
@@ -39,11 +41,11 @@ export async function initializeMembershipSchema(db: DbExecutor): Promise<void> 
       "ActivatedAt" TIMESTAMPTZ,
       "LastSignInAt" TIMESTAMPTZ,
       "RevokedAt" TIMESTAMPTZ,
-      -- An invitation is bound to nobody; every other row is bound to one user and
-      -- one Google account, which is how the person is matched from then on.
+      -- An invitation is bound to nobody; every other row is bound to one user,
+      -- which is how the person is matched from then on (ADR 0061).
       CONSTRAINT "members_bound" CHECK (
-        ("Status" = 'invited' AND "UserId" IS NULL AND "GoogleId" IS NULL)
-        OR ("Status" <> 'invited' AND "UserId" IS NOT NULL AND "GoogleId" IS NOT NULL)
+        ("Status" = 'invited' AND "UserId" IS NULL)
+        OR ("Status" <> 'invited' AND "UserId" IS NOT NULL)
       ),
       CONSTRAINT "members_email_normalized" CHECK ("Email" = lower(btrim("Email")) AND "Email" <> '')
     );
@@ -88,6 +90,25 @@ export async function initializeMembershipSchema(db: DbExecutor): Promise<void> 
       END IF;
     END $$;
   `);
+  // v79 (#76, ADR 0061): a row is bound to a user, no longer to a Google account,
+  // so a person can sign in with any of their methods. An instance made before
+  // has the older rule that needed "GoogleId": replace it once.
+  await db.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conrelid = '"Members"'::regclass AND conname = 'members_bound'
+           AND pg_get_constraintdef(oid) LIKE '%GoogleId%'
+      ) THEN
+        ALTER TABLE "Members" DROP CONSTRAINT "members_bound";
+        ALTER TABLE "Members" ADD CONSTRAINT "members_bound" CHECK (
+          ("Status" = 'invited' AND "UserId" IS NULL)
+          OR ("Status" <> 'invited' AND "UserId" IS NOT NULL)
+        );
+      END IF;
+    END $$;
+  `);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS "MembershipMeta" (
@@ -119,21 +140,21 @@ export async function reconcileMembership(db: DbExecutor): Promise<void> {
     let count = 0;
     for (const email of new Set(allowed ?? [])) {
       const user = (await db.query(
-        `SELECT "Id", "GoogleId" FROM "Users" WHERE lower("Email") = $1 ORDER BY "Id" LIMIT 1`,
+        `SELECT "Id" FROM "Users" WHERE lower("Email") = $1 ORDER BY "Id" LIMIT 1`,
         [email],
-      )).rows[0] as { Id: number; GoogleId: string } | undefined;
+      )).rows[0] as { Id: number } | undefined;
       // A user already bound to another row (a second address for one account) stays out.
       const bound = user
-        ? (await db.query(`SELECT 1 FROM "Members" WHERE "UserId" = $1 OR "GoogleId" = $2`, [user.Id, user.GoogleId])).rows.length > 0
+        ? (await db.query(`SELECT 1 FROM "Members" WHERE "UserId" = $1`, [user.Id])).rows.length > 0
         : false;
       const inserted = await db.query(
-        `INSERT INTO "Members" ("Email", "UserId", "GoogleId", "Role", "Status", "Origin", "ActivatedAt")
-         VALUES ($1, $2, $3, 'member', $4, 'seed', $5)
+        `INSERT INTO "Members" ("Email", "UserId", "Role", "Status", "Origin", "ActivatedAt")
+         VALUES ($1, $2, 'member', $3, 'seed', $4)
          ON CONFLICT ("Email") DO NOTHING
          RETURNING "Id"`,
         user && !bound
-          ? [email, user.Id, user.GoogleId, 'active', new Date().toISOString()]
-          : [email, null, null, 'invited', null],
+          ? [email, user.Id, 'active', new Date().toISOString()]
+          : [email, null, 'invited', null],
       );
       if (inserted.rows.length > 0) count++;
     }

@@ -64,6 +64,7 @@ describe('media import recovery state', () => {
   beforeEach(async () => {
     await query(`TRUNCATE "AuditLog", "MediaImportItem", "MediaLink", "MediaBlob", "MediaThumb", "Media", "Trees", "Users" RESTART IDENTITY CASCADE`);
     await query(`INSERT INTO "Users" ("Id", "Email", "GoogleId") VALUES (1, 'recovery@example.test', 'local-web')`);
+    await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES (1, 'local', 'local-web')`);
     __resetLocalUserCache();
     await query(`INSERT INTO "Trees" ("Id", "OwnerId", "Name") VALUES (1, 1, 'Recovery')`);
     const mediaRows = await query(`INSERT INTO "Media" ("UserId", "TreeId", "Title") VALUES (1, 1, 'pending'), (1, 1, 'ready') RETURNING "Id"`);

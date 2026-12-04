@@ -2999,6 +2999,24 @@ html.dark .react-flow__minimap-mask {
   mask-position: center;
   filter: blur(0.4px);
 }
+/* From the lg breakpoint (#76, mockup F1/F2) the title sits in an ink navy hero on the
+   left, the hero's diagonal gradient as on the person pages, with white words, the
+   lighter copper rule and the watch drawn in white. Below lg the hero is
+   `display: contents` and none of this applies. */
+@media (min-width: 1024px) {
+  .auth-hero {
+    background: linear-gradient(140deg, color-mix(in srgb, var(--color-hero-tint) 30%, var(--color-hero-bg)), var(--color-hero-bg) 60%);
+    color: #fff;
+  }
+  .auth-hero .auth-title { color: #fff; font-size: 64px; }
+  .auth-hero .auth-title-sm { font-size: 44px; }
+  .auth-hero .auth-eyebrow { color: rgba(255, 255, 255, 0.75); }
+  .auth-hero .auth-tagline { color: rgba(255, 255, 255, 0.85); }
+  .auth-hero .auth-rule { background: #C6702A; }
+  .auth-hero .auth-watch { background: #fff; opacity: 0.16; left: -220px; top: 22%; }
+  .auth-hero .auth-colophon { color: rgba(255, 255, 255, 0.72); }
+  .auth-hero .auth-colophon a { color: #C3CEDC; }
+}
 
 /* S5: the Research case workspace (board KsNav): a full-width bar, then three
    full-height panes split by hairlines instead of floating cards. */

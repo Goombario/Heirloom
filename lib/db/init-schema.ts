@@ -24,7 +24,7 @@ export interface DbExecutor {
  * `__tests__/unit/schema-version-guard.test.ts` fingerprints the function below
  * and fails if it changes, to stop a schema edit shipping without a bump here.
  */
-export const SCHEMA_VERSION = 78;
+export const SCHEMA_VERSION = 79;
 
 /** FTM's typed `_FREL` / `_MREL` values as a case-insensitive regex alternation. */
 const MAPPED_FTM_VALUES = Object.keys(FTM_VALUE_TO_CHILD_RELATIONSHIP)
@@ -2361,6 +2361,42 @@ export async function initializeSchema(pool: DbExecutor): Promise<void> {
     );
   `);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_savedsearch_user_tree ON "SavedSearch" ("UserId", "TreeId", "Page");`);
+
+  // v79 (#76, ADR 0061): one person, several ways to sign in. A row is one sign-in
+  // method of a user: the provider ('google', later 'microsoft-entra-id' or an OIDC
+  // provider; 'local' for the built-in user of the static and desktop builds) and
+  // the provider's stable id for the account. Who a person is comes from this
+  // table now, never from "Users"."GoogleId", which stays only for the backfill
+  // below and for rows written by older versions.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS "SignInMethods" (
+      "Id" SERIAL PRIMARY KEY,
+      "UserId" INTEGER NOT NULL REFERENCES "Users"("Id") ON DELETE CASCADE,
+      "Provider" TEXT NOT NULL CHECK (btrim("Provider") <> ''),
+      "Subject" TEXT NOT NULL CHECK ("Subject" <> ''),
+      "Email" TEXT,
+      "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "LastUsedAt" TIMESTAMPTZ
+    );
+  `);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_signinmethods_provider_subject ON "SignInMethods" ("Provider", "Subject");`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_signinmethods_user ON "SignInMethods" ("UserId");`);
+  // A user made from now on may have no Google account at all.
+  await pool.query(`ALTER TABLE "Users" ALTER COLUMN "GoogleId" DROP NOT NULL;`);
+  // Every user with a "GoogleId" and no method yet gets one, so nobody signs in
+  // again: Google accounts as 'google', the built-in users as 'local'. Only users
+  // with no method at all, so a method removed later is never brought back, and
+  // rows written by older versions or test seeds still carry over. Idempotent.
+  await pool.query(`
+    INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email")
+    SELECT u."Id",
+           CASE WHEN u."GoogleId" IN ('desktop-local', 'local-web') THEN 'local' ELSE 'google' END,
+           u."GoogleId", u."Email"
+      FROM "Users" u
+     WHERE u."GoogleId" IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM "SignInMethods" s WHERE s."UserId" = u."Id")
+    ON CONFLICT ("Provider", "Subject") DO NOTHING;
+  `);
 
   // ── v23: normalise legacy raw-GEDCOM Events."Date" values (#400) ────────────
   // Runs last: it only needs "Events", and keeping it at the end means a failure

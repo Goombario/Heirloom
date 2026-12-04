@@ -5,7 +5,7 @@ import type { MemberListRow, MemberRole } from '@/lib/db/queries/members';
 import { formatMediaBytes } from '@/lib/media/format-bytes';
 import { MemberActionError } from './useMembers';
 
-/** The name a row goes by: the person's Google name once they've signed in, else the address. */
+/** The name a row goes by: the name their sign-in gave once they've signed in, else the address. */
 export function memberName(m: Pick<MemberListRow, 'Name' | 'Email'>): string {
   return m.Name?.trim() || m.Email;
 }

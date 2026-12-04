@@ -67,6 +67,7 @@ describe('import reuses a photo already in the tree with the same bytes (#858)',
   beforeEach(async () => {
     await truncateAllTables(db);
     await query(`INSERT INTO "Users" ("Id", "Email", "GoogleId") VALUES (1, 'reuse@example.test', 'local-web')`);
+    await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES (1, 'local', 'local-web')`);
     __resetLocalUserCache();
     await query(`INSERT INTO "Trees" ("Id", "OwnerId", "Name") VALUES (1, 1, 'Reuse')`);
   });

@@ -8,7 +8,7 @@ It runs three ways from the same code:
 
 | Flavour | Where data lives | Sign-in | Good for |
 | --- | --- | --- | --- |
-| **Hosted server** (Docker, for example on Railway) | PostgreSQL and a media folder on your server | Google accounts you invite | Several people sharing trees from any device |
+| **Hosted server** (Docker, for example on Railway) | PostgreSQL and a media folder on your server | Google, Microsoft or an organization's own accounts you invite | Several people sharing trees from any device |
 | **Static site** (any static host) | Each visitor's own browser (PostgreSQL compiled to WebAssembly) | None | One person, no server to run |
 | **Desktop app** (Windows and Linux) | The computer it is installed on | None | One person, offline |
 
@@ -55,7 +55,7 @@ media volume in one click:
 - [Next.js](https://nextjs.org/) 16 (App Router), React 19 and TypeScript
 - [PostgreSQL](https://www.postgresql.org/) on the hosted server; [PGlite](https://pglite.dev/)
   (PostgreSQL in WebAssembly) in the static site and desktop app
-- [Auth.js](https://authjs.dev/) v5 with Google sign-in (hosted server only)
+- [Auth.js](https://authjs.dev/) v5 with Google, Microsoft and OpenID Connect sign-in (hosted server only)
 - [Tailwind CSS](https://tailwindcss.com/) 4
 - [React Flow](https://reactflow.dev/) and [d3-hierarchy](https://d3js.org/d3-hierarchy) for
   the tree, [MapLibre GL JS](https://maplibre.org/) for maps
@@ -95,9 +95,9 @@ Open [http://localhost:3010](http://localhost:3010). Your data stays in that bro
      -p 5432:5432 postgres:16-alpine
    ```
 
-2. Copy the example environment and fill in `AUTH_SECRET`, the Google OAuth client
-   (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) and `DATABASE_URL`. The comments in the file, and
-   [SELF_HOSTING.md](SELF_HOSTING.md#google-oauth-client), explain each one.
+2. Copy the example environment and fill in `AUTH_SECRET`, at least one sign-in provider (the
+   Google OAuth client is `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`) and `DATABASE_URL`. The
+   comments in the file, and [SELF_HOSTING.md](SELF_HOSTING.md#sign-in-providers), explain each one.
 
    ```bash
    cp .env.example .env.local

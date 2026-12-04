@@ -24,11 +24,10 @@ import { ValidationError } from '@/lib/validation';
 
 export interface MembersCaller {
     id: number;
-    googleId: string;
 }
 
 const ROLES: readonly MemberRole[] = ['admin', 'member'];
-/** Loose on purpose: Google decides what an address is. This only catches typos. */
+/** Loose on purpose: the sign-in provider decides what an address is. This only catches typos. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL = 320;
 
@@ -39,7 +38,7 @@ function hostedOnly(): void {
 /** Throws AccessError unless the caller is an active admin. */
 export async function requireAdmin(caller: MembersCaller): Promise<void> {
     hostedOnly();
-    const access = await getMemberAccess(caller.id, caller.googleId);
+    const access = await getMemberAccess(caller.id);
     if (access.status !== 'active' || access.role !== 'admin') {
         throw new AccessError('Only an admin can manage members');
     }
@@ -48,7 +47,7 @@ export async function requireAdmin(caller: MembersCaller): Promise<void> {
 /** For the menus: whether to show Members. False rather than an error for anyone else. */
 export async function getMyMembershipService(caller: MembersCaller): Promise<{ isAdmin: boolean }> {
     if (process.env.DESKTOP_MODE === 'true') return { isAdmin: false };
-    const access = await getMemberAccess(caller.id, caller.googleId);
+    const access = await getMemberAccess(caller.id);
     return { isAdmin: access.status === 'active' && access.role === 'admin' };
 }
 
@@ -94,7 +93,7 @@ async function inMembershipTransaction<T>(caller: MembersCaller, work: (client: 
         await client.query('BEGIN');
         await lockMembership(client);
         // Re-checked under the lock: an admin demoted a moment ago can't act.
-        if (!(await isActiveAdmin(caller.id, caller.googleId, client))) throw new AccessError('Only an admin can manage members');
+        if (!(await isActiveAdmin(caller.id, client))) throw new AccessError('Only an admin can manage members');
         const result = await work(client);
         await client.query('COMMIT');
         return result;

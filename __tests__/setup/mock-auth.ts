@@ -13,7 +13,6 @@ vi.mock('@/lib/auth/get-user-from-request', () => ({
     id: getTestUserIds().user1,
     email: 'test@example.com',
     name: 'Test User',
-    googleId: 'google-test-123',
   }),
   isDesktopMode: vi.fn().mockReturnValue(false),
 }));

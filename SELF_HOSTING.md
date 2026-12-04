@@ -4,7 +4,7 @@ Heirloom runs three ways from the same code. Pick the one that fits your family:
 
 | Flavor | Where data lives | Sign-in | Good for |
 | --- | --- | --- | --- |
-| **Hosted server** (Docker, e.g. Railway) | PostgreSQL + a media folder on your server | Google accounts you invite | Several people sharing one tree from any device |
+| **Hosted server** (Docker, e.g. Railway) | PostgreSQL + a media folder on your server | Google, Microsoft or an organization's own accounts you invite | Several people sharing one tree from any device |
 | **Static site** (any static host, e.g. Cloudflare) | Each visitor's own browser (in-browser PostgreSQL) | None | One person, no server to run |
 | **Desktop app** (Tauri) | The computer it is installed on | None | One person, offline |
 
@@ -17,7 +17,8 @@ The static site and the desktop app need no Google setup and no database. Skip t
 
 - A host that runs a Docker image and gives it a **persistent volume** (for photos and documents).
 - **PostgreSQL 14 or newer** (16 is what CI tests against).
-- A **Google OAuth client** (below).
+- At least one **sign-in provider**: a Google OAuth client, a Microsoft app registration, or
+  an organization's own OpenID Connect login (see [Sign-in providers](#sign-in-providers)).
 - A public HTTPS URL for the app, for example `https://heirloom.example.com`.
 
 The schema is created when the server first starts and upgraded automatically when a new
@@ -30,11 +31,16 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 | --- | --- | --- |
 | `DATABASE_URL` | yes | `postgresql://user:password@host:5432/dbname` |
 | `AUTH_SECRET` | yes | A random string: `openssl rand -base64 32`. Keep it secret and stable. The server refuses to run with the `.env.example` placeholder. |
-| `AUTH_GOOGLE_ID` | yes | OAuth client ID |
-| `AUTH_GOOGLE_SECRET` | yes | OAuth client secret |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | for Google | Google OAuth client ID and secret ([Google](#google)) |
+| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` | for Microsoft | Microsoft app registration's client ID and secret ([Microsoft](#microsoft)) |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | no | Which Microsoft accounts may sign in. Default: any work, school or personal account. |
+| `AUTH_MICROSOFT_ENTRA_ID_TRUSTED_TENANTS` | no | Microsoft tenants whose addresses you trust for invitations; `personal` means personal accounts |
+| `AUTH_OIDC_ISSUER`, `AUTH_OIDC_ID`, `AUTH_OIDC_SECRET` | for an organization's login | Its issuer URL, client ID and secret ([An organization's own login](#an-organizations-own-login-openid-connect)) |
+| `AUTH_OIDC_NAME` | no | The name on its button, e.g. `Northfield Archives` |
+| `AUTH_OIDC_TRUST_EMAIL` | no | `true` when that login only hands out addresses its organization controls |
 | `NEXTAUTH_URL` | yes | Your public URL, e.g. `https://heirloom.example.com` |
 | `AUTH_TRUST_HOST` | behind a proxy | `true` on Railway and most PaaS hosts |
-| `AUTH_BOOTSTRAP_EMAIL` | first start | The Google address of the first admin (see [First sign-in](#first-sign-in)) |
+| `AUTH_BOOTSTRAP_EMAIL` | first start | The email address of the first admin (see [First sign-in](#first-sign-in)) |
 | `DATA_DIR` | no | Media folder, and `backups/` inside it. The Docker image already sets `/data`. |
 | `PG_BIN_DIR` | no | Folder holding `pg_dump` and `pg_restore`, when they aren't on the `PATH`. The Docker image has them. |
 | `HEIRLOOM_SKIP_UPGRADE_BACKUP` | no | `true` lets a schema upgrade go ahead without its backup. Only for a start that a failed backup is blocking. |
@@ -45,7 +51,18 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 
 [`.env.example`](.env.example) documents every variable, including the optional map style ones.
 
-### Google OAuth client
+### Sign-in providers
+
+Set up one or more. The sign-in page shows a button for each one whose settings are filled in,
+and only those: Google first, then Microsoft, then the organization's login. With none set up it
+says the site isn't ready for signing in.
+
+Whatever the provider, who may sign in is the **Members** list. A person is invited by email
+address. The first time they sign in, the address the provider gives must match the invitation,
+and the provider must vouch for it (see [Which addresses count](#which-addresses-count)). From
+then on Heirloom knows them by that sign-in, not by the address.
+
+#### Google
 
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project
    (or pick one).
@@ -67,12 +84,82 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 You do not need to enable any Google API. (Old guides say "enable the Google+ API"; it was
 retired and is not needed.)
 
+#### Microsoft
+
+For work and school accounts (Microsoft Entra ID) and personal Microsoft accounts (Outlook.com,
+Hotmail, Xbox).
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com/), go to **App
+   registrations → New registration**.
+   - **Supported account types:** "Any Entra ID tenant + personal Microsoft accounts" for
+     everyone, or "This organizational directory only" for one organization.
+   - **Redirect URI:** platform **Web**, `https://heirloom.example.com/api/auth/callback/microsoft-entra-id`
+     (add `http://localhost:3000/api/auth/callback/microsoft-entra-id` for local development).
+2. Under **Certificates & secrets**, add a client secret. Copy its **Value** into
+   `AUTH_MICROSOFT_ENTRA_ID_SECRET`, and the **Application (client) ID** from **Overview** into
+   `AUTH_MICROSOFT_ENTRA_ID_ID`. Secrets expire: note the date and replace it before then.
+3. Under **Token configuration → Add optional claim → ID**, add `email` and `xms_edov`. The
+   second tells Heirloom whether the address's domain is verified by the account's own
+   organization, which is what lets a work address claim an invitation.
+4. If you chose one organization, set `AUTH_MICROSOFT_ENTRA_ID_ISSUER` to
+   `https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`. Leave it unset for any
+   account. `.../organizations/v2.0` allows work and school accounts only, and
+   `.../consumers/v2.0` personal accounts only.
+
+Heirloom asks only for `openid profile email`, so no admin consent and no Microsoft Graph
+permission are needed. Heirloom knows each person by the app's own id for them, so keep the
+same app registration: a new one signs every Microsoft member out for good, and they need
+inviting again.
+
+#### An organization's own login (OpenID Connect)
+
+For an archive, society or school that runs its own login (Keycloak, Authentik, Okta, Auth0,
+Google Workspace, and others that speak OpenID Connect). Ask its administrator for a client of
+the confidential (web) type with:
+
+- **Redirect URI:** `https://heirloom.example.com/api/auth/callback/oidc`
+- **Scopes:** `openid profile email`
+
+Then set `AUTH_OIDC_ISSUER` to the issuer URL (the address in front of
+`/.well-known/openid-configuration`), `AUTH_OIDC_ID` and `AUTH_OIDC_SECRET` to the client's id
+and secret, and `AUTH_OIDC_NAME` to the name people know it by. The button reads "Sign in with"
+and that name. One organization's login per instance.
+
+Heirloom files these sign-ins under the issuer. Pointing `AUTH_OIDC_ISSUER` at another
+organization later doesn't carry anyone over: invite them again.
+
+#### Which addresses count
+
+An invitation is claimed by email, so the address has to be one the provider vouches for. A work
+address in Microsoft or an organization's login is typed in by that organization's admin, and
+another organization could type in yours; Heirloom doesn't take it on trust.
+
+- **Google:** addresses Google has verified.
+- **Microsoft:** an address whose domain its own organization verified (the `xms_edov` claim
+  from step 3 above), or any address from a tenant listed in
+  `AUTH_MICROSOFT_ENTRA_ID_TRUSTED_TENANTS` (comma-separated tenant ids). Personal accounts
+  carry no such claim, so add `personal` to that list to let them claim invitations:
+  `AUTH_MICROSOFT_ENTRA_ID_TRUSTED_TENANTS=personal`.
+- **An organization's login:** addresses it marks `email_verified`. If it doesn't send that
+  flag but only gives out addresses it controls, set `AUTH_OIDC_TRUST_EMAIL=true`.
+
+Listing a tenant, or setting `AUTH_OIDC_TRUST_EMAIL`, trusts every address that tenant or
+issuer can hand out, guest and outside-domain accounts included. Only do it for an organization
+whose admins you trust with your invitations.
+
+Someone whose address doesn't count sees "That account isn't on this site's list". This also
+applies to `AUTH_BOOTSTRAP_EMAIL`.
+
+A person already on the list keeps signing in the way they first did. An address that already
+belongs to someone with another sign-in can't claim a new invitation, so one person can't take
+over another's history by signing in a second way (ADR 0061, ADR 0062).
+
 ### First sign-in
 
 Who may sign in is stored in the database and managed on the **Members** page, which only
 admins see.
 
-1. Set `AUTH_BOOTSTRAP_EMAIL` to your own Google address and start the app.
+1. Set `AUTH_BOOTSTRAP_EMAIL` to your own address and start the app.
 2. Sign in with that account. Whenever there is no admin, that address becomes one.
 3. Invite everyone else from **Members**.
 
@@ -86,7 +173,7 @@ A production server with no members and no bootstrap address lets nobody in.
 - **A fork you build yourself**: for changes of your own. Railway or Docker builds it from the
   `Dockerfile`. Point `SOURCE_URL` at your fork so the About page links your code.
 - **The [Railway template](https://railway.com/deploy/heirloom)**: one click on Railway. It runs
-  the release image with a PostgreSQL service and a `/data` volume; you fill in the Google client
+  the release image with a PostgreSQL service and a `/data` volume; you fill in a sign-in provider
   and your own address. See [Option A](#option-a-railway).
 
 The image carries no secrets and no settings: everything below comes from its environment
@@ -97,9 +184,10 @@ variables. It is built for `linux/amd64`.
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/heirloom)
 
 **With the template.** Click the button, then fill in `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and
-`AUTH_BOOTSTRAP_EMAIL` (see [Google OAuth client](#google-oauth-client)); everything else is set
+`AUTH_BOOTSTRAP_EMAIL` (see [Google](#google); add the Microsoft or OpenID Connect variables
+afterwards under **Variables** if you use those instead or as well); everything else is set
 for you, including a generated `AUTH_SECRET` and `NEXTAUTH_URL` from the service's Railway domain.
-After the first deploy, add that domain to the Google client (its origin and
+After the first deploy, add that domain to each sign-in provider (for Google its origin and
 `https://<domain>/api/auth/callback/google`), then sign in with the bootstrap address.
 
 - **New releases:** the template pins the image to the current release line (`1.3`), so a
@@ -122,7 +210,7 @@ After the first deploy, add that domain to the Google client (its origin and
 3. Attach a **volume** to the app service, mounted at `/data`.
 4. Set the variables from the table above, with `AUTH_TRUST_HOST=true`.
 5. Generate a domain under **Settings → Networking**, put it in `NEXTAUTH_URL`, and add it to
-   the Google OAuth client.
+   each sign-in provider's redirect URIs.
 
 **Infrastructure as Code (optional).** Railway can manage the service from a
 `.railway/railway.ts` file in your fork (the `railway` npm package, Railway CLI 5.42.1+): declare
@@ -256,9 +344,9 @@ https://github.com/Goombario/Heirloom, which is right only while you run the cod
 
 ## Privacy
 
-Heirloom holds private family data. Apart from Google sign-in, the only outside services the app
+Heirloom holds private family data. Apart from the sign-in providers you set up, the only outside services the app
 calls are map tiles (OpenFreeMap by default; set `NEXT_PUBLIC_MAP_STYLE_URL` to self-host) and
 place search (the Photon geocoder at photon.komoot.io), and those only send map positions and
 place names you search for. The app's own `/privacy` page says the same to your members, in
 English, French and Russian; it names no operator, so put your contact address in Google's
-consent screen form. Never commit a `.env` file, a database dump or a family GEDCOM to a fork.
+consent screen form (or your Microsoft app registration's branding). Never commit a `.env` file, a database dump or a family GEDCOM to a fork.

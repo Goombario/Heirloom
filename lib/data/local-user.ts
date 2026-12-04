@@ -1,15 +1,16 @@
-import { getUserSummaryByGoogleId, insertUser } from '@/lib/db/queries/users';
+import { getUserSummaryBySignIn, insertUser, type SignInIdentity } from '@/lib/db/queries/users';
 
-const LOCAL_GOOGLE_ID = 'local-web';
+/** The static build's one built-in user (ADR 0061: provider 'local'). */
+const LOCAL_SIGN_IN: SignInIdentity = { provider: 'local', subject: 'local-web' };
 const LOCAL_EMAIL = 'local@web';
 
 // Memoize the in-flight promise (not just the id) so concurrent first calls
-// share one lookup-or-insert and can't double-insert against UNIQUE(GoogleId).
+// share one lookup-or-insert and can't double-insert against the unique sign-in method.
 // Same idiom as dbPromise in connection.pglite.ts and clientPromise in data/index.ts.
 let cachedIdPromise: Promise<number> | null = null;
 
 async function resolveLocalUserId(): Promise<number> {
-  const existing = await getUserSummaryByGoogleId(LOCAL_GOOGLE_ID);
+  const existing = await getUserSummaryBySignIn(LOCAL_SIGN_IN);
   if (existing) {
     return existing.Id;
   }
@@ -19,14 +20,14 @@ async function resolveLocalUserId(): Promise<number> {
       email: LOCAL_EMAIL,
       name: 'Local User',
       image: null,
-      googleId: LOCAL_GOOGLE_ID,
+      signIn: LOCAL_SIGN_IN,
     });
     return inserted.Id;
   } catch (err) {
     // Two tabs opened on a first visit can both find no user and both insert;
     // the memoized promise only covers one tab. The loser reads the winner's row.
     if ((err as { code?: unknown }).code !== '23505') throw err;
-    const winner = await getUserSummaryByGoogleId(LOCAL_GOOGLE_ID);
+    const winner = await getUserSummaryBySignIn(LOCAL_SIGN_IN);
     if (!winner) throw err;
     return winner.Id;
   }

@@ -300,7 +300,7 @@ describeIf('Members API (ADR 0029)', () => {
 
   describe('sign-in admission', () => {
     const profile = (email: string, sub: string, verified = true) => ({
-      googleId: sub, email, emailVerified: verified, name: 'Anna', image: null,
+      signIn: { provider: 'google', subject: sub }, email, emailVerified: verified, name: 'Anna', image: null,
     });
 
     it('turns a verified invitation into an active membership bound to the account', async () => {
@@ -311,8 +311,11 @@ describeIf('Members API (ADR 0029)', () => {
 
       expect(await admitSignIn(profile(email.toUpperCase(), 'g-anna'))).toBe(true);
       const row = await memberRow(email);
-      expect(row).toMatchObject({ Status: 'active', GoogleId: 'g-anna' });
+      expect(row).toMatchObject({ Status: 'active' });
       expect(row!.UserId).not.toBeNull();
+      // Bound to the user, who signs in with this Google account (ADR 0061).
+      const method = await query(`SELECT "UserId" FROM "SignInMethods" WHERE "Provider" = 'google' AND "Subject" = 'g-anna'`);
+      expect((method.rows[0] as { UserId: number }).UserId).toBe(row!.UserId);
       const accepted = await query(`SELECT "ActorId" FROM "MemberLog" WHERE "Action" = 'accepted' AND "MemberId" = $1`, [row!.Id]);
       expect((accepted.rows[0] as { ActorId: number }).ActorId).toBe(row!.UserId);
 
@@ -337,7 +340,7 @@ describeIf('Members API (ADR 0029)', () => {
       const real = await vi.importActual<typeof import('@/lib/auth/get-user-from-request')>('@/lib/auth/get-user-from-request');
       const id = await addActive(TEST_USER_2, 'member');
       vi.mocked(auth).mockResolvedValue({
-        user: { email: TEST_USER_2.email, name: TEST_USER_2.name, googleId: TEST_USER_2.googleId, dbUserId: TEST_USER_2.id },
+        user: { email: TEST_USER_2.email, name: TEST_USER_2.name, authProvider: 'google', authSubject: TEST_USER_2.googleId, dbUserId: TEST_USER_2.id },
         expires: new Date(Date.now() + 30 * 86_400_000).toISOString(),
       } as never);
       expect((await real.getUserFromRequest())?.id).toBe(TEST_USER_2.id);
@@ -347,10 +350,60 @@ describeIf('Members API (ADR 0029)', () => {
 
       // A token naming another account's user id doesn't borrow that membership.
       vi.mocked(auth).mockResolvedValue({
-        user: { email: TEST_USER.email, name: 'x', googleId: 'g-forged', dbUserId: TEST_USER.id },
+        user: { email: TEST_USER.email, name: 'x', authProvider: 'google', authSubject: 'g-forged', dbUserId: TEST_USER.id },
         expires: new Date(Date.now() + 86_400_000).toISOString(),
       } as never);
       expect(await real.getUserFromRequest()).toBeNull();
+    });
+  });
+
+  describe('sign-in methods (ADR 0061)', () => {
+    it('lets a person in with any sign-in method of their user, and only while the method is theirs', async () => {
+      const real = await vi.importActual<typeof import('@/lib/auth/get-user-from-request')>('@/lib/auth/get-user-from-request');
+      await addActive(TEST_USER_2, 'member');
+      // A second method of the same user (as a Microsoft sign-in will add).
+      await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES ($1, 'microsoft-entra-id', 'ms-other')`, [TEST_USER_2.id]);
+      try {
+        expect(await admitSignIn({ signIn: { provider: 'microsoft-entra-id', subject: 'ms-other' }, email: 'whatever@example.com', emailVerified: false, name: null, image: null })).toBe(true);
+        vi.mocked(auth).mockResolvedValue({
+          user: { email: TEST_USER_2.email, name: 'x', authProvider: 'microsoft-entra-id', authSubject: 'ms-other', dbUserId: TEST_USER_2.id },
+          expires: new Date(Date.now() + 86_400_000).toISOString(),
+        } as never);
+        expect((await real.getUserFromRequest())?.id).toBe(TEST_USER_2.id);
+        // Remove the method: the session it started stops at the next call.
+        await query(`DELETE FROM "SignInMethods" WHERE "Provider" = 'microsoft-entra-id' AND "Subject" = 'ms-other'`);
+        expect(await real.getUserFromRequest()).toBeNull();
+      } finally {
+        await query(`DELETE FROM "SignInMethods" WHERE "Provider" = 'microsoft-entra-id' AND "Subject" = 'ms-other'`);
+      }
+    });
+
+    it('keeps a session token minted before ADR 0061 working through its Google id', async () => {
+      const { authConfig } = await import('@/auth.config');
+      const session = await authConfig.callbacks.session({
+        session: { user: { email: TEST_USER_2.email }, expires: '' },
+        token: { googleId: TEST_USER_2.googleId, email: TEST_USER_2.email, userId: TEST_USER_2.id },
+      } as never) as unknown as { user: Record<string, unknown> };
+      expect(session.user).toMatchObject({ authProvider: 'google', authSubject: TEST_USER_2.googleId, dbUserId: TEST_USER_2.id });
+    });
+
+    it('replaces the older Members rule that needed a Google account, once', async () => {
+      const def = async () => ((await query(
+        `SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conrelid = '"Members"'::regclass AND conname = 'members_bound'`,
+      )).rows[0] as { d: string }).d;
+      // An instance made before v79.
+      await query(`ALTER TABLE "Members" DROP CONSTRAINT "members_bound"`);
+      await query(`ALTER TABLE "Members" ADD CONSTRAINT "members_bound" CHECK (
+        ("Status" = 'invited' AND "UserId" IS NULL AND "GoogleId" IS NULL)
+        OR ("Status" <> 'invited' AND "UserId" IS NOT NULL AND "GoogleId" IS NOT NULL)) NOT VALID`);
+      expect(await def()).toContain('GoogleId');
+      await initializeMembershipSchema(exec);
+      expect(await def()).not.toContain('GoogleId');
+      // A member bound to a user with no Google account is allowed now.
+      const id = await addActive(TEST_USER_2, 'member');
+      await query(`UPDATE "Members" SET "GoogleId" = NULL WHERE "Id" = $1`, [id]);
+      await initializeMembershipSchema(exec);
+      expect(await def()).not.toContain('GoogleId');
     });
   });
 
@@ -359,12 +412,12 @@ describeIf('Members API (ADR 0029)', () => {
       if (!(await tableIsOurs())) return;
       await cleanup();
       vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', '');
-      expect(await admitSignIn({ googleId: 'g-dev', email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(true);
+      expect(await admitSignIn({ signIn: { provider: 'google', subject: 'g-dev' }, email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(true);
       vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', `boss${DOMAIN}`);
-      expect(await admitSignIn({ googleId: 'g-dev', email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(false);
+      expect(await admitSignIn({ signIn: { provider: 'google', subject: 'g-dev' }, email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(false);
       vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', '');
       vi.stubEnv('NODE_ENV', 'production');
-      expect(await admitSignIn({ googleId: 'g-dev', email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(false);
+      expect(await admitSignIn({ signIn: { provider: 'google', subject: 'g-dev' }, email: `dev${DOMAIN}`, emailVerified: true, name: null, image: null })).toBe(false);
     });
 
     it('bootstraps an admin on an empty instance, and only then', async () => {
@@ -401,7 +454,7 @@ describeIf('Members API (ADR 0029)', () => {
         vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', '');
         vi.stubEnv('AUTH_ALLOWED_EMAILS', `${TEST_USER_2.email}, New${DOMAIN}`);
         await reconcileMembership(exec);
-        expect(await memberRow(TEST_USER_2.email)).toMatchObject({ Status: 'active', Role: 'member', UserId: TEST_USER_2.id, GoogleId: TEST_USER_2.googleId });
+        expect(await memberRow(TEST_USER_2.email)).toMatchObject({ Status: 'active', Role: 'member', UserId: TEST_USER_2.id });
         expect(await memberRow(`new${DOMAIN}`)).toMatchObject({ Status: 'invited', Role: 'member' });
 
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

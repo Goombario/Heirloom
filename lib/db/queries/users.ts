@@ -43,38 +43,67 @@ export async function getUserSummariesByNormalizedEmail(email: string): Promise<
     return result.rows as UserSummary[];
 }
 
-export async function getUserSummaryByGoogleId(googleId: string): Promise<UserSummary | null> {
+/**
+ * One sign-in method of a user (#76, ADR 0061): the provider ('google', 'local',
+ * later others) and the provider's stable id for the account. Who a person is
+ * comes from "SignInMethods", never from "Users"."GoogleId".
+ */
+export interface SignInIdentity {
+    provider: string;
+    subject: string;
+}
+
+/** The user who signs in with this method, if any. */
+export async function getUserSummaryBySignIn(identity: SignInIdentity): Promise<UserSummary | null> {
     const result = await query(
-        'SELECT "Id", "Email", "Name" FROM "Users" WHERE "GoogleId" = $1',
-        [googleId]
+        `SELECT u."Id", u."Email", u."Name"
+           FROM "SignInMethods" s
+           JOIN "Users" u ON u."Id" = s."UserId"
+          WHERE s."Provider" = $1 AND s."Subject" = $2`,
+        [identity.provider, identity.subject]
     );
     return (result.rows[0] as UserSummary | undefined) ?? null;
 }
 
-/** Attach a GoogleId (and refresh name/image) onto an existing email-only row. */
-export async function linkGoogleAccount(
+/**
+ * Attach a sign-in method (and refresh name/image) onto an existing user that has
+ * none for this provider account yet. Callers decide whether the link is allowed.
+ */
+export async function linkSignInMethod(
     userId: number,
-    googleId: string,
-    name: string | null,
-    image: string | null
+    identity: SignInIdentity,
+    profile: { email: string; name: string | null; image: string | null }
 ): Promise<void> {
     await query(
-        'UPDATE "Users" SET "GoogleId" = $1, "Name" = $2, "Image" = $3 WHERE "Id" = $4',
-        [googleId, name, image, userId]
+        `WITH linked AS (
+           INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email", "LastUsedAt")
+           VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+           RETURNING "UserId"
+         )
+         UPDATE "Users" SET "Name" = $5, "Image" = $6, "UpdatedAt" = CURRENT_TIMESTAMP
+          WHERE "Id" IN (SELECT "UserId" FROM linked)`,
+        [userId, identity.provider, identity.subject, profile.email, profile.name, profile.image]
     );
 }
 
+/** Create a user together with its first sign-in method, in one statement. */
 export async function insertUser(input: {
     email: string;
     name: string | null;
     image: string | null;
-    googleId: string;
+    signIn: SignInIdentity;
 }): Promise<UserSummary> {
     const result = await query(
-        `INSERT INTO "Users" ("Email", "Name", "Image", "GoogleId")
-         VALUES ($1, $2, $3, $4)
-         RETURNING "Id", "Email", "Name"`,
-        [input.email, input.name, input.image, input.googleId]
+        `WITH created AS (
+           INSERT INTO "Users" ("Email", "Name", "Image")
+           VALUES ($1, $2, $3)
+           RETURNING "Id", "Email", "Name"
+         ), method AS (
+           INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email", "LastUsedAt")
+           SELECT "Id", $4, $5, "Email", CURRENT_TIMESTAMP FROM created
+         )
+         SELECT "Id", "Email", "Name" FROM created`,
+        [input.email, input.name, input.image, input.signIn.provider, input.signIn.subject]
     );
     return result.rows[0] as UserSummary;
 }
