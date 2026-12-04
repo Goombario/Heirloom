@@ -14,6 +14,7 @@ export type GedcomWarningTranslator = (
     | 'warning_custom_records_dropped'
     | 'warning_media_blobs_dropped'
     | 'warning_notes_unattached'
+    | 'warning_gedcom7_details_dropped'
     | 'warning_dates_kept_as_written'
     | 'warning_place_lines_dropped'
     | 'warning_raw_pointers_dropped'
@@ -52,6 +53,8 @@ export function formatGedcomImportWarning(
       return translate('warning_dates_kept_as_written', warning.values);
     case 'notes_unattached':
       return translate('warning_notes_unattached', warning.values);
+    case 'gedcom7_details_dropped':
+      return translate('warning_gedcom7_details_dropped', warning.values);
     case 'place_lines_dropped':
       return translate('warning_place_lines_dropped', warning.values);
     case 'raw_pointers_dropped':

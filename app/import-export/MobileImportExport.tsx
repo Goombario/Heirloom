@@ -9,6 +9,7 @@ import { useBackupAge } from './desktop/lastBackup';
 import type { GedcomDryRunResponse, MediaExportPreflight, MediaImportItem, SkippedRecord, SpreadsheetDryRunResponse, SpreadsheetImportResponse, TreeCounts } from '@/lib/data/types';
 import { importFraction, type GedcomImportProgress } from '@/lib/gedcom/import-steps';
 import type { NamedCounts } from '@/lib/gedcom/overwrite-gate';
+import { GEDCOM_IMPORT_EXTENSIONS } from '@/lib/gedcom/zip-bundle';
 import { CopperPill, MobileListHeader, MobileRow, PageShell, cx } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
 import { AlertTriangle, ArrowUpRight, Check, CircleHelp, Download, FileText, GitMerge, LayoutGrid, Loader2, RotateCcw, Share2, Upload, Users } from '@/lib/icons';
@@ -266,7 +267,7 @@ function ImportSheet({ p, restore, backedUp, onClose, onBackup, onSmall }: {
                             </>
                         )}
                         {!restore && <Eyebrow>{t('the_file')}</Eyebrow>}
-                        <FileRow file={p.file} accept=".ged,.zip" label={t('choose_file')} sub={t('choose_file_sub')} onFile={p.onFile} />
+                        <FileRow file={p.file} accept={GEDCOM_IMPORT_EXTENSIONS.join(',')} label={t('choose_file')} sub={t('choose_file_sub')} onFile={p.onFile} />
                         {/* Warn only with no backup on this device, or an old one (#193). */}
                         {restore && !backedUp && p.file && age.kind !== 'recent' && (
                             <p className="m-0 px-4 pt-1 pb-3 text-meta leading-snug text-warning-text">{age.kind === 'old' ? t('backup_age_old', { when: when ?? '' }) : t('no_backup_yet')}</p>

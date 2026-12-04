@@ -2,6 +2,7 @@ import type { GedcomEvent, NewPerson, NewFamily } from '../db/schema';
 import { parseGedcomLat, parseGedcomLng } from './coords';
 import { foldToldBy } from '../utils/told-by';
 import { normalizeNameOrNull, normalizeNameText } from '../validation';
+import { normalizeGedcom7Lines } from './gedcom7';
 import { FTM_VALUE_TO_CHILD_RELATIONSHIP, type ChildRelationshipType, type ChildRelationships } from '../child-relationship';
 
 type ParsedEvent = GedcomEvent & {
@@ -416,6 +417,8 @@ export function parseGedcom(content: string): {
     placeLinesDropped: { count: number; tags: string[] };
     /** Each level-0 record's `@xref@` → its tag (the first record wins), to resolve passthrough pointers (#979). */
     recordTypes: Map<string, string>;
+    /** GEDCOM 7 details with no 5.5.1 home (a note's translation, a phrase on a void pointer), not imported (#419). */
+    gedcom7DetailsDropped: number;
 } {
     const people: ParsedPerson[] = [];
     const families: ParsedFamily[] = [];
@@ -468,7 +471,10 @@ export function parseGedcom(content: string): {
     // Normalize all three line-ending styles. Splitting on /\r?\n/ alone never breaks
     // on a lone CR, so classic-Mac (CR-only) files collapsed into a single line and
     // imported as an empty tree (audit 06 / GED-1). Split on CRLF, CR, or LF.
-    const lines = content.split(/\r\n|\r|\n/).filter(line => line.trim());
+    // A GEDCOM 7 file is rewritten into the 5.5.1 shapes read below (#419).
+    const { lines, detailsDropped: gedcom7DetailsDropped } = normalizeGedcom7Lines(
+        content.split(/\r\n|\r|\n/).filter(line => line.trim()),
+    );
 
     let currentPerson: ParsedPerson | null = null;
     let currentFamily: ParsedFamily | null = null;
@@ -1669,6 +1675,7 @@ export function parseGedcom(content: string): {
         },
         mediaBlobsDropped,
         notesUnattached: [...noteRecords.keys()].filter((xref) => !pointedAt.has(xref)).length,
+        gedcom7DetailsDropped,
         placeLinesDropped: {
             count: [...placeLineTags.values()].reduce((a, b) => a + b, 0),
             tags: [...placeLineTags.keys()],

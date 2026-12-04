@@ -58,7 +58,7 @@ describe('ZIP overwrite safety preview', () => {
   it('does not import when the final safety preview fails', async () => {
     render(<ImportExportPage />);
     await act(async () => {});
-    const input = document.querySelector('input[type="file"][accept=".ged,.zip"]') as HTMLInputElement;
+    const input = document.querySelector('input[type="file"][accept=".ged,.gdz,.zip"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['zip'], 'archive.zip', { type: 'application/zip' })] } });
     // Restore a backup always overwrites; the job page sets the mode.
     fireEvent.click(screen.getByRole('button', { name: 'check_file' }));

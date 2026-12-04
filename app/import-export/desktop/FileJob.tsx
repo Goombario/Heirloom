@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { DATA_MODE } from '@/lib/data';
 import { GEDCOM_IMPORT_STEPS, importFraction } from '@/lib/gedcom/import-steps';
+import { GEDCOM_IMPORT_EXTENSIONS } from '@/lib/gedcom/zip-bundle';
 import { Banner, Button, buttonClass, cx } from '@/app/components/ui';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import { AlertTriangle, Check, Circle, Download, Loader2 } from '@/lib/icons';
@@ -130,10 +131,10 @@ export function FileJob({ p, restore, onLeave }: { p: ImportViewProps; restore: 
                         <h2 id="job-file" className={cx('m-0 text-base font-semibold text-text', !restore && 'sr-only')}>{restore ? t('file_to_restore') : tm('the_file')}</h2>
                         <DropZone
                             file={p.file}
-                            extensions={['.ged', '.zip']}
-                            accept=".ged,.zip"
+                            extensions={GEDCOM_IMPORT_EXTENSIONS}
+                            accept={GEDCOM_IMPORT_EXTENSIONS.join(',')}
                             prompt={t('drop_file')}
-                            kindOf={(f) => (f.name.toLowerCase().endsWith('.zip') ? t('kind_zip') : t('kind_ged'))}
+                            kindOf={(f) => (f.name.toLowerCase().endsWith('.zip') ? t('kind_zip') : f.name.toLowerCase().endsWith('.gdz') ? t('kind_gdz') : t('kind_ged'))}
                             wrongType={t('wrong_type')}
                             onFile={p.onFile}
                         />

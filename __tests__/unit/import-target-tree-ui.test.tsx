@@ -41,7 +41,7 @@ import ImportExportPage from '@/app/import-export/page';
 const EMPTY = { people: 0, families: 0, events: 0, media: 0, cases: 0, places: 0, sources: 0, repositories: 0, notes: 0, citations: 0 };
 
 function fileInput() {
-  return document.querySelector('input[type="file"][accept=".ged,.zip"]') as HTMLInputElement | null;
+  return document.querySelector('input[type="file"][accept=".ged,.gdz,.zip"]') as HTMLInputElement | null;
 }
 
 /** Opens a job page the way a link would, then renders the page. */
