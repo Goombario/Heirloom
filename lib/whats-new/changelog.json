@@ -1,5 +1,50 @@
 [
   {
+    "version": "1.4.0",
+    "items": [
+      {
+        "en": "A fan chart on the tree page: choose it from the Chart menu to see a person's ancestors in a half or full circle, and save it as a picture.",
+        "fr": "Un éventail sur la page de l'arbre : choisissez-le dans le menu Graphique pour voir les ancêtres d'une personne en demi-cercle ou en cercle complet, et enregistrez-le en image.",
+        "ru": "Веер на странице древа: выберите его в меню «Схема», чтобы увидеть предков человека полукругом или полным кругом, и сохраните как картинку."
+      },
+      {
+        "en": "Colour the fan chart by birth country, sourcing, photos, notes or research helps to see where your research has gaps.",
+        "fr": "Colorez l'éventail selon le pays de naissance, les sources, les photos, les notes ou les aides à la recherche pour repérer les lacunes de vos recherches.",
+        "ru": "Раскрашивайте веер по стране рождения, источникам, фотографиям, заметкам или подсказкам для поиска, чтобы видеть пробелы в исследовании."
+      },
+      {
+        "en": "Two more charts: an Hourglass with ancestors above and descendants below, and a Pedigree with ancestors in boxes, as on a paper chart.",
+        "fr": "Deux nouveaux graphiques : le Sablier, avec les ancêtres au-dessus et les descendants en dessous, et l'Arbre en boîtes, avec les ancêtres en cases comme sur un tableau papier.",
+        "ru": "Ещё две схемы: «Песочные часы» с предками сверху и потомками снизу и «Родословная» с предками в рамках, как на бумажной схеме."
+      },
+      {
+        "en": "Save a chart as a PDF or print it, with a choice of paper size, a title block and numbered continuation charts for a long pedigree.",
+        "fr": "Enregistrez un graphique en PDF ou imprimez-le, avec le choix du format de papier, un cartouche et des tableaux de suite numérotés pour un long arbre en boîtes.",
+        "ru": "Сохраняйте схему в PDF или печатайте её: с выбором формата бумаги, заголовком и пронумерованными продолжениями для длинной родословной."
+      },
+      {
+        "en": "A new Vertical compact card in Display ▸ Layout fits far more of the tree on screen, with a round portrait beside the name.",
+        "fr": "Une nouvelle fiche Vertical compact dans Affichage ▸ Disposition fait tenir bien plus de l'arbre à l'écran, avec un portrait rond à côté du nom.",
+        "ru": "Новая карточка «Вертикально компактно» в разделе «Вид ▸ Макет» помещает на экран гораздо больше древа, с круглым портретом рядом с именем."
+      },
+      {
+        "en": "GEDCOM 7 files now bring in their shared notes, date phrases and name translations, and you can import a .gdz file (GEDCOM with photos).",
+        "fr": "Les fichiers GEDCOM 7 importent désormais leurs notes partagées, leurs dates en toutes lettres et les traductions des noms, et vous pouvez importer un fichier .gdz (GEDCOM avec photos).",
+        "ru": "Файлы GEDCOM 7 теперь переносят общие заметки, словесные даты и переводы имён, а ещё можно импортировать файл .gdz (GEDCOM с фотографиями)."
+      },
+      {
+        "en": "In the desktop app, make text larger or smaller with Ctrl + = and Ctrl + − or in Options, and Google Drive backup stays signed in between launches.",
+        "fr": "Dans l'application de bureau, agrandissez ou réduisez le texte avec Ctrl + = et Ctrl + − ou dans les Options, et la sauvegarde Google Drive reste connectée d'un lancement à l'autre.",
+        "ru": "В настольном приложении текст можно увеличить или уменьшить сочетаниями Ctrl + = и Ctrl + − или в настройках, а резервное копирование в Google Drive не требует входа после каждого запуска."
+      },
+      {
+        "en": "Sign in with a Microsoft account or your organization's own login, where the site has them set up.",
+        "fr": "Connectez-vous avec un compte Microsoft ou l'identifiant de votre organisation, si le site les propose.",
+        "ru": "Входите с учётной записью Microsoft или через вход вашей организации, если сайт их поддерживает."
+      }
+    ]
+  },
+  {
     "version": "1.3.2",
     "items": [
       {
