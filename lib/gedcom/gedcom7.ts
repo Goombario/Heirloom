@@ -67,6 +67,21 @@ function phraseText(text: string): string {
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 /**
+ * Every tag, removed until none is left, so a nested one (`<scr<b>ipt>`) can't
+ * reassemble into a tag. Text spelled with entities (`&lt;b&gt;`) is decoded
+ * after this and stays text.
+ */
+function stripTags(html: string): string {
+    let previous: string;
+    let text = html;
+    do {
+        previous = text;
+        text = text.replace(/<[^<>]*>/g, '');
+    } while (text !== previous);
+    return text.replace(/</g, '');
+}
+
+/**
  * A `MIME text/html` note as plain text. GEDCOM 7 allows a small HTML subset
  * (`p`, `br`, `b`, `i`, `u`, `sup`, `sub`); the app's notes are plain text.
  */
@@ -74,7 +89,7 @@ export function htmlNoteToText(html: string): string {
     return html
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/p\s*>/gi, '\n\n')
-        .replace(/<[^>]*>/g, '')
+        .replace(/[\s\S]*/, stripTags)
         .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
             if (name[0] === '#') {
                 const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);

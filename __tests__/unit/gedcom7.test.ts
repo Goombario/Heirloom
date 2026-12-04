@@ -124,6 +124,10 @@ describe('htmlNoteToText', () => {
         expect(htmlNoteToText('<p>A <b>bold</b> start</p><p>Then&nbsp;more &#x263A;</p>')).toBe('A bold start\n\nThen more ☺');
     });
 
+    it('leaves no tag, even a nested one, but keeps text written with entities', () => {
+        expect(htmlNoteToText('a<scr<b>ipt>alert(1)</script>b &lt;i&gt;')).toBe('aalert(1)b <i>');
+    });
+
     it('never leaves a CR or other control character in the text', () => {
         expect(htmlNoteToText('a&#13;0 @I9@ INDI&#13;&#10;b&#0;&#7;c')).toBe('a\n0 @I9@ INDI\nb&#0; c');
     });
