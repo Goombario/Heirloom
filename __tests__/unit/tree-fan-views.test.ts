@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createTranslator } from 'next-intl';
 import {
-  birthCountry, bucketFill, bucketId, countStep, fanBucket, keyBuckets, researchKinds, sourcingStep, summariseChecks, topCountries,
+  birthCountry, bucketFill, bucketId, countStep, fanBucket, keyBuckets, researchKinds, ruleNameArgs, sourcingStep, summariseChecks, topCountries,
 } from '@/lib/tree/fan-views';
 import type { FanPersonFacts } from '@/lib/data/types';
 
@@ -57,14 +60,46 @@ describe('topCountries and country buckets', () => {
     expect(fanBucket('country', people[7], { countries })).toEqual({ view: 'country', key: 'none' });
     expect(bucketFill({ view: 'country', key: 'none' })).toBeNull();
     expect(bucketFill({ view: 'country', key: 'other' })).toBe('var(--fan-country-other)');
+    expect(bucketFill({ view: 'country', key: 0 })).toBe('var(--fan-country-0)');
+  });
+});
+
+describe('key colours', () => {
+  const views = ['country', 'sourcing', 'photos', 'notes', 'research'] as const;
+  const countries = ['Canada', 'England', 'France', 'Ireland', 'Sweden'];
+  it.each(views)('%s: every row but the empty one has its own fill', (view) => {
+    const fills = keyBuckets(view, countries).map(bucketFill);
+    expect(fills.at(-1)).toBeNull();
+    const coloured = fills.slice(0, -1);
+    expect(coloured).not.toContain(null);
+    expect(new Set(coloured).size).toBe(coloured.length);
+  });
+
+  // The tokens behind those fills must differ from each other and from the card
+  // (the empty bucket's colour) in both themes.
+  const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+  const block = (selector: string) => css.match(new RegExp(`(?:^|\\n)${selector} \\{([^}]*--fan-country-0[^}]*)\\}`))?.[1] ?? '';
+  const card = (selector: string) => css.match(new RegExp(`(?:^|\\n)${selector} \\{[^}]*--color-card: (#[0-9A-Fa-f]{6})`))?.[1];
+  it.each([[':root', '@theme'], ['html\\.dark', 'html\\.dark']])('%s: fan tokens are distinct within a view and from the card', (selector, cardSelector) => {
+    const tokens = new Map([...block(selector).matchAll(/--(fan-[a-z]+)-([a-z0-9]+): (#[0-9A-Fa-f]{6})/g)].map((m) => [`${m[1]}-${m[2]}`, m[3].toUpperCase()]));
+    const cardHex = card(cardSelector)?.toUpperCase();
+    expect(cardHex).toBeDefined();
+    for (const view of views) {
+      const prefix = `fan-${view === 'photos' || view === 'notes' ? 'count' : view}`;
+      const used = keyBuckets(view, countries).map(bucketFill).filter((f): f is string => f !== null)
+        .map((f) => tokens.get(f.slice(6, -1)));
+      expect(used, prefix).not.toContain(undefined);
+      expect(new Set(used).size, prefix).toBe(used.length);
+      expect(used, prefix).not.toContain(cardHex);
+    }
   });
 });
 
 describe('research helps', () => {
   const checks = summariseChecks([
-    { id: 'child_born_after_mother_death:1', rule: 'child_born_after_mother_death', kind: 'impossible', personId: 1, confirmation: null },
-    { id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', personId: 2, confirmation: null },
-    { id: 'died_too_old:3', rule: 'died_too_old', kind: 'unlikely', personId: 3, confirmation: { reason: 'checked' } },
+    { id: 'child_born_after_mother_death:1', rule: 'child_born_after_mother_death', kind: 'impossible', threshold: null, personId: 1, confirmation: null },
+    { id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', threshold: 50, personId: 2, confirmation: null },
+    { id: 'died_too_old:3', rule: 'died_too_old', kind: 'unlikely', threshold: 110, personId: 3, confirmation: { reason: 'checked' } },
   ]);
   it('leaves confirmed problems out', () => {
     expect(checks.has(3)).toBe(false);
@@ -84,5 +119,21 @@ describe('keyBuckets', () => {
     expect(keyBuckets('sourcing', []).map(bucketId)).toEqual(['sourcing:3', 'sourcing:2', 'sourcing:1', 'sourcing:0']);
     expect(keyBuckets('country', ['Canada', 'Sweden']).map(bucketId)).toEqual(['country:0', 'country:1', 'country:other', 'country:none']);
     expect(keyBuckets('research', []).map(bucketId)).toEqual(['research:problem', 'research:look', 'research:case', 'research:parents', 'research:none']);
+  });
+});
+
+describe('rule names in the tip and panel', () => {
+  it('keeps an unlikely rule\'s threshold', () => {
+    const checks = summariseChecks([{ id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', threshold: 50, personId: 2, confirmation: null }]);
+    expect(checks.get(2)?.entries[0].threshold).toBe(50);
+  });
+  it.each(['en', 'fr', 'ru'])('%s: every rule name formats with ruleNameArgs', (locale) => {
+    const messages = JSON.parse(readFileSync(join(process.cwd(), `messages/${locale}.json`), 'utf8'));
+    const t = createTranslator({ locale, messages, namespace: 'dataChecks', onError: (e) => { throw e; } });
+    const names = Object.keys(messages.dataChecks).filter((k) => k.startsWith('rule_'));
+    expect(names.length).toBeGreaterThan(0);
+    for (const key of names) {
+      expect(() => t(key as 'rule_death_before_birth', ruleNameArgs({ threshold: 50 })), key).not.toThrow();
+    }
   });
 });

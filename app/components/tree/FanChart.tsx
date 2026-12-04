@@ -8,7 +8,7 @@ import {
   FAN_RESEARCH_COLOURS, type FanColour, type FanShape, type FanSlot,
 } from '@/lib/tree/fan';
 import {
-  bucketFill, bucketId, fanBucket, keyBuckets, researchKinds, topCountries,
+  bucketFill, bucketId, fanBucket, ruleNameArgs, keyBuckets, researchKinds, topCountries,
   type FanBucket, type FanCheckSummary, type FanResearchKind, type FanResearchView,
 } from '@/lib/tree/fan-views';
 import type { FanPersonFacts } from '@/lib/data/types';
@@ -292,7 +292,7 @@ const FanChart = forwardRef<FanChartHandle, {
       case 'notes': return [t('fan_tip_notes', { count: f.notes })];
       case 'research': {
         const c = checks?.get(person.id);
-        const lines = (c?.entries ?? []).map((e) => t(e.kind === 'impossible' ? 'fan_tip_problem' : 'fan_tip_look', { rule: tChecks(`rule_${e.rule}` as 'rule_death_before_birth') }));
+        const lines = (c?.entries ?? []).map((e) => t(e.kind === 'impossible' ? 'fan_tip_problem' : 'fan_tip_look', { rule: tChecks(`rule_${e.rule}` as 'rule_death_before_birth', ruleNameArgs(e)) }));
         for (const k of f.openCases) lines.push(t('fan_tip_case', { title: k.title }));
         if (f.noParents) lines.push(t('fan_key_research_parents'));
         return lines.length ? lines : [t('fan_key_research_none')];
