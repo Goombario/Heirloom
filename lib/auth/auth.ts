@@ -5,6 +5,17 @@ import { resolveOrCreateUser } from './provision';
 import { getUserSummaryBySignIn } from '@/lib/db/queries/users';
 import { admitSignIn } from './membership';
 import { applyPendingSharesForUser } from '@/lib/services/sharing';
+import { signInProviderKey } from './providers';
+import { isProfileEmailVerified } from './verified-email';
+
+/**
+ * Where a refused sign-in goes: back to the sign-in page, which says that account
+ * isn't on the list and names the provider (mockup F2, #76). Only Auth.js's own
+ * provider ids reach the URL.
+ */
+function refusedSignInUrl(provider: string): string {
+  return `/auth/signin?error=AccessDenied&provider=${encodeURIComponent(provider)}`;
+}
 
 /**
  * The **Node** NextAuth instance — used by the API route handlers and
@@ -25,13 +36,14 @@ const nextAuth = NextAuth({
       if (process.env.DESKTOP_MODE === 'true') return true;
       if (!account?.provider || !profile?.sub) return false;
       try {
-        return await admitSignIn({
-          signIn: { provider: account.provider, subject: profile.sub },
+        const admitted = await admitSignIn({
+          signIn: { provider: signInProviderKey(account.provider, profile), subject: profile.sub },
           email: profile.email,
-          emailVerified: profile.email_verified === true,
+          emailVerified: isProfileEmailVerified(account.provider, profile),
           name: profile.name ?? null,
           image: typeof profile.picture === 'string' ? profile.picture : null,
         });
+        return admitted || refusedSignInUrl(account.provider);
       } catch (err) {
         console.error('[Auth] Membership check failed; refusing sign-in:', err);
         return false;
@@ -48,12 +60,13 @@ const nextAuth = NextAuth({
       if (params.account && params.profile && signIn && token.userId == null) {
         // Trees shared with this address before the person had an account
         // (#1228). Only a verified address may claim them.
-        const claimsShares = params.profile.email_verified === true && typeof token.email === 'string';
+        const emailVerified = isProfileEmailVerified(params.account.provider, params.profile);
+        const claimsShares = emailVerified && typeof token.email === 'string';
         if (claimsShares) token.pendingSharesRetry = true;
         try {
           const user = await resolveOrCreateUser({
             signIn,
-            emailVerified: params.profile.email_verified === true,
+            emailVerified,
             email: token.email as string,
             name: (token.name as string | undefined) ?? null,
             image: (token.picture as string | undefined) ?? null,

@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from 'next-auth';
-import Google from 'next-auth/providers/google';
 import type { JWT } from 'next-auth/jwt';
+import { authProviders, signInProviderKey } from '@/lib/auth/providers';
 
 /**
  * The sign-in method a token was minted for (ADR 0061). Tokens minted before it
@@ -14,13 +14,8 @@ export function tokenSignIn(token: JWT): { provider: string; subject: string } |
 }
 
 export const authConfig = {
-  providers: [
-    Google({
-      clientId: process.env.AUTH_GOOGLE_ID!,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-      authorization: { params: { prompt: 'select_account' } },
-    }),
-  ],
+  // Each provider is on only when its settings are (#76, ADR 0062).
+  providers: authProviders(),
   pages: {
     signIn: '/auth/signin',
     error: '/auth/error',
@@ -36,7 +31,7 @@ export const authConfig = {
         token.email = profile.email;
         token.name = profile.name;
         token.picture = profile.picture;
-        token.authProvider = account.provider;
+        token.authProvider = signInProviderKey(account.provider, profile);
         token.authSubject = profile.sub ?? undefined;
         token.sub = profile.sub ?? undefined;
         token.locale = (profile as { locale?: string }).locale;

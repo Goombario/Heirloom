@@ -19,12 +19,14 @@ function ErrorContent() {
   const router = useRouter();
   const error = searchParams.get('error');
   const t = useTranslations('auth');
+  const body = t(ERROR_KEYS[error as keyof typeof ERROR_KEYS] ?? 'error_unknown');
 
   return (
     <AuthTitlePage
       small
       title={t('error_title')}
-      body={t(ERROR_KEYS[error as keyof typeof ERROR_KEYS] ?? 'error_unknown')}
+      body={body}
+      panelBody={body}
       action={<CopperPill onClick={() => router.push('/auth/signin')}>{t('try_again')}</CopperPill>}
     />
   );

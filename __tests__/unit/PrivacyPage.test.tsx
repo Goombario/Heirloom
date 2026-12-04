@@ -31,12 +31,13 @@ describe('Privacy page (#170)', () => {
   beforeEach(() => { h.mode = 'http'; h.tauri = false; vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '1.2.0'); vi.stubEnv('NEXT_PUBLIC_HOSTED', ''); });
   afterEach(() => { vi.unstubAllEnvs(); });
 
-  it('has the In short box, the seven sections and the version it applies to', () => {
+  it('has the In short box, the eight sections and the version it applies to', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument();
     expect(screen.getAllByText('How Heirloom handles your data. Applies to version 1.2.0.').length).toBeGreaterThan(0);
     expect(screen.getByText('No analytics, tracking or ads.')).toBeInTheDocument();
-    for (const title of ['Your family tree', 'Signing in with Google', 'Backing up to Google Drive', 'Maps and place search',
+    for (const title of ['Your family tree', 'Signing in with Google',
+      'Signing in with Microsoft or an organization’s login', 'Backing up to Google Drive', 'Maps and place search',
       "Google's own pages", 'What Heirloom never does', 'Removing your data']) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     }

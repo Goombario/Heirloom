@@ -5,7 +5,7 @@
 - **PostgreSQL** via `pg` pool (`DATABASE_URL` env var)
 - **Tailwind CSS 4** with CSS variables theme system (light/dark)
 - **D3.js** for tree layout calculation, **React Flow** (`@xyflow/react` 12) for rendering
-- **NextAuth.js v5** with Google OAuth + JWT sessions
+- **NextAuth.js v5** with Google, Microsoft Entra ID and generic OIDC sign-in (each on when its settings are, ADR 0062) + JWT sessions
 - **Vitest** for testing
 
 ## Directory Structure
@@ -98,7 +98,7 @@ __tests__/
     mock-auth.ts           # Global getUserFromRequest mock
 
 proxy.ts                   # Request interception (NOT middleware.ts)
-auth.config.ts             # NextAuth config (Google OAuth, JWT)
+auth.config.ts             # NextAuth config (providers from lib/auth/providers.ts, JWT)
 Dockerfile                 # 3-stage build (deps > builder > runner)
 ```
 
@@ -203,7 +203,7 @@ Additional tables: Sources, Citation, Repository, NameVariant, Note, NoteLink, M
 ## Authentication Flow
 
 1. `proxy.ts` intercepts all requests, enforces auth on `/api/*` (bypass if `DESKTOP_MODE=true`)
-2. The Node `signIn` callback calls `admitSignIn()` (`lib/auth/membership.ts`) with the sign-in method (provider + the provider's account id): an active `Members` row bound to that method's user, or an invitation for its verified email, admits; nothing else does. The edge proxy and `auth.config.ts` stay free of `pg` and make no membership decision
+2. The Node `signIn` callback calls `admitSignIn()` (`lib/auth/membership.ts`) with the sign-in method (provider + the provider's account id): an active `Members` row bound to that method's user, or an invitation for its verified email, admits; nothing else does. "Verified" is per provider (`lib/auth/verified-email.ts`, ADR 0062): Google's flag, Microsoft's `xms_edov` or a trusted tenant, an OIDC login's flag or `AUTH_OIDC_TRUST_EMAIL`. A refusal returns to `/auth/signin?error=AccessDenied&provider=…`. An OIDC login's methods are stored as `oidc:<issuer>`. The edge proxy and `auth.config.ts` stay free of `pg` and make no membership decision
 3. NextAuth uses JWT sessions (30-day expiry)
 4. `getUserFromRequest()` extracts user, auto-creates Users table entry, then requires an active membership bound to the user id, while the session's sign-in method still belongs to that user, on every API request (no cache, one query), so a revoke takes effect on the next request (ADR 0061). Tokens minted before v79 carry only `googleId` and are read as a Google sign-in
 5. Services resolve scope + permission via `resolveTreeScope` (see Multi-Tree Scoping above)

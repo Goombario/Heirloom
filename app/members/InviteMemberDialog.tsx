@@ -11,7 +11,7 @@ import { useMemberText } from './memberText';
 import { RolePickerRows } from './RolePickerRows';
 
 /**
- * Invite member (desktop): a Google address and the role as radio rows, Member first.
+ * Invite member (desktop): an email address and the role as radio rows, Member first.
  * No email goes out; the next step offers the normal sign-in link to send yourself.
  */
 export function InviteMemberDialog({ open, initialEmail = '', onClose, onInvite }: {

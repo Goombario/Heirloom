@@ -136,3 +136,4 @@ What this makes easy, what it makes hard, and what invariant must now be maintai
 | [0059](0059-every-marriage-of-a-remarried-person-is-coloured.md) | Every marriage of a person with several partners is coloured | tree |
 | [0060](0060-the-hosted-server-records-its-schema-version-and-backs-up-before-upgrading.md) | The hosted server records its schema version and backs up before upgrading | releases / database |
 | [0061](0061-a-person-is-a-user-with-sign-in-methods.md) | A person is a user with sign-in methods, not a Google account | auth / database |
+| [0062](0062-sign-in-providers-come-from-settings-and-an-invitation-trusts-only-a-vouched-address.md) | Sign-in providers come from settings, and an invitation trusts only a vouched-for address | auth |
