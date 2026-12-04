@@ -88,6 +88,6 @@ None offers a richer download than GEDCOM, and every API either doesn't exist or
 
 ## Follow-ups
 
-- GEDCOM 7 read support: `SNOTE` records, `PHRASE`, `NAME.TRAN`, count what is still dropped, accept `.gdz`. To file, with a milestone.
+- GEDCOM 7 read support: `SNOTE` records, `PHRASE`, `NAME.TRAN`, count what is still dropped, accept `.gdz`: #419 (1.4.0).
 - Gramps XML: no issue now; revisit with shared events or tags.
 - A help page on downloading a GEDCOM from Ancestry, MyHeritage, Geni and FamilySearch: optional.
