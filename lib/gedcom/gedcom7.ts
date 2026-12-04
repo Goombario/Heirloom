@@ -116,146 +116,130 @@ export interface Gedcom7Normalized {
 /**
  * Rewrite a GEDCOM 7 file's lines into 5.5.1 shapes (see the module comment).
  * Any other file's lines come back unchanged.
+ *
+ * One pass, without recursion, so a crafted file nested thousands of levels
+ * deep costs linear time and no stack: each line is written by the loop, and a
+ * rewrite only marks the lines it replaces as skipped or queues lines to add
+ * after a subtree.
  */
 export function normalizeGedcom7Lines(lines: string[]): Gedcom7Normalized {
     if (!isGedcom7(lines)) return { lines, detailsDropped: 0 };
 
     const parsed = lines.map(parseLine);
+    const n = parsed.length;
+    // Where each line's subtree ends (exclusive), in one reverse pass. A line
+    // that doesn't parse belongs to the subtree above it.
+    const ends = new Array<number>(n);
+    const open: number[] = [];
+    for (let i = n - 1; i >= 0; i--) {
+        const level = parsed[i]?.level;
+        if (level === undefined) { ends[i] = i + 1; continue; }
+        // `open` holds later lines, nearest on top. The subtree ends at the
+        // first later line whose level is no deeper than this one's.
+        while (open.length && (parsed[open[open.length - 1]]!.level > level)) open.pop();
+        ends[i] = open.length ? open[open.length - 1] : n;
+        open.push(i);
+    }
+    /** The direct children of line `i`, by jumping subtree to subtree. */
+    const childrenOf = (i: number): number[] => {
+        const result: number[] = [];
+        for (let j = i + 1; j < ends[i]; j = Math.max(ends[j], j + 1)) {
+            if (parsed[j]?.level === parsed[i]!.level + 1) result.push(j);
+        }
+        return result;
+    };
+
+    const skip = new Uint8Array(n);
+    const skipSubtree = (i: number) => { for (let j = i; j < ends[i]; j++) skip[j] = 1; };
+    /** Lines to write just before index i (n: at the end). */
+    const insertBefore = new Map<number, string[]>();
+    const insert = (at: number, line: string) => {
+        const queued = insertBefore.get(at);
+        if (queued) queued.push(line); else insertBefore.set(at, [line]);
+    };
+
     const out: string[] = [];
     let detailsDropped = 0;
     /** The open record's level-0 tag (after SNOTE → NOTE). */
     let record = '';
 
-    /** Index just past the subtree that starts at `i`. */
-    const subtreeEnd = (i: number): number => {
-        const level = parsed[i]!.level;
-        let j = i + 1;
-        while (j < parsed.length && (parsed[j] === null || parsed[j]!.level > level)) j++;
-        return j;
-    };
-    /** Indexes of the direct children of the line at `i`. */
-    const childrenOf = (i: number): number[] => {
-        const level = parsed[i]!.level;
-        const end = subtreeEnd(i);
-        const result: number[] = [];
-        for (let j = i + 1; j < end; j++) if (parsed[j]?.level === level + 1) result.push(j);
-        return result;
-    };
-    /** Copy lines [from, to) through this pass. */
-    const emitRange = (from: number, to: number) => {
-        for (let j = from; j < to; ) j = emit(j);
-    };
-
-    /** Writes the line at `i` (and whatever it owns); returns the next index to write. */
-    function emit(i: number): number {
+    for (let i = 0; i <= n; i++) {
+        const queued = insertBefore.get(i);
+        if (queued) out.push(...queued);
+        if (i === n) break;
+        if (skip[i]) continue;
         const l = parsed[i];
-        if (!l) { out.push(lines[i]); return i + 1; }
+        if (!l) { out.push(lines[i]); continue; }
         if (l.level === 0) record = l.tag === 'SNOTE' ? 'NOTE' : l.tag;
 
         // `@VOID@` points at no record. A 5.5.1 pointer can't say that, so the
         // structure goes; anything under it (a PHRASE naming the person, a PAGE)
         // is counted.
         if (l.level > 0 && l.value === '@VOID@') {
-            const end = subtreeEnd(i);
-            if (end > i + 1) detailsDropped++;
-            return end;
+            if (ends[i] > i + 1) detailsDropped++;
+            skipSubtree(i);
+            continue;
         }
 
         // A shared note is a 5.5.1 NOTE record; a pointer to one, a NOTE pointer.
         if (l.tag === 'SNOTE') l.tag = 'NOTE';
 
-        if (l.tag === 'NOTE' && !POINTER.test(l.value)) return emitNote(i, l);
-        if (l.tag === 'DATE') return emitDate(i, l);
-        if (l.tag === 'NAME' && l.level === 1 && record === 'INDI') return emitName(i, l);
-        if (l.tag === 'FILE') {
-            out.push(formatLine({ ...l, value: decodeRelativeFile(l.value) }));
-            return i + 1;
-        }
-        out.push(formatLine(l));
-        return i + 1;
-    }
-
-    /**
-     * A note's text, as plain text when its MIME says HTML. Its language goes
-     * (5.5.1 has none) and a translation of it is counted.
-     */
-    function emitNote(i: number, l: Line): number {
-        const children = childrenOf(i);
-        const mime = children.map((j) => parsed[j]!).find((c) => c.tag === 'MIME');
-        const html = mime?.value.trim().toLowerCase() === 'text/html';
-        const end = subtreeEnd(i);
-        if (html) {
+        if (l.tag === 'NOTE' && !POINTER.test(l.value)) {
+            // A note's text, as plain text when its MIME says HTML. Its language
+            // goes (5.5.1 has none) and a translation of it is counted.
+            const children = childrenOf(i);
+            const html = children.some((j) => parsed[j]!.tag === 'MIME' && parsed[j]!.value.trim().toLowerCase() === 'text/html');
+            for (const j of children) {
+                const tag = parsed[j]!.tag;
+                if (tag === 'TRAN') detailsDropped++;
+                if (tag === 'MIME' || tag === 'LANG' || tag === 'TRAN' || (html && tag === 'CONT')) skipSubtree(j);
+            }
+            if (!html) { out.push(formatLine(l)); continue; }
             const textParts = [l.value];
             for (const j of children) if (parsed[j]!.tag === 'CONT') textParts.push(parsed[j]!.value);
             const [first, ...rest] = htmlNoteToText(textParts.join('\n')).split('\n');
-            out.push(formatLine({ ...l, value: first ?? '' }));
+            // Decoded text that looks like a pointer (`&#64;I1&#64;`) would be
+            // read as one: a leading space keeps it text.
+            out.push(formatLine({ ...l, value: POINTER.test(first ?? '') ? ` ${first}` : first ?? '' }));
             for (const text of rest) out.push(formatLine({ level: l.level + 1, xref: null, tag: 'CONT', value: text }));
-        } else {
-            out.push(formatLine(l));
+            continue;
         }
-        for (const j of children) {
-            const c = parsed[j]!;
-            const childEnd = subtreeEnd(j);
-            if (c.tag === 'MIME' || c.tag === 'LANG' || (html && c.tag === 'CONT')) continue;
-            if (c.tag === 'TRAN') { detailsDropped++; continue; }
-            emitRange(j, childEnd);
-        }
-        return end;
-    }
 
-    /**
-     * `DATE … / PHRASE …`. A phrase alone is a 5.5.1 date phrase, `(text)`; a
-     * phrase with a plain date is 5.5.1's `INT date (text)`. A phrase beside a
-     * qualified date or a range has no 5.5.1 form: under an event (level 2) it is
-     * kept beside the date as `_PHRASE`, so the event's passthrough holds it;
-     * elsewhere it is counted.
-     */
-    function emitDate(i: number, l: Line): number {
-        const children = childrenOf(i);
-        const phraseAt = children.find((j) => parsed[j]!.tag === 'PHRASE');
-        const end = subtreeEnd(i);
-        if (phraseAt === undefined) {
-            out.push(formatLine(l));
-            emitRange(i + 1, end);
-            return end;
-        }
-        const phrase = phraseText(parsed[phraseAt]!.value);
-        const date = l.value.trim();
-        let kept = true;
-        let value = date;
-        if (phrase && !date) value = `(${phrase})`;
-        else if (phrase && PLAIN_DATE.test(date)) value = `INT ${date} (${phrase})`;
-        else if (phrase) kept = false;
-        out.push(formatLine({ ...l, value }));
-        for (const j of children) if (j !== phraseAt) emitRange(j, subtreeEnd(j));
-        if (!kept) {
-            if (l.level === 2) out.push(`2 _PHRASE ${phrase}`);
-            else detailsDropped++;
-        }
-        return end;
-    }
-
-    /**
-     * A person's `1 NAME` with `2 TRAN` translations: each translation becomes a
-     * later `1 NAME` of its own, which the parser imports as a name variant. Its
-     * language has no home on a variant and goes.
-     */
-    function emitName(i: number, l: Line): number {
-        const end = subtreeEnd(i);
-        const translations: string[] = [];
-        out.push(formatLine(l));
-        for (const j of childrenOf(i)) {
-            const c = parsed[j]!;
-            if (c.tag === 'TRAN') {
-                if (c.value.trim()) translations.push(c.value.trim());
-                continue;
+        if (l.tag === 'DATE') {
+            // A phrase alone is a 5.5.1 date phrase, `(text)`; a phrase with a
+            // plain date is 5.5.1's `INT date (text)`. Beside a qualified date or
+            // a range it has no 5.5.1 form: under an event (level 2) it is kept
+            // beside the date as `_PHRASE`, so the event's passthrough holds it;
+            // elsewhere it is counted.
+            const phraseAt = childrenOf(i).find((j) => parsed[j]!.tag === 'PHRASE');
+            if (phraseAt !== undefined) {
+                skipSubtree(phraseAt);
+                const phrase = phraseText(parsed[phraseAt]!.value);
+                const date = l.value.trim();
+                if (phrase && !date) l.value = `(${phrase})`;
+                else if (phrase && PLAIN_DATE.test(date)) l.value = `INT ${date} (${phrase})`;
+                else if (phrase && l.level === 2) insert(ends[i], `2 _PHRASE ${phrase}`);
+                else if (phrase) detailsDropped++;
             }
-            emitRange(j, subtreeEnd(j));
+            out.push(formatLine(l));
+            continue;
         }
-        for (const name of translations) out.push(`1 NAME ${name}`);
-        return end;
-    }
 
-    for (let i = 0; i < parsed.length; ) i = emit(i);
+        if (l.tag === 'NAME' && l.level === 1 && record === 'INDI') {
+            // Each `2 TRAN` becomes a later `1 NAME` of its own, which the parser
+            // imports as a name variant. Its language has no home and goes.
+            for (const j of childrenOf(i)) {
+                if (parsed[j]!.tag !== 'TRAN') continue;
+                skipSubtree(j);
+                const name = parsed[j]!.value.trim();
+                if (name) insert(ends[i], `1 NAME ${name}`);
+            }
+            out.push(formatLine(l));
+            continue;
+        }
+
+        if (l.tag === 'FILE') l.value = decodeRelativeFile(l.value);
+        out.push(formatLine(l));
+    }
     return { lines: out, detailsDropped };
 }

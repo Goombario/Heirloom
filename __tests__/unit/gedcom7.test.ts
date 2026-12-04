@@ -107,6 +107,18 @@ describe('normalizeGedcom7Lines', () => {
     });
 });
 
+describe('normalizeGedcom7Lines on hostile input', () => {
+    it('reads HTML text that spells a pointer as text', () => {
+        expect(norm('0 @I1@ INDI', '1 NOTE &#64;I1&#64;', '2 MIME text/html').lines).toEqual(['0 @I1@ INDI', '1 NOTE  @I1@']);
+    });
+
+    it('walks a file nested thousands of levels deep without recursion', () => {
+        const deep = Array.from({ length: 20_000 }, (_, k) => `${k + 1} ${k % 2 ? 'NOTE x' : 'DATE ABT 1900'}`);
+        const out = norm('0 @I1@ INDI', ...deep);
+        expect(out.lines).toHaveLength(20_001);
+    });
+});
+
 describe('htmlNoteToText', () => {
     it('keeps the text and its line breaks', () => {
         expect(htmlNoteToText('<p>A <b>bold</b> start</p><p>Then&nbsp;more &#x263A;</p>')).toBe('A bold start\n\nThen more ☺');
