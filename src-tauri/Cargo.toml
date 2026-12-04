@@ -18,7 +18,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 # Desktop updates (#24): the updater is registered only when a build carries its
 # signing public key (see main.rs); process restarts the app after an install.
-tauri-plugin-updater = "~2.12"
+tauri-plugin-updater = "~2.14"
 tauri-plugin-process = "~2.3"
 # generate_context! reads the updater config passed with --config as JSON, so the
 # app crate itself needs serde_json (the Windows build failed without it in rc.1).
