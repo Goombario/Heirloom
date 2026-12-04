@@ -15,7 +15,7 @@ import { useLanguage } from '@/app/components/LanguageProvider';
 import { useDateQualifierWords } from '@/app/components/date-input/aliases';
 import { useTree } from '@/app/contexts/TreeContext';
 import PersonAvatar from '@/app/components/PersonAvatar';
-import { FilterChip } from '@/app/components/ui';
+import { ClearAllFilters, FilterChip } from '@/app/components/ui';
 import { SkeletonList } from '@/app/components/SkeletonLoader';
 import { useLoadPhase } from '@/app/components/useLoadPhase';
 import { getInitials } from '@/lib/utils/initials';
@@ -683,16 +683,7 @@ export default function PeoplePageClient({
                             labels={{ off: t('filter_has_photo'), yes: t('filter_has_photo'), no: t('filter_no_photo') }} />}
                         {livingFilter !== 'off' && <TriFilterChip state={livingFilter} onChange={setLivingFilter} clearLabel={clearLabel}
                             labels={{ off: t('filter_living_any'), yes: t('filter_living'), no: t('filter_deceased') }} />}
-                        {anyFilter && (
-                            <button
-                                type="button"
-                                onClick={clearAllFilters}
-                                className="muted text-meta py-0 px-1 shrink-0"
-                                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-                            >
-                                {t('clear_all')}
-                            </button>
-                        )}
+                        {anyFilter && <ClearAllFilters onClick={clearAllFilters} />}
                         </>}
                     />
 

@@ -213,6 +213,34 @@ export function LogReplySheet({ request, onSave, onClose }: {
     );
 }
 
+/** Settle a lead: an optional note on what was concluded, journalled under the lead. */
+export function SettleLeadSheet({ question, onSettle, onClose }: {
+    question: string;
+    onSettle: (note: string | null) => Promise<boolean>;
+    onClose: () => void;
+}) {
+    const t = useTranslations('caseResearch');
+    const ids = useId();
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    return (
+        <Sheet open onClose={onClose} title={t('settle_lead_title')} dirty={note.trim() !== ''} saveWhenClean saveDisabled={busy}
+            saveLabel={t('settle_lead')}
+            onSave={async () => {
+                setBusy(true);
+                const ok = await onSettle(note.trim() || null);
+                setBusy(false);
+                if (ok) onClose();
+            }}>
+            <p className="m-0 -mt-1 mb-2 text-sm text-text-muted">{question}</p>
+            <label htmlFor={`${ids}-n`} className="block mt-2 mb-1.5 text-sm font-semibold text-text">{t('settle_note')}</label>
+            <textarea id={`${ids}-n`} rows={3} value={note} maxLength={10000} onChange={(e) => setNote(e.target.value)}
+                placeholder={t('settle_note_placeholder')} className={`${fieldClass()} resize-y`} />
+            <p className="m-0 mt-1.5 text-meta text-text-muted">{t('settle_note_hint')}</p>
+        </Sheet>
+    );
+}
+
 /**
  * About this case (#135): what you already know, the people, the scope, the
  * photos from the library (with Add), and tags. Edit opens Edit the question.

@@ -176,7 +176,10 @@
     "change_toasts_label": "Changes",
     "search_people_and_families": "Search people and families",
     "pagination": "Pages",
-    "order": "Order"
+    "order": "Order",
+    "filters_button": "Filters",
+    "filters_active": "{count, plural, one {# filter on} other {# filters on}}",
+    "clear_all": "Clear all"
   },
   "upload": {
     "set_primary": "Set as primary",
@@ -771,8 +774,6 @@
     "sourced_count": "{sourced} of {total} sourced",
     "updated_ago": "Updated {when}",
     "dup_parents": "Parents {names}",
-    "filters_button": "Filters",
-    "filters_active": "{count, plural, one {# filter on} other {# filters on}}",
     "filter_opt_any": "Any",
     "filter_opt_has": "Has",
     "filter_opt_none": "None",
@@ -817,7 +818,6 @@
     "next": "Next →",
     "page_pos": "{current} / {total}",
     "new_partnership": "Add partnership",
-    "filter_all": "All",
     "filter_marriages": "Marriages",
     "filter_civil": "Civil unions",
     "filter_commonlaw": "Common-law",
@@ -958,7 +958,9 @@
     "find_or_add": "Find or add someone",
     "type_saved": "Family type saved",
     "family_photo_alt": "Family photo of {family}",
-    "ages_hint": "Ages then: {ages}."
+    "ages_hint": "Ages then: {ages}.",
+    "filter_type": "Type",
+    "filter_state": "Status"
   },
   "geocodingPrompt": {
     "title": "Look up places online?",
@@ -2142,7 +2144,6 @@
     "loading": "Loading...",
     "load_error": "Failed to load cases — please refresh",
     "retry": "Retry",
-    "filter_all": "All",
     "filter_in_progress": "In progress",
     "filter_on_hold": "On hold",
     "filter_closed": "Closed",
@@ -2248,6 +2249,10 @@
     "journal_lead_settled": "Lead settled",
     "journal_lead_reopened": "Lead reopened",
     "journal_lead_dropped": "Lead dropped",
+    "journal_lead_added_named": "Added lead: “{lead}”",
+    "journal_lead_settled_named": "Settled lead: “{lead}”",
+    "journal_lead_reopened_named": "Reopened lead: “{lead}”",
+    "journal_lead_dropped_named": "Dropped lead: “{lead}”",
     "journal_finding": "Record found: {title}",
     "journal_search": "Searched {searched}, nothing found",
     "journal_request": "Asked for {asked}",
@@ -2308,7 +2313,8 @@
     "leads_settled": "{settled} of {total} settled",
     "cases_count": "{count, plural, one {# case in this tree} other {# cases in this tree}}",
     "count_of": "{filtered} of {total}",
-    "search_label": "Search cases"
+    "search_label": "Search cases",
+    "filter_any": "Any"
   },
   "importExport": {
     "export_preparing": "Preparing export…",
@@ -3629,7 +3635,7 @@
     "kind_aft": "After",
     "kind_bet": "Between",
     "kind_from": "From",
-    "about_label": "Approximate",
+    "about_label": "Approx.",
     "placeholder": "e.g. 15 Mar 1945",
     "alias_abt": "about, abt, ca, circa",
     "alias_bef": "before, bef",
@@ -4027,6 +4033,10 @@
     "settled_note": "This lead is settled. Its decisions are locked; reopen it to change them.",
     "edit_lead": "Edit the lead",
     "settle_lead": "Settle",
+    "settle_lead_title": "Settle this lead",
+    "settle_note": "What did you conclude? (optional)",
+    "settle_note_placeholder": "For example, the census and the baptism agree on the birth year",
+    "settle_note_hint": "Goes in the journal under this lead. Settling locks its decisions; reopen it to change them.",
     "reopen_lead": "Reopen",
     "drop_lead": "Drop the lead",
     "settle_blocked": "{count, plural, one {Decide # claim first} other {Decide # claims first}}",

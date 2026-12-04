@@ -7,7 +7,7 @@ export type PageShellVariant = 'list' | 'detail' | 'workspace';
 
 /**
  * The content column for each variant. Exported so full-width chrome that
- * sits outside the column (the sticky `FormTopBar`) can align its contents
+ * sits outside the column (the Tree toolbar) can align its contents
  * with it.
  * - `list` and `detail`: the locked boards' 1240 column with 28px gutters
  *   (list and utility pages; record pages and the forms that create them).
@@ -43,11 +43,11 @@ export interface PageShellProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** The CTA slot, top-right of the title block. */
   actions?: React.ReactNode;
   /**
-   * Full-width chrome above the content column, such as the sticky
-   * `FormTopBar`. Align its contents with `PAGE_COLUMN[variant]`.
+   * Full-width chrome above the content column, such as a sticky
+   * toolbar. Align its contents with `PAGE_COLUMN[variant]`.
    */
   topBar?: React.ReactNode;
-  /** Full-width chrome after the content column: a form's `MobileFormFooter`. */
+  /** Full-width chrome after the content column, such as a phone action bar. */
   footer?: React.ReactNode;
   /** Sets aria-busy on the shell for the loading-paint views. */
   busy?: boolean;

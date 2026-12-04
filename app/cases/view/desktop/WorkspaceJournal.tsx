@@ -210,9 +210,10 @@ export function WorkspaceJournal({ cd, leads, openLeadId, onCollapse }: {
             ) : (
                 <ol className="m-0 p-0 list-none grid">
                     {visible.map((c) => {
-                        const logged = loggedEntryText(c, tCases);
+                        const logged = loggedEntryText(c, tCases, leadName);
                         const author = c.UserName || c.UserEmail || `#${c.UserId}`;
-                        const filedNames = shownLead == null && (c.leadIds ?? []).length > 0 ? (c.leadIds ?? []).map(leadName).filter(Boolean) : [];
+                        // A lead line names its lead already.
+                        const filedNames = shownLead == null && c.Kind !== 'lead' && (c.leadIds ?? []).length > 0 ? (c.leadIds ?? []).map(leadName).filter(Boolean) : [];
                         if (logged != null) {
                             return (
                                 <li key={c.Id} className="border-t border-border-light first:border-t-0 py-2 text-meta text-text-muted" data-entry-kind={c.Kind ?? undefined}>

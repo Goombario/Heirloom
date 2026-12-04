@@ -36,6 +36,8 @@ import LibraryPhotoBulkToolbar from '@/app/library/sections/LibraryPhotoBulkTool
 import { PHOTO_GRID_COLUMNS_CLASS, PHOTO_GRID_GAP_PX } from '@/app/library/sections/photo-grid-layout';
 import RepositoryModal from '@/app/library/RepositoryModal';
 import SourceModal from '@/app/library/SourceModal';
+import { NewSourceDialog } from '@/app/library/NewSourceDialog';
+import { librarySourceHref } from '@/app/library/links';
 import MobileLibrary from '@/app/library/MobileLibrary';
 import { errorToastKey } from '@/lib/utils/data-error';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
@@ -377,10 +379,24 @@ function LibraryPageContent() {
 
   useDocumentTitle(t('title'));
 
-  const goToNewSource = useCallback(() => { router.push('/library/new'); }, [router]);
-  const addSourceToRepo = useCallback((name: string) => {
-    router.push(`/library/new?repository=${encodeURIComponent(name)}`);
-  }, [router]);
+  // New source is a quick-add dialog over the Library, like Add person and New
+  // family (#52). `/library/new` and the `s` shortcut land here with `?new=1`.
+  const [newSource, setNewSource] = useState<{ repository?: string } | null>(null);
+  const goToNewSource = useCallback(() => setNewSource({}), []);
+  const addSourceToRepo = useCallback((name: string) => setNewSource({ repository: name }), []);
+  const wantsNew = searchParams.get('new') === '1';
+  useEffect(() => {
+    // Waits for the permission, so a viewer's old link never opens it.
+    if (!wantsNew || activePermission === null) return;
+    const repository = searchParams.get('repository') ?? undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL once on arrival
+    if (canEdit) setNewSource({ repository });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('new');
+    params.delete('repository');
+    const qs = params.toString();
+    router.replace(qs ? `/library?${qs}` : '/library', { scroll: false });
+  }, [wantsNew, activePermission, canEdit, searchParams, router]);
 
   // delay: 0 — skeleton-first, so a hard reload ships LibrarySkeleton in the prerendered
   // HTML instead of the blank surface the `pending` branch below paints. Only Sources
@@ -691,6 +707,19 @@ function LibraryPageContent() {
           onChanged={refetch}
         />
       )}
+
+      <NewSourceDialog
+        open={newSource !== null}
+        repository={newSource?.repository}
+        treeId={activeTreeId}
+        onClose={() => setNewSource(null)}
+        onCreated={(id) => {
+          setNewSource(null);
+          void refetch();
+          refreshRepositories();
+          router.push(librarySourceHref(id), { scroll: false });
+        }}
+      />
 
       {manageReposOpen && (
         <RepositoriesDialog

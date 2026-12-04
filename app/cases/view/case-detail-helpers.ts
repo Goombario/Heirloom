@@ -50,12 +50,21 @@ export function caseCitationAsCitation(c: CaseCitation): Citation {
 /**
  * A journal line the app logged rather than one someone wrote: a status change
  * (#801), or a research workspace step (#58: a lead added or settled, a record
- * found, a search, a request or its reply). Each shows as one quiet line.
+ * found, a search, a request or its reply). Each shows as one quiet line; a lead
+ * line names its lead ("Settled lead: “Who were Ada’s parents?”").
  */
-export function loggedEntryText(c: CaseComment, t: (key: string, values?: Record<string, string>) => string): string | null {
+export function loggedEntryText(
+    c: CaseComment,
+    t: (key: string, values?: Record<string, string>) => string,
+    /** A lead's question by id; a lead line names the lead it is about when it resolves. */
+    leadName?: (id: number) => string | null | undefined,
+): string | null {
     switch (c.Kind) {
         case 'status': return t(`journal_status_${c.Body}`);
-        case 'lead': return t(`journal_lead_${c.Body}`);
+        case 'lead': {
+            const name = c.leadIds?.length === 1 ? leadName?.(c.leadIds[0]) : null;
+            return name ? t(`journal_lead_${c.Body}_named`, { lead: name }) : t(`journal_lead_${c.Body}`);
+        }
         case 'finding': return t('journal_finding', { title: c.Body });
         case 'search': return t('journal_search', { searched: c.Body });
         case 'request': return t('journal_request', { asked: c.Body });

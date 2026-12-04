@@ -236,15 +236,17 @@ export async function addLeadService(params: WorkspaceScopeParams & { body: unkn
   return inCase(params, (exec, scope) => insertLead(exec, params.caseId, scope.treeId, input, params.currentUserId));
 }
 
-/** PATCH /api/cases/[id]/leads/[leadId]: edit, settle, reopen or drop a lead. */
+/** PATCH /api/cases/[id]/leads/[leadId]: edit, settle (with an optional `note`), reopen or drop a lead. */
 export async function changeLeadService(params: WorkspaceScopeParams & { leadId: number; body: unknown }): Promise<WorkspaceWrite> {
   const raw = body(params.body);
   const action = oneOf(raw.action, ['edit', 'settle', 'reopen', 'drop'] as const, 'action');
   if (!action) throw new ValidationError('action is required');
   const input = action === 'edit' ? leadInput(raw) : null;
+  // Settling takes an optional note on why, journalled under the lead with it.
+  const note = action === 'settle' ? text(raw.note, 'note', LONG) : null;
   return inCase(params, async (exec, scope) => {
     if (input) await updateLead(exec, params.caseId, scope.treeId, params.leadId, input);
-    else await setLeadState(exec, params.caseId, scope.treeId, params.leadId, action as 'settle' | 'reopen' | 'drop', params.currentUserId);
+    else await setLeadState(exec, params.caseId, scope.treeId, params.leadId, action as 'settle' | 'reopen' | 'drop', params.currentUserId, note);
     return null;
   });
 }

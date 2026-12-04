@@ -28,6 +28,7 @@ import { EvidenceView } from './EvidenceView';
 import { AnswerClose } from './AnswerClose';
 import { ClosedAnswer } from './ClosedAnswer';
 import { AddMediaDialog } from './AddMediaDialog';
+import { SettleLeadDialog } from './SettleLeadDialog';
 import { CasePrint, ExportDialog } from './CaseExport';
 
 type Dialog =
@@ -37,7 +38,8 @@ type Dialog =
     | { kind: 'about' }
     | { kind: 'export' }
     | { kind: 'add-media'; leadId: number }
-    | { kind: 'drop'; leadId: number };
+    | { kind: 'drop'; leadId: number }
+    | { kind: 'settle'; leadId: number };
 
 /** What the right column's first tab holds: Find a record for a lead, or one finding's record. */
 type Panel = { kind: 'find'; leadId: number; start: FindStart } | { kind: 'record'; findingId: number };
@@ -268,7 +270,7 @@ export function ResearchWorkspace({ cd, trail = [] }: { cd: CaseDetailState; tra
                             canEdit={canEdit && !closed}
                             busy={ws.busy}
                             onEdit={() => setDialog({ kind: 'edit-lead', leadId: open.lead.Id })}
-                            onSettle={() => { void ws.run(async () => (await client()).cases.changeLead(caseId, open.lead.Id, { action: 'settle' }, activeTreeId)).then(after); }}
+                            onSettle={() => setDialog({ kind: 'settle', leadId: open.lead.Id })}
                             onReopen={() => { void ws.run(async () => (await client()).cases.changeLead(caseId, open.lead.Id, { action: 'reopen' }, activeTreeId)).then(after); }}
                             onDrop={() => setDialog({ kind: 'drop', leadId: open.lead.Id })}
                             onDecide={(claim, decision) => { void ws.run(async () => (await client()).cases.decideClaim(caseId, claim.Id, decision, activeTreeId)); }}
@@ -395,6 +397,13 @@ export function ResearchWorkspace({ cd, trail = [] }: { cd: CaseDetailState; tra
             )}
             {dialog?.kind === 'about' && (
                 <AboutDialog caseData={caseData} treeId={activeTreeId} onClose={() => setDialog(null)} onSave={saveAbout} />
+            )}
+            {dialog?.kind === 'settle' && (
+                <SettleLeadDialog
+                    question={ws.workspace?.leads.find((l) => l.Id === dialog.leadId)?.Question ?? ''}
+                    onClose={() => setDialog(null)}
+                    onSettle={async (note) => after(await ws.run(async () => (await client()).cases.changeLead(caseId, dialog.leadId, { action: 'settle', note }, activeTreeId)))}
+                />
             )}
             {dialog?.kind === 'drop' && (
                 <DropLeadConfirm

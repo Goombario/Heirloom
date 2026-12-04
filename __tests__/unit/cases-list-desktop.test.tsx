@@ -57,11 +57,14 @@ describe('the Research list on desktop (#59)', () => {
 
     it('filters by status with counts and sorts by a column', () => {
         renderList();
-        fireEvent.click(screen.getByRole('button', { name: /On hold/ }));
+        // The same Filters popover as People: status with counts, then a chip for it.
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+        fireEvent.click(screen.getByRole('option', { name: 'On hold (1)' }));
         expect(titles()).toEqual(['Did Cora emigrate?']);
         expect(screen.getByText('1 of 3')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: /^All/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
         fireEvent.click(screen.getByRole('columnheader', { name: /Leads/ }));
         expect(titles()).toEqual(['Where was Bert baptised?', 'Who were Ada’s parents?', 'Did Cora emigrate?']);
         fireEvent.click(screen.getByRole('columnheader', { name: /Question/ }));

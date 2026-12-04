@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SearchRecordsPanel } from '@/app/components/research/SearchRecordsPanel';
 import { Button, SegmentedControl, cx, fieldClass } from '@/app/components/ui';
@@ -66,6 +66,9 @@ export function FindRecord({ lead, leads, caseData, treeId, start, onAddFinding,
         { label: t('question'), value: lead.Question },
     ].filter((d): d is { label: string; value: string } => Boolean(d));
 
+    const nothingRef = useRef<HTMLFormElement>(null);
+    const nothingOpen = nothing != null;
+    useEffect(() => { if (nothingOpen) nothingRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [nothingOpen]);
     const saveNothing = async () => {
         if (!nothing || !nothing.searched.trim()) return;
         setBusy(true);
@@ -92,23 +95,6 @@ export function FindRecord({ lead, leads, caseData, treeId, start, onAddFinding,
                             ))}
                         </div>
                     )}
-                    {nothing && (
-                        <form className={cx('rounded-card', 'grid gap-2.5 border border-border bg-card-alt p-3')} onSubmit={(e) => { e.preventDefault(); void saveNothing(); }}>
-                            <p className="m-0 text-sm font-semibold text-text">{t('nothing_title')}</p>
-                            <label className="grid gap-1 text-meta text-text-secondary">
-                                {t('nothing_searched')}
-                                <input value={nothing.searched} onChange={(e) => setNothing({ ...nothing, searched: e.target.value })} maxLength={500} className={fieldClass('sm')} />
-                            </label>
-                            <label className="grid gap-1 text-meta text-text-secondary">
-                                {t('nothing_note')}
-                                <input value={nothing.note} onChange={(e) => setNothing({ ...nothing, note: e.target.value })} maxLength={1000} className={fieldClass('sm')} />
-                            </label>
-                            <div className="flex justify-end gap-2">
-                                <Button variant="ghost" size="sm" onClick={() => setNothing(null)} disabled={busy}>{t('cancel')}</Button>
-                                <Button type="submit" variant="outline" size="sm" disabled={busy || !nothing.searched.trim()}>{t('save_nothing')}</Button>
-                            </div>
-                        </form>
-                    )}
                     {people.length === 0 ? (
                         <p className="m-0 text-sm text-text-muted">{t('search_no_people')}</p>
                     ) : !subject ? (
@@ -125,6 +111,24 @@ export function FindRecord({ lead, leads, caseData, treeId, start, onAddFinding,
                                 onNothing={(site) => setNothing({ searched: site.name, site: site.name, note: '' })}
                             />
                         </div>
+                    )}
+                    {/* Under the site links it came from, so it opens where the click was. */}
+                    {nothing && (
+                        <form ref={nothingRef} className={cx('rounded-card', 'grid gap-2.5 border border-border bg-card-alt p-3')} onSubmit={(e) => { e.preventDefault(); void saveNothing(); }}>
+                            <p className="m-0 text-sm font-semibold text-text">{t('nothing_title')}</p>
+                            <label className="grid gap-1 text-meta text-text-secondary">
+                                {t('nothing_searched')}
+                                <input value={nothing.searched} onChange={(e) => setNothing({ ...nothing, searched: e.target.value })} maxLength={500} className={fieldClass('sm')} />
+                            </label>
+                            <label className="grid gap-1 text-meta text-text-secondary">
+                                {t('nothing_note')}
+                                <input autoFocus value={nothing.note} onChange={(e) => setNothing({ ...nothing, note: e.target.value })} maxLength={1000} className={fieldClass('sm')} />
+                            </label>
+                            <div className="flex justify-end gap-2">
+                                <Button variant="ghost" size="sm" onClick={() => setNothing(null)} disabled={busy}>{t('cancel')}</Button>
+                                <Button type="submit" variant="outline" size="sm" disabled={busy || !nothing.searched.trim()}>{t('save_nothing')}</Button>
+                            </div>
+                        </form>
                     )}
                 </div>
             )}

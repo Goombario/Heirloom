@@ -176,7 +176,10 @@
     "change_toasts_label": "Modifications",
     "search_people_and_families": "Rechercher des personnes et des familles",
     "pagination": "Pages",
-    "order": "Ordre"
+    "order": "Ordre",
+    "filters_button": "Filtres",
+    "filters_active": "{count, plural, one {# filtre actif} other {# filtres actifs}}",
+    "clear_all": "Tout effacer"
   },
   "upload": {
     "set_primary": "Définir comme principale",
@@ -771,8 +774,6 @@
     "sourced_count": "{sourced} sur {total} sourcés",
     "updated_ago": "Modifié {when}",
     "dup_parents": "Parents : {names}",
-    "filters_button": "Filtres",
-    "filters_active": "{count, plural, one {# filtre actif} other {# filtres actifs}}",
     "filter_opt_any": "Tous",
     "filter_opt_has": "Avec",
     "filter_opt_none": "Sans",
@@ -817,7 +818,6 @@
     "next": "Suiv. →",
     "page_pos": "{current} / {total}",
     "new_partnership": "Ajouter une union",
-    "filter_all": "Toutes",
     "filter_marriages": "Mariages",
     "filter_civil": "Unions civiles",
     "filter_commonlaw": "Union de fait",
@@ -958,7 +958,9 @@
     "find_or_add": "Rechercher ou ajouter quelqu’un",
     "type_saved": "Type de famille enregistré",
     "family_photo_alt": "Photo de famille : {family}",
-    "ages_hint": "Âges alors : {ages}."
+    "ages_hint": "Âges alors : {ages}.",
+    "filter_type": "Type",
+    "filter_state": "Statut"
   },
   "geocodingPrompt": {
     "title": "Rechercher les lieux en ligne ?",
@@ -2142,7 +2144,6 @@
     "loading": "Chargement...",
     "load_error": "Échec du chargement des dossiers — veuillez actualiser",
     "retry": "Réessayer",
-    "filter_all": "Tous",
     "filter_in_progress": "En cours",
     "filter_on_hold": "En attente",
     "filter_closed": "Fermé",
@@ -2248,6 +2249,10 @@
     "journal_lead_settled": "Piste réglée",
     "journal_lead_reopened": "Piste rouverte",
     "journal_lead_dropped": "Piste abandonnée",
+    "journal_lead_added_named": "Piste ajoutée : « {lead} »",
+    "journal_lead_settled_named": "Piste réglée : « {lead} »",
+    "journal_lead_reopened_named": "Piste rouverte : « {lead} »",
+    "journal_lead_dropped_named": "Piste abandonnée : « {lead} »",
     "journal_finding": "Document trouvé : {title}",
     "journal_search": "Recherche dans {searched}, rien trouvé",
     "journal_request": "Demande : {asked}",
@@ -2308,7 +2313,8 @@
     "leads_settled": "{settled} sur {total} réglées",
     "cases_count": "{count, plural, one {# dossier dans cet arbre} other {# dossiers dans cet arbre}}",
     "count_of": "{filtered} sur {total}",
-    "search_label": "Rechercher des dossiers"
+    "search_label": "Rechercher des dossiers",
+    "filter_any": "Tous"
   },
   "importExport": {
     "export_preparing": "Préparation de l'export…",
@@ -4027,6 +4033,10 @@
     "settled_note": "Cette piste est réglée. Ses décisions sont verrouillées ; rouvrez-la pour les changer.",
     "edit_lead": "Modifier la piste",
     "settle_lead": "Régler",
+    "settle_lead_title": "Régler cette piste",
+    "settle_note": "Qu’avez-vous conclu ? (facultatif)",
+    "settle_note_placeholder": "Par exemple, le recensement et le baptême concordent sur l’année de naissance",
+    "settle_note_hint": "Ajouté au journal sous cette piste. Régler la piste verrouille ses décisions ; rouvrez-la pour les modifier.",
     "reopen_lead": "Rouvrir",
     "drop_lead": "Abandonner la piste",
     "settle_blocked": "{count, plural, one {Tranchez d’abord # affirmation} other {Tranchez d’abord # affirmations}}",

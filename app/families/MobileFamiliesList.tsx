@@ -37,20 +37,20 @@ const CHIPS: { key: FamilyFilterKey; labelKey: string }[] = [
 interface MobileFamiliesFiltersProps {
     query: string;
     onQuery: (value: string) => void;
-    /** One chip on at a time; null means none, which is all. */
-    filter: FamilyFilterKey | null;
-    onFilter: (key: FamilyFilterKey | null) => void;
+    /** The chips that are on: at most one type and one state; none means all. */
+    filters: FamilyFilterKey[];
+    onFilter: (key: FamilyFilterKey, on: boolean) => void;
 }
 
-/** The filter field and the six single-select chips under the header. */
-export function MobileFamiliesFilters({ query, onQuery, filter, onFilter }: MobileFamiliesFiltersProps) {
+/** The filter field and the six chips under the header: one type and one state at a time. */
+export function MobileFamiliesFilters({ query, onQuery, filters, onFilter }: MobileFamiliesFiltersProps) {
     const t = useTranslations('families');
     const tc = useTranslations('common');
     return (
         <MobileListFilters value={query} onChange={onQuery} placeholder={t('list_filter_placeholder')}>
             {CHIPS.map(({ key, labelKey }) => {
                 const label = t(labelKey);
-                const on = filter === key;
+                const on = filters.includes(key);
                 return (
                     <MobileListChip
                         key={key}
@@ -58,8 +58,8 @@ export function MobileFamiliesFilters({ query, onQuery, filter, onFilter }: Mobi
                         active={on}
                         dismissible
                         dismissLabel={tc('clear_filter_named', { name: label })}
-                        onClick={() => onFilter(on ? null : key)}
-                        onDismiss={() => onFilter(null)}
+                        onClick={() => onFilter(key, !on)}
+                        onDismiss={() => onFilter(key, false)}
                     />
                 );
             })}

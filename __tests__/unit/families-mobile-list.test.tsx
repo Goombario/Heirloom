@@ -146,16 +146,16 @@ describe('phone families rows (#1064)', () => {
 });
 
 describe('phone families chips (#1064)', () => {
-  it('turns one chip on at a time, and off again', () => {
+  it('turns chips on and off, one type and one state at a time', () => {
     const onFilter = vi.fn();
-    const { rerender } = render(<MobileFamiliesFilters query="" onQuery={vi.fn()} filter={null} onFilter={onFilter} />);
+    const { rerender } = render(<MobileFamiliesFilters query="" onQuery={vi.fn()} filters={[]} onFilter={onFilter} />);
     expect(screen.queryByText('filter_all')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'filter_active' }));
-    expect(onFilter).toHaveBeenLastCalledWith('active');
-    rerender(<MobileFamiliesFilters query="" onQuery={vi.fn()} filter="active" onFilter={onFilter} />);
+    expect(onFilter).toHaveBeenLastCalledWith('active', true);
+    rerender(<MobileFamiliesFilters query="" onQuery={vi.fn()} filters={['active']} onFilter={onFilter} />);
     fireEvent.click(screen.getByRole('button', { name: 'filter_active' }));
-    expect(onFilter).toHaveBeenLastCalledWith(null);
+    expect(onFilter).toHaveBeenLastCalledWith('active', false);
     fireEvent.click(screen.getByRole('button', { name: 'filter_marriages' }));
-    expect(onFilter).toHaveBeenLastCalledWith('marriages');
+    expect(onFilter).toHaveBeenLastCalledWith('marriages', true);
   });
 });

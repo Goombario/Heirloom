@@ -44,6 +44,9 @@ vi.mock('@/app/components/PersonAvatar', () => ({ default: ({ name }: { name: st
 vi.mock('@/app/library/faces/FacesPanel', () => ({ default: () => <div>Faces panel</div> }));
 vi.mock('@/app/library/RepositoryModal', () => ({ default: () => null }));
 vi.mock('@/app/library/SourceModal', () => ({ default: () => null }));
+vi.mock('@/app/library/NewSourceDialog', () => ({
+  NewSourceDialog: ({ open, repository }: { open: boolean; repository?: string }) => (open ? <div data-testid="new-source-dialog">{repository ?? ''}</div> : null),
+}));
 vi.mock('@/app/components/UploadModal', () => ({ default: () => null }));
 vi.mock('@/app/library/sections/RepositoriesList', () => ({ default: () => <div>Repositories list</div> }));
 vi.mock('@/app/library/sections/PhotosGrid', () => ({ default: () => <div>Photos grid</div> }));
@@ -174,7 +177,8 @@ describe('Sources filters (#1154)', () => {
     expect(screen.queryByRole('columnheader', { name: /Repository/ })).not.toBeInTheDocument();
 
     fireEvent.click(within(header).getByRole('button', { name: 'Add a source here' }));
-    expect(harness.push).toHaveBeenCalledWith('/library/new?repository=State%20Archive');
+    // New source opens as a dialog over the Library, with the repository picked.
+    expect(screen.getByTestId('new-source-dialog')).toHaveTextContent('State Archive');
   });
 
   it('keeps a repository with no sources reachable through its view', async () => {

@@ -130,7 +130,7 @@ backdrop derives its 0.88-alpha scrim from the stage tokens via `color-mix(… ,
   | Person portrait hero | `.title-hero` | 40 | Person hero only |
   | Record title | `.title-record` | 32 | `PageShell` `detail` (Family, Case, Place, Source heroes) |
   | Page title | `.title` | 28 | `PageShell` `list` (list and utility pages, a real `h1`) |
-  | Dialog / form bar | `.title-dialog` | 22 | `DialogHeader`, `FormTopBarTitle` |
+  | Dialog | `.title-dialog` | 22 | `DialogHeader` |
   | Section, workspace | `.section`, `.title-workspace` | 18 | `SectionHeader level="section"`, `PageShell` `workspace` |
   | Rail | `.rail-title` | 16 | `SectionHeader level="rail"` |
   | Eyebrow | `.eyebrow` | 11 caps, +0.08em, sans | `SectionHeader level="eyebrow"` |
@@ -301,7 +301,9 @@ Never reuse a Tailwind default's name unless the override is deliberate and docu
    - **List-page set (#175 Wave 1):** Pagination, EmptyState. Below md, list pages use the
      mobile list kit (#1058) and `CopperPill floating`; Fab, DetailField and ListSortBar were
      retired with the phone families list (#1064).
-   - **Form set (#175 Wave 2):** FormTopBar, FormSection / FieldLabel (`FormField`), Banner.
+   - **Form set (#175 Wave 2):** FormSection / FieldLabel (`FormField`), Banner. The add forms
+     are dialogs (`FormDialog`) over their list, so the page-form `FormTopBar` and its phone
+     bars were retired with the last full-page add form, New source.
      Banner tones are `error` / `warning` (both `role="alert"`), `success` and `info` (both
      `role="status"`). Reach for `info` — not `warning` — when nothing has gone wrong and
      nothing is required of the reader. Warnings are orange; amber stays reserved for evidence.
@@ -368,8 +370,7 @@ so reach for these instead of re-deriving a shell/hero/rail:
   | `workspace` | full width | the toolbar owns it (`.title-workspace`, 18), aligned with the header wordmark | Tree; any future full-screen canvas |
 
   `PAGE_COLUMN[variant]` exports the column classes so full-width chrome can align with the
-  column: `FormTopBar column="detail"` puts the form title where the fields start, and the Tree
-  toolbar uses `PAGE_COLUMN.workspace`. Library starts on `list`; moving it to `workspace` is a
+  column: the Tree toolbar uses `PAGE_COLUMN.workspace`. Library starts on `list`; moving it to `workspace` is a
   one-prop change. `PageShell` replaces the retired `DetailPage`.
   `surface="card"` swaps the parchment for an **open white page** (the desktop Library, #1152):
   no card around the body and no border around the table or grid, and the one raised object is
@@ -377,10 +378,8 @@ so reach for these instead of re-deriving a shell/hero/rail:
   `--shadow-float`, sticky under the header). Its search is `Input tone="soft"`, a borderless
   field on the `--surface` fill.
   Phones (#807): `list` and `detail` share a 16px gutter (`detail` widens to 28 from `md`), and
-  the Case page is the same `detail` page as on desktop, with its rail as an Evidence tab. Every
-  add/edit form uses one phone chrome: `MobileFormHeader` (back chevron + serif title, in
-  `topBar`) and `MobileFormFooter` (Cancel + Save, in `PageShell`'s `footer` slot), with the
-  desktop `FormTopBar` hidden below `md` (`max-md:hidden`). A page with a floating action button
+  the Case page is the same `detail` page as on desktop, with its rail as an Evidence tab. Add
+  and edit forms are sheets on a phone (see Sheets below). A page with a floating action button
   pads its content column below `md` (`contentClassName="max-md:pb-24"`) so the last row
   clears it.
 - **`DetailHero`** — the tier-1 hero region, in two recipes (#765, LY-4). A slot: the domain
@@ -836,7 +835,6 @@ full screen.
 **Sheets** (`Sheet`, Vaul)
 - Every edit happens in a sheet. Typing sheets are full height, 40px below the top, above the
   keyboard. Header: Cancel, the title, Save as the copper pill, dim until something changes.
-  This retires `MobileFormFooter` on the redesigned screens.
 - Return moves to the next field. A date is one row, Kind menu · date · About, as on the
   desktop (`DateInput touch`, ADR 0048); a range's second box takes its own row with "and"/"to"
   under the menu. Places suggest the tree's places as rows.
