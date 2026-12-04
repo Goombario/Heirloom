@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { SourcingMeter } from '@/app/components/ui/SourcingMeter';
 import type { FanPersonFacts } from '@/lib/data/types';
 import { FAN_RESEARCH_COLOURS, type FanColour } from '@/lib/tree/fan';
-import type { FanCheckSummary } from '@/lib/tree/fan-views';
+import { ruleNameArgs, type FanCheckSummary } from '@/lib/tree/fan-views';
 
 /**
  * The person panel's line for the fan's research view (#394): the same value the
@@ -47,7 +47,7 @@ export function FanPanelNote({ personId, colour, facts, checks }: {
         items.push(
           <li key={e.id}>
             {t(e.kind === 'impossible' ? 'fan_panel_problem' : 'fan_panel_look')}{' '}
-            <Link className="text-link underline" href={`/data-checks?entry=${encodeURIComponent(e.id)}`}>{tChecks(`rule_${e.rule}` as 'rule_death_before_birth')}</Link>
+            <Link className="text-link underline" href={`/data-checks?entry=${encodeURIComponent(e.id)}`}>{tChecks(`rule_${e.rule}` as 'rule_death_before_birth', ruleNameArgs(e))}</Link>
           </li>,
         );
       }

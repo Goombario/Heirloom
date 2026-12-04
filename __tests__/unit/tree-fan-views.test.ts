@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createTranslator } from 'next-intl';
 import {
-  birthCountry, bucketFill, bucketId, countStep, fanBucket, keyBuckets, researchKinds, sourcingStep, summariseChecks, topCountries,
+  birthCountry, bucketFill, bucketId, countStep, fanBucket, keyBuckets, researchKinds, ruleNameArgs, sourcingStep, summariseChecks, topCountries,
 } from '@/lib/tree/fan-views';
 import type { FanPersonFacts } from '@/lib/data/types';
 
@@ -96,9 +97,9 @@ describe('key colours', () => {
 
 describe('research helps', () => {
   const checks = summariseChecks([
-    { id: 'child_born_after_mother_death:1', rule: 'child_born_after_mother_death', kind: 'impossible', personId: 1, confirmation: null },
-    { id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', personId: 2, confirmation: null },
-    { id: 'died_too_old:3', rule: 'died_too_old', kind: 'unlikely', personId: 3, confirmation: { reason: 'checked' } },
+    { id: 'child_born_after_mother_death:1', rule: 'child_born_after_mother_death', kind: 'impossible', threshold: null, personId: 1, confirmation: null },
+    { id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', threshold: 50, personId: 2, confirmation: null },
+    { id: 'died_too_old:3', rule: 'died_too_old', kind: 'unlikely', threshold: 110, personId: 3, confirmation: { reason: 'checked' } },
   ]);
   it('leaves confirmed problems out', () => {
     expect(checks.has(3)).toBe(false);
@@ -118,5 +119,21 @@ describe('keyBuckets', () => {
     expect(keyBuckets('sourcing', []).map(bucketId)).toEqual(['sourcing:3', 'sourcing:2', 'sourcing:1', 'sourcing:0']);
     expect(keyBuckets('country', ['Canada', 'Sweden']).map(bucketId)).toEqual(['country:0', 'country:1', 'country:other', 'country:none']);
     expect(keyBuckets('research', []).map(bucketId)).toEqual(['research:problem', 'research:look', 'research:case', 'research:parents', 'research:none']);
+  });
+});
+
+describe('rule names in the tip and panel', () => {
+  it('keeps an unlikely rule\'s threshold', () => {
+    const checks = summariseChecks([{ id: 'mother_too_old:2', rule: 'mother_too_old', kind: 'unlikely', threshold: 50, personId: 2, confirmation: null }]);
+    expect(checks.get(2)?.entries[0].threshold).toBe(50);
+  });
+  it.each(['en', 'fr', 'ru'])('%s: every rule name formats with ruleNameArgs', (locale) => {
+    const messages = JSON.parse(readFileSync(join(process.cwd(), `messages/${locale}.json`), 'utf8'));
+    const t = createTranslator({ locale, messages, namespace: 'dataChecks', onError: (e) => { throw e; } });
+    const names = Object.keys(messages.dataChecks).filter((k) => k.startsWith('rule_'));
+    expect(names.length).toBeGreaterThan(0);
+    for (const key of names) {
+      expect(() => t(key as 'rule_death_before_birth', ruleNameArgs({ threshold: 50 })), key).not.toThrow();
+    }
   });
 });

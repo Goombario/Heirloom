@@ -9,7 +9,7 @@
  */
 import { canonicalCountryName } from '@/lib/research/places';
 import type { FanPersonFacts } from '@/lib/data/types';
-import type { DataCheckKind } from '@/lib/data-checks/rules';
+import { DIED_YOUNG_MAX_AGE, type DataCheckKind } from '@/lib/data-checks/rules';
 
 export type FanResearchView = 'country' | 'sourcing' | 'photos' | 'notes' | 'research';
 
@@ -75,11 +75,17 @@ export function countStep(n: number): 0 | 1 | 2 | 3 {
   return n < 5 ? 2 : 3;
 }
 
+/** One open data-check entry, with the threshold an unlikely rule was checked against. */
+export interface FanCheckEntry { id: string; rule: string; kind: DataCheckKind; threshold: number | null }
+
+/** The ICU arguments a rule name may use ("Mother over {threshold}"), as the Data checks page passes them. */
+export const ruleNameArgs = (e: Pick<FanCheckEntry, 'threshold'>) => ({ threshold: e.threshold ?? 0, age: DIED_YOUNG_MAX_AGE });
+
 /** A person's open data-check problems, by kind (confirmed ones are left out by the caller). */
 export interface FanCheckSummary {
   kinds: Set<DataCheckKind>;
   /** The open entries, for the tip and the panel's links. */
-  entries: Array<{ id: string; rule: string; kind: DataCheckKind }>;
+  entries: FanCheckEntry[];
 }
 
 /** The categories a person falls in, most serious first. */
@@ -142,13 +148,13 @@ export function keyBuckets(view: FanResearchView, countries: readonly string[]):
 }
 
 /** Open (unconfirmed) data-check problems grouped by the person they're listed under. */
-export function summariseChecks(problems: ReadonlyArray<{ id: string; rule: string; kind: DataCheckKind; personId: number; confirmation: unknown }>): Map<number, FanCheckSummary> {
+export function summariseChecks(problems: ReadonlyArray<FanCheckEntry & { personId: number; confirmation: unknown }>): Map<number, FanCheckSummary> {
   const out = new Map<number, FanCheckSummary>();
   for (const p of problems) {
     if (p.confirmation) continue;
     const s = out.get(p.personId) ?? { kinds: new Set<DataCheckKind>(), entries: [] };
     s.kinds.add(p.kind);
-    s.entries.push({ id: p.id, rule: p.rule, kind: p.kind });
+    s.entries.push({ id: p.id, rule: p.rule, kind: p.kind, threshold: p.threshold });
     out.set(p.personId, s);
   }
   return out;
