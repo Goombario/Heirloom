@@ -1,4 +1,4 @@
-import type { FanFacts, TreeClient, TreeCounts, TreeGetParams } from '../types';
+import type { FanFacts, PedigreeFacts, TreeClient, TreeCounts, TreeGetParams } from '../types';
 import type { TreeData } from '@/app/components/tree/types';
 import { treeQuery, throwForStatus } from './shared';
 
@@ -23,5 +23,11 @@ export class HttpTreeClient implements TreeClient {
     const res = await fetch(`/api/tree/fan-facts${treeQuery(treeId)}`);
     if (!res.ok) await throwForStatus(res);
     return (await res.json()) as FanFacts;
+  }
+
+  async getPedigreeFacts(treeId?: number | null): Promise<PedigreeFacts> {
+    const res = await fetch(`/api/tree/pedigree-facts${treeQuery(treeId)}`);
+    if (!res.ok) await throwForStatus(res);
+    return (await res.json()) as PedigreeFacts;
   }
 }

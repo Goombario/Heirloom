@@ -311,7 +311,7 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
    * parent's card (#350); one who is only the partner's stepchild drops from
    * the person alone, since the partner isn't their parent.
    */
-  function childLinksOf(p: PersonWithFamilies): { child: TreePerson; otherParentId?: number; step: boolean }[] {
+  function childLinksOf(p: PersonWithFamilies): { child: TreePerson; otherParentId?: number; step: boolean; link?: TreeNode['childLink'] }[] {
     type Link = { fam: (typeof p.families)[number]; child: TreePerson; mine: boolean; theirs: boolean };
     const best = new Map<number, Link>();
     const rank = (l: Link) => (l.mine ? 2 : 0) + (l.theirs ? 1 : 0);
@@ -328,7 +328,10 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     return order.map((id) => {
       const { fam, child, mine, theirs } = best.get(id)!;
       const other = (p1(fam) === p.Id ? p2(fam) : p1(fam)) ?? undefined;
-      return { child, otherParentId: theirs && !mine ? undefined : other, step: mine };
+      // The child's non-birth link to this person other than Step (#409): the hourglass keeps an adopted child, named so.
+      const own = parentLinks.get(`${fam.Id}-${child.Id}`)?.[p1(fam) === p.Id ? 0 : 1];
+      const link = own && own !== 'Step' ? own as NonNullable<TreeNode['childLink']> : undefined;
+      return { child, otherParentId: theirs && !mine ? undefined : other, step: mine, ...(link ? { link } : {}) };
     });
   }
 
@@ -406,12 +409,12 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
       const links = childLinksOf(p);
       implied = impliedStepChildrenOf(p, new Set(links.map((l) => l.child.Id)))
         .filter((l) => !excludeChildIds.has(l.child.Id));
-      for (const { child, otherParentId: childOtherParentId, step } of links) {
+      for (const { child, otherParentId: childOtherParentId, step, link } of links) {
         if (excludeChildIds.has(child.Id) && child.Id !== stopAtId) continue;
         const childPerson = personMap.get(child.Id);
         if (childPerson) {
           const node = buildNode(childPerson, childOtherParentId, stopAtId, excludeAsSpouse, excludeChildIds);
-          children.push(step ? { ...node, step: true } : node);
+          children.push(step ? { ...node, step: true } : link ? { ...node, childLink: link } : node);
         }
       }
     }

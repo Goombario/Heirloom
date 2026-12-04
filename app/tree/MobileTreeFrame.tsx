@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, ImageIcon, Search, SlidersHorizontal } from '@/lib/icons';
+import { ChevronRight, ImageIcon, Printer, Search, SlidersHorizontal } from '@/lib/icons';
 import { GlassButton, MobileListHeader, MobileRow, SegmentedControl } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
@@ -18,7 +18,7 @@ type Search = ReturnType<typeof useTreeSearch>;
  * as image is a row in the Display sheet.
  */
 export function MobileTreeFrame({
-    mode, ready, modeOptions, onModeChange, currentPersonInfo, canExport, onExport, isExporting, selectedRootId, search, display,
+    mode, ready, modeOptions, onModeChange, currentPersonInfo, canExport, onExport, onPrint, isExporting, selectedRootId, search, display,
 }: {
     mode: TreeMode;
     ready: boolean;
@@ -27,6 +27,7 @@ export function MobileTreeFrame({
     currentPersonInfo: TreePersonInfo | undefined;
     canExport: boolean;
     onExport: () => void;
+    onPrint: () => void;
     isExporting: boolean;
     selectedRootId: number | null;
     search: Search;
@@ -98,6 +99,8 @@ export function MobileTreeFrame({
                     <div className="-mx-4 mt-4 border-t border-border">
                         <MobileRow icon={<ImageIcon className="w-[18px] h-[18px]" aria-hidden="true" />} label={isExporting ? t('exporting') : tm('export_image')}
                             sub={tm('export_hint')} disabled={isExporting || !ready} onClick={() => { setSheet(null); onExport(); }} />
+                        <MobileRow icon={<Printer className="w-[18px] h-[18px]" aria-hidden="true" />} label={t('export_print')}
+                            sub={t('export_print_desc')} disabled={isExporting || !ready} onClick={() => { setSheet(null); onPrint(); }} />
                     </div>
                 )}
             </Sheet>

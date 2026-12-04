@@ -8,7 +8,9 @@ import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type 
 import { cx } from '@/app/components/ui/cx';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement, type TreeOrientation } from '@/lib/tree/geometry';
 import { FAN_LOOK_COLOURS, FAN_RESEARCH_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_HALF_SWEEP_STEP, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
-import type { TreeChart } from './useTreeDisplayPrefs';
+import { PEDIGREE_BOXES, PEDIGREE_MAX_GENERATIONS, PEDIGREE_MIN_GENERATIONS, type PedigreeBoxes } from '@/lib/tree/pedigree';
+import { HOURGLASS_DOWN_MAX, HOURGLASS_DOWN_MIN, HOURGLASS_UP_MAX, HOURGLASS_UP_MIN } from '@/lib/tree/hourglass';
+import { TREE_CHARTS, type TreeChart } from './useTreeDisplayPrefs';
 
 /** Mini pedigree glyph flowing downward — the vertical (portrait-card) layout. */
 function TreeIconVertical() {
@@ -112,6 +114,19 @@ export interface TreeDisplayProps {
     /** The half fan's angle in degrees, 180 to 270 (Half circle only). */
     fanSweep: number;
     onFanSweepChange: (v: number) => void;
+    /** The hourglass's generations up (counting the centre person) and down (#409). */
+    hourglassUp: number;
+    onHourglassUpChange: (v: number) => void;
+    hourglassDown: number;
+    onHourglassDownChange: (v: number) => void;
+    /** The pedigree's generations (counting the start person), box words and numbers (#410). */
+    pedigreeGenerations: number;
+    onPedigreeGenerationsChange: (v: number) => void;
+    pedigreeBoxes: PedigreeBoxes;
+    /** Absent on a phone, where the boxes always show names and years. */
+    onPedigreeBoxesChange?: (v: PedigreeBoxes) => void;
+    pedigreeNumbers: boolean;
+    onPedigreeNumbersChange: (v: boolean) => void;
 }
 
 /** Each "Second name" choice's label: the person page's own name-type words. */
@@ -136,7 +151,8 @@ export function TreeDisplayControls({
     colorblind, onColorblindChange, secondNameType, onSecondNameTypeChange,
     underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
     chart, onChartChange, fanShape, onFanShapeChange, fanGenerations, onFanGenerationsChange, fanColour, onFanColourChange, fanYears, onFanYearsChange,
-    fanSweep, onFanSweepChange,
+    fanSweep, onFanSweepChange, hourglassUp, onHourglassUpChange, hourglassDown, onHourglassDownChange,
+    pedigreeGenerations, onPedigreeGenerationsChange, pedigreeBoxes, onPedigreeBoxesChange, pedigreeNumbers, onPedigreeNumbersChange,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -169,10 +185,51 @@ export function TreeDisplayControls({
                 aria-label={t('chart')}
                 value={chart}
                 onChange={(v) => onChartChange(v as TreeChart)}
-                options={[{ v: 'tree', l: t('chart_tree') }, { v: 'fan', l: t('chart_fan') }]}
+                orientation="vertical"
+                options={TREE_CHARTS.map((v) => ({ v, l: t(`chart_${v}`) }))}
             />
         </div>
     );
+
+    // The pedigree (#410): Generations as a slider, like the fan's, then what the boxes show.
+    if (chart === 'pedigree') {
+        return (
+            <>
+                {chartSwitch}
+                <RangeRow label={t('fan_generations')} value={pedigreeGenerations} min={PEDIGREE_MIN_GENERATIONS} max={PEDIGREE_MAX_GENERATIONS} onChange={onPedigreeGenerationsChange} />
+                {onPedigreeBoxesChange && (
+                    <div>
+                        <div className="eyebrow mb-2">{t('pedigree_boxes')}</div>
+                        <SegmentedControl
+                            fullWidth
+                            aria-label={t('pedigree_boxes')}
+                            value={pedigreeBoxes}
+                            onChange={(v) => onPedigreeBoxesChange(v as PedigreeBoxes)}
+                            options={PEDIGREE_BOXES.map((v) => ({ v, l: t(`pedigree_boxes_${v}`) }))}
+                        />
+                    </div>
+                )}
+                <DisplaySwitch label={t('pedigree_numbers')} checked={pedigreeNumbers} onChange={onPedigreeNumbersChange} />
+                {onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+            </>
+        );
+    }
+
+    // The hourglass (#409): the fan's colour and years above, two Generations below.
+    if (chart === 'hourglass') {
+        return (
+            <>
+                {chartSwitch}
+                <RangeRow label={t('hourglass_up')} value={hourglassUp} min={HOURGLASS_UP_MIN} max={HOURGLASS_UP_MAX} onChange={onHourglassUpChange} />
+                <RangeRow label={t('hourglass_down')} value={hourglassDown} min={HOURGLASS_DOWN_MIN} max={HOURGLASS_DOWN_MAX} onChange={onHourglassDownChange} />
+                <FanColourList value={fanColour} onChange={onFanColourChange} />
+                <p className="m-0 -mt-2 text-xs text-text-muted">{t('hourglass_colour_note')}</p>
+                <DisplaySwitch label={t('fan_show_years')} checked={fanYears} onChange={onFanYearsChange} />
+                {onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+                <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />
+            </>
+        );
+    }
 
     // The fan chart's settings (#376): the tree's layout settings don't apply to it.
     if (chart === 'fan') {
@@ -430,8 +487,33 @@ function FanColourList({ value, onChange }: { value: FanColour; onChange: (v: Fa
     );
 }
 
+/** A labelled whole-number slider with its value and both ends (the fan's Generations pattern). */
+function RangeRow({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+    return (
+        <div>
+            <div className="row mb-1.5" style={{ justifyContent: 'space-between' }}>
+                <span className="eyebrow">{label}</span>
+                <span className="tabular-nums text-xs muted">{value}</span>
+            </div>
+            <input
+                type="range"
+                min={min}
+                max={max}
+                value={value}
+                aria-label={label}
+                onChange={(e) => onChange(Number(e.target.value))}
+                style={{ width: '100%', accentColor: 'var(--primary)', cursor: 'pointer' }}
+            />
+            <div className="row text-xs" style={{ justifyContent: 'space-between' }}>
+                <span className="muted">{min}</span>
+                <span className="muted">{max}</span>
+            </div>
+        </div>
+    );
+}
+
 /** One on/off row in the Display controls. */
-function DisplaySwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function DisplaySwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
     const labelId = useId();
     return (
         <button

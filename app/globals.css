@@ -2372,6 +2372,16 @@ main#main-content:focus {
   background: repeating-linear-gradient(135deg, var(--color-border) 0 2px, transparent 2px 6px);
 }
 
+/* The tree page's printed pages (#410), black on white pictures. */
+.tree-print { display: none; }
+@media print {
+  body:has(> .tree-print) > :not(.tree-print) { display: none !important; }
+  body:has(> .tree-print) { background: white; margin: 0; }
+  .tree-print { display: block; }
+  .tree-print img { display: block; break-after: page; }
+  .tree-print img:last-child { break-after: auto; }
+}
+
 /* A research case laid out to print, so Export saves it as a PDF (#58). Hidden on
    screen; while it is in the page, printing shows only it, black on white. */
 .case-print { display: none; }

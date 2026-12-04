@@ -97,3 +97,13 @@ describe('the ancestors tree’s parent tags', () => {
   });
 });
 
+
+// The hourglass (#409) keeps an adopted child and names the link.
+describe('the descendants tree’s child links', () => {
+  it('tags a child adopted by the person, and leaves birth children untagged', async () => {
+    const lou = await data(ids.Lou, 'descendants');
+    expect((lou.tree.children ?? []).map((c) => [c.name.split(' ')[0], c.childLink ?? null, c.step ?? null])).toEqual([['Tom', 'Adoption', null]]);
+    const tom = await data(ids.Tom, 'descendants');
+    for (const c of tom.tree.children ?? []) expect(c.childLink).toBeUndefined();
+  });
+});

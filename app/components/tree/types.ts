@@ -45,6 +45,10 @@ export interface TreeNode {
   /** Ancestors mode, on a parent: the person below's link to them when it isn't
    *  by birth (#376). */
   parentLink?: 'Adoption' | 'Foster' | 'Step' | 'Guardian';
+  /** Descendants mode, on a child: their link to the person above when it is
+   *  neither by birth nor Step (#409). The hourglass keeps an adopted child,
+   *  marked in words, and leaves foster and guardian links out. */
+  childLink?: 'Adoption' | 'Foster' | 'Guardian';
   /** Ancestors mode, on a parent of someone with two or more parent families:
    *  which of that person's parent families (record order) it came from (#376). */
   parentFamily?: number;

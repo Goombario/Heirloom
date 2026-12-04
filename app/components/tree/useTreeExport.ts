@@ -42,11 +42,10 @@ export function useTreeExport() {
    * 6. Trigger download
    * 7. Restore container size and viewport (also on failure)
    */
-  const exportAsJPEG = useCallback(
-    async (currentRootId: number) => {
+  const captureTree = useCallback(
+    async (): Promise<string> => {
       if (!reactFlowInstanceRef.current || !containerRef.current) {
-        console.error('React Flow instance or container not available');
-        return;
+        throw new Error('React Flow instance or container not available');
       }
 
       setIsExporting(true);
@@ -132,14 +131,7 @@ export function useTreeExport() {
           },
         });
 
-        // Step 7: Trigger download
-        const link = document.createElement('a');
-        link.download = `family_tree_${currentRootId}.jpg`;
-        link.href = dataUrl;
-        link.click();
-      } catch (error) {
-        console.error('Failed to export tree as JPEG:', error);
-        alert(t('export_failed'));
+        return dataUrl;
       } finally {
         // Step 8: Restore the container and viewport, whether or not the capture worked
         container.style.width = originalWidth;
@@ -152,7 +144,7 @@ export function useTreeExport() {
         setIsExporting(false);
       }
     },
-    [t]
+    []
   );
 
   /**
@@ -178,8 +170,12 @@ export function useTreeExport() {
     [t]
   );
 
+  /** The whole tree at zoom 1, downloaded as a JPEG. */
+  const exportAsJPEG = useCallback((currentRootId: number) => exportWith(captureTree, currentRootId), [exportWith, captureTree]);
+
   return {
     exportAsJPEG,
+    captureTree,
     exportWith,
     isExporting,
     setReactFlowInstance,

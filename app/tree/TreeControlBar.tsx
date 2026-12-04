@@ -7,12 +7,12 @@ import { Button, SegmentedControl, cx } from '@/app/components/ui';
 import { useMenuKeyboard } from '@/app/components/ui/useMenuKeyboard';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { useTree } from '@/app/contexts/TreeContext';
-import { ArrowDownFromLine, ArrowUpToLine, Check, ChevronDown, Crosshair, Download, Target } from '@/lib/icons';
+import { ArrowDownFromLine, ArrowUpToLine, Check, ChevronDown, Crosshair, Download, Printer, Target } from '@/lib/icons';
 import type { TreeChart } from './useTreeDisplayPrefs';
 import { initialsFromName } from '@/lib/utils/initials';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
 import { TreeFindField } from './TreeFindField';
-import type { TreeMode, TreePersonInfo } from './tree-page-helpers';
+import { chartDirectionRule, type TreeMode, type TreePersonInfo } from './tree-page-helpers';
 import type { useTreeSearch } from './useTreeSearch';
 
 /** What the bar shows of the person the tree is built around. */
@@ -33,7 +33,7 @@ export interface TreeRootFace {
  */
 export function TreeControlBar({
     mode, ready, canViewDescendants, canViewAncestors, canFocus, onModeChange,
-    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, isExporting, selectedRootId, search, display,
+    currentPersonInfo, rootFace, onBringIntoView, canExport, onExport, onPrint, isExporting, selectedRootId, search, display,
 }: {
     mode: TreeMode;
     ready: boolean;
@@ -46,6 +46,8 @@ export function TreeControlBar({
     onBringIntoView: () => void;
     canExport: boolean;
     onExport: () => void;
+    /** PDF or print (#410 X1). */
+    onPrint: () => void;
     isExporting: boolean;
     selectedRootId: number | null;
     search: ReturnType<typeof useTreeSearch>;
@@ -55,37 +57,28 @@ export function TreeControlBar({
     const tn = useTranslations('nav');
     const { activeTreeId } = useTree();
     const iconClass = 'w-4 h-4';
-    // The fan chart draws ancestors only (#376 P1): the other two directions say why.
-    const fan = display.chart === 'fan';
+    // A chart that can't follow a direction disables it with the reason (#376 P1, #409, #410).
+    const rule = chartDirectionRule(display.chart);
+    const off = (m: TreeMode) => rule.blocked.includes(m);
+    const why = (m: TreeMode, fallback: string) => (off(m) && rule.reason ? t(rule.reason) : fallback);
     const modeOptions = [
-        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants && !fan, why: fan ? t('fan_ancestors_only') : t('no_descendants_tooltip') },
-        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: canViewAncestors || fan, why: t('no_ancestors_tooltip') },
-        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus && !fan, why: fan ? t('fan_ancestors_only') : t('no_focus_tooltip') },
+        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants && !off('descendants'), why: why('descendants', t('no_descendants_tooltip')) },
+        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: (canViewAncestors || rule.blocked.length > 0) && !off('ancestors'), why: why('ancestors', t('no_ancestors_tooltip')) },
+        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus && !off('focus'), why: why('focus', t('no_focus_tooltip')) },
     ].map(({ can, why, ...o }) => ({
         ...o,
         // Say why only once the data can actually say so (#751).
         title: ready && !can ? why : undefined,
         disabled: !(ready && can),
     }));
-    const exportLabel = isExporting ? t('exporting') : t('export_jpeg');
+    const exportLabel = isExporting ? t('exporting') : t('export');
 
     return (
         <div className="dark-island tree-control-bar shrink-0 px-4 py-2 bg-[color:var(--color-hero-bg)]">
             <h1 className="sr-only">{tn('tree')}</h1>
             <div className="flex items-center gap-2.5 min-w-0">
                 <TreeFindField search={search} ready={ready} selectedRootId={selectedRootId} variant="bar" />
-                {canExport && (
-                    <button
-                        type="button"
-                        onClick={onExport}
-                        disabled={isExporting || !ready}
-                        aria-label={exportLabel}
-                        title={exportLabel}
-                        className="grid place-items-center w-8 h-8 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-text cursor-pointer hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <Download className={iconClass} aria-hidden="true" />
-                    </button>
-                )}
+                {canExport && <ExportMenu label={exportLabel} disabled={isExporting || !ready} onImage={onExport} onPrint={onPrint} />}
 
                 <span className="h-6 w-px shrink-0 bg-[color:var(--color-border)] mx-1" aria-hidden="true" />
 
@@ -126,7 +119,7 @@ export function TreeControlBar({
                 <SegmentedControl
                     className="shrink-0 [&_button]:whitespace-nowrap"
                     aria-label={t('direction')}
-                    value={mode}
+                    value={rule.blocked.includes(mode) ? '' : mode}
                     onChange={(v) => onModeChange(v as TreeMode)}
                     options={modeOptions}
                 />
@@ -219,6 +212,29 @@ function FanIcon({ className }: { className?: string }) {
     );
 }
 
+/** Mini hourglass glyph: a half fan over a card and its children (#409). */
+function HourglassIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2.5 7a5.5 5.5 0 0 1 11 0Z" />
+            <rect x="5.5" y="8.5" width="5" height="2.6" rx=".8" />
+            <path d="M8 11.1V12.6M4 14.5V12.6H12V14.5" />
+        </svg>
+    );
+}
+
+/** Mini pedigree glyph: one box, then two, to the right (#410). */
+function PedigreeIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="1" y="6.5" width="5" height="3" rx=".8" />
+            <rect x="10" y="1.5" width="5" height="3" rx=".8" />
+            <rect x="10" y="11.5" width="5" height="3" rx=".8" />
+            <path d="M6 8H8M8 3V13M8 3H10M8 13H10" />
+        </svg>
+    );
+}
+
 /** Mini card tree glyph. */
 function CardTreeIcon({ className }: { className?: string }) {
     return (
@@ -267,6 +283,8 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
     const items: { v: TreeChart; l: string; d: string; icon: React.ReactNode }[] = [
         { v: 'tree', l: t('chart_tree'), d: t('chart_tree_desc'), icon: <CardTreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
         { v: 'fan', l: t('chart_fan'), d: t('chart_fan_desc'), icon: <FanIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+        { v: 'hourglass', l: t('chart_hourglass'), d: t('chart_hourglass_desc'), icon: <HourglassIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+        { v: 'pedigree', l: t('chart_pedigree'), d: t('chart_pedigree_desc'), icon: <PedigreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
     ];
     const current = items.find((i) => i.v === chart) ?? items[0];
 
@@ -291,7 +309,7 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
                     open && 'bg-surface-2',
                 )}
             >
-                {chart === 'fan' ? <FanIcon className="w-4 h-4" /> : <CardTreeIcon className="w-4 h-4" />}
+                {chart === 'fan' ? <FanIcon className="w-4 h-4" /> : chart === 'hourglass' ? <HourglassIcon className="w-4 h-4" /> : chart === 'pedigree' ? <PedigreeIcon className="w-4 h-4" /> : <CardTreeIcon className="w-4 h-4" />}
                 {current.l}
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -324,6 +342,101 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
                                 <span className="block text-meta text-text-muted">{i.d}</span>
                             </span>
                             {i.v === chart && <Check className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
+                        </button>
+                    ))}
+                </div>,
+                document.body,
+            )}
+        </>
+    );
+}
+
+/**
+ * Export (#410 X1): the picture as before, or PDF or print with paper, pages and a
+ * title block. A menu anchored under the bar's export button.
+ */
+function ExportMenu({ label, disabled, onImage, onPrint }: { label: string; disabled: boolean; onImage: () => void; onPrint: () => void }) {
+    const t = useTranslations('treeView');
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+    const menuId = useId();
+    const close = (returnFocus: boolean) => {
+        setOpen(false);
+        if (returnFocus) trigger.current?.focus();
+    };
+    const onMenuKey = useMenuKeyboard({ open, menuRef: menu, onClose: close });
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: PointerEvent) => {
+            const target = e.target as Node;
+            if (trigger.current?.contains(target) || menu.current?.contains(target)) return;
+            setOpen(false);
+        };
+        const onResize = () => setOpen(false);
+        document.addEventListener('pointerdown', onDown);
+        window.addEventListener('resize', onResize);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            window.removeEventListener('resize', onResize);
+        };
+    }, [open]);
+
+    const items = [
+        { key: 'image', l: t('export_image'), d: t('export_image_desc'), icon: <Download className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />, run: onImage },
+        { key: 'print', l: t('export_print'), d: t('export_print_desc'), icon: <Printer className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />, run: onPrint },
+    ];
+
+    return (
+        <>
+            <button
+                ref={trigger}
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? menuId : undefined}
+                aria-haspopup="menu"
+                aria-label={label}
+                title={label}
+                disabled={disabled}
+                onClick={() => {
+                    if (open) { setOpen(false); return; }
+                    const r = trigger.current?.getBoundingClientRect();
+                    if (r) setPos({ top: r.bottom + 6, left: r.left });
+                    setOpen(true);
+                }}
+                className={cx(
+                    'grid place-items-center w-8 h-8 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-text cursor-pointer hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed',
+                    open && 'bg-surface-2',
+                )}
+            >
+                <Download className="w-4 h-4" aria-hidden="true" />
+            </button>
+            {open && pos && createPortal(
+                <div
+                    ref={menu}
+                    id={menuId}
+                    role="menu"
+                    aria-label={t('export')}
+                    onKeyDown={onMenuKey}
+                    className="fixed z-50 w-72 flex flex-col gap-0.5 rounded-lg border border-border bg-card p-1.5 shadow-[var(--shadow-float)] text-text"
+                    style={{ top: pos.top, left: pos.left }}
+                >
+                    {items.map((i) => (
+                        <button
+                            key={i.key}
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            onClick={() => { close(false); i.run(); }}
+                            className="flex items-start gap-2.5 w-full text-left rounded-md px-2.5 py-2 cursor-pointer hover:bg-hover-surface focus-ring-inset"
+                        >
+                            {i.icon}
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-sm font-semibold">{i.l}</span>
+                                <span className="block text-meta text-text-muted">{i.d}</span>
+                            </span>
                         </button>
                     ))}
                 </div>,

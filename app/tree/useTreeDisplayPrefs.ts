@@ -4,9 +4,18 @@ import { useState, useEffect, useCallback } from 'react';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement } from '@/lib/tree/geometry';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { FAN_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import { HOURGLASS_DOWN_MAX, HOURGLASS_DOWN_MIN, HOURGLASS_UP_MAX, HOURGLASS_UP_MIN } from '@/lib/tree/hourglass';
+import { PEDIGREE_BOXES, PEDIGREE_MAX_GENERATIONS, PEDIGREE_MIN_GENERATIONS, type PedigreeBoxes } from '@/lib/tree/pedigree';
 
-/** The tree page's chart (#376): the card tree, or the fan chart. */
-export type TreeChart = 'tree' | 'fan';
+/** The tree page's chart (#376): the card tree, the fan chart, the hourglass (#409) or the pedigree (#410). */
+export type TreeChart = 'tree' | 'fan' | 'hourglass' | 'pedigree';
+export const TREE_CHARTS = ['tree', 'fan', 'hourglass', 'pedigree'] as const satisfies readonly TreeChart[];
+
+/** A stored whole number within [min, max], or null. */
+function storedInt(key: string, min: number, max: number): number | null {
+    const n = Number(localStorage.getItem(key));
+    return localStorage.getItem(key) != null && Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
 
 /** A stored "Second name" choice, or null for none (also for anything unrecognised). */
 function parseSecondNameType(value: string | null): TreeSecondNameType | null {
@@ -43,6 +52,13 @@ export function useTreeDisplayPrefs() {
     const [fanColour, setFanColourState] = useState<FanColour>('lines');
     const [fanYears, setFanYearsState] = useState(true);
     const [fanSweep, setFanSweepState] = useState(FAN_HALF_SWEEP);
+    /** The hourglass's generations up and down (#409); null = the device's default. */
+    const [hourglassUp, setHourglassUpState] = useState<number | null>(null);
+    const [hourglassDown, setHourglassDownState] = useState<number | null>(null);
+    /** The pedigree's generations on screen (#410); null = the default. */
+    const [pedigreeGenerations, setPedigreeGenerationsState] = useState<number | null>(null);
+    const [pedigreeBoxes, setPedigreeBoxesState] = useState<PedigreeBoxes>('full');
+    const [pedigreeNumbers, setPedigreeNumbersState] = useState(true);
 
     // Read persisted prefs after mount (server render + first client paint use the
     // defaults, so there is no hydration mismatch).
@@ -61,7 +77,14 @@ export function useTreeDisplayPrefs() {
             setStepFamiliesState(localStorage.getItem('treeStepFamilies') === 'true');
             setStepChildrenState(localStorage.getItem('treeStepChildren') === 'true');
             setMutePartnersState(localStorage.getItem('treeMutePartners') === 'true');
-            setChartState(localStorage.getItem('treeChart') === 'fan' ? 'fan' : 'tree');
+            const storedChart = localStorage.getItem('treeChart');
+            setChartState((TREE_CHARTS as readonly string[]).includes(storedChart ?? '') ? storedChart as TreeChart : 'tree');
+            setHourglassUpState(storedInt('treeHourglassUp', HOURGLASS_UP_MIN, HOURGLASS_UP_MAX));
+            setHourglassDownState(storedInt('treeHourglassDown', HOURGLASS_DOWN_MIN, HOURGLASS_DOWN_MAX));
+            setPedigreeGenerationsState(storedInt('treePedigreeGenerations', PEDIGREE_MIN_GENERATIONS, PEDIGREE_MAX_GENERATIONS));
+            const boxes = localStorage.getItem('treePedigreeBoxes');
+            setPedigreeBoxesState((PEDIGREE_BOXES as readonly string[]).includes(boxes ?? '') ? boxes as PedigreeBoxes : 'full');
+            setPedigreeNumbersState(localStorage.getItem('treePedigreeNumbers') !== 'false');
             const shape = localStorage.getItem('treeFanShape');
             setFanShapeState((FAN_SHAPES as readonly string[]).includes(shape ?? '') ? shape as FanShape : 'half');
             const gens = Number(localStorage.getItem('treeFanGenerations'));
@@ -158,8 +181,30 @@ export function useTreeDisplayPrefs() {
     // The fan chart (#376): which chart, and its own Display settings, per device.
     const setChart = useCallback((value: TreeChart) => {
         setChartState(value);
-        if (value === 'fan') localStorage.setItem('treeChart', 'fan');
-        else localStorage.removeItem('treeChart');
+        if (value === 'tree') localStorage.removeItem('treeChart');
+        else localStorage.setItem('treeChart', value);
+    }, []);
+    const setHourglassUp = useCallback((value: number) => {
+        setHourglassUpState(value);
+        localStorage.setItem('treeHourglassUp', String(value));
+    }, []);
+    const setHourglassDown = useCallback((value: number) => {
+        setHourglassDownState(value);
+        localStorage.setItem('treeHourglassDown', String(value));
+    }, []);
+    const setPedigreeGenerations = useCallback((value: number) => {
+        setPedigreeGenerationsState(value);
+        localStorage.setItem('treePedigreeGenerations', String(value));
+    }, []);
+    const setPedigreeBoxes = useCallback((value: PedigreeBoxes) => {
+        setPedigreeBoxesState(value);
+        if (value === 'full') localStorage.removeItem('treePedigreeBoxes');
+        else localStorage.setItem('treePedigreeBoxes', value);
+    }, []);
+    const setPedigreeNumbers = useCallback((value: boolean) => {
+        setPedigreeNumbersState(value);
+        if (value) localStorage.removeItem('treePedigreeNumbers');
+        else localStorage.setItem('treePedigreeNumbers', 'false');
     }, []);
     const setFanShape = useCallback((value: FanShape) => {
         setFanShapeState(value);
@@ -189,6 +234,8 @@ export function useTreeDisplayPrefs() {
     return {
         chart, setChart, fanShape, setFanShape, fanGenerations, setFanGenerations,
         fanColour, setFanColour, fanYears, setFanYears, fanSweep, setFanSweep,
+        hourglassUp, setHourglassUp, hourglassDown, setHourglassDown,
+        pedigreeGenerations, setPedigreeGenerations, pedigreeBoxes, setPedigreeBoxes, pedigreeNumbers, setPedigreeNumbers,
         mutePartners, setMutePartners,
         stepFamilies, setStepFamilies,
         stepChildren, setStepChildren,

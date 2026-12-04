@@ -533,12 +533,35 @@ export interface FanFacts {
   people: FanPersonFacts[];
 }
 
+/** A person's birth and death as the pedigree chart's boxes show them (#410); dates as stored. */
+export interface PedigreePersonFacts {
+  id: number;
+  birthDate: string | null;
+  birthPlace: string | null;
+  deathDate: string | null;
+  deathPlace: string | null;
+}
+
+/** A couple's marriage, for the pedigree box of the first parent (#410). */
+export interface PedigreeMarriage {
+  partners: [number, number];
+  date: string | null;
+  place: string | null;
+}
+
+export interface PedigreeFacts {
+  people: PedigreePersonFacts[];
+  marriages: PedigreeMarriage[];
+}
+
 export interface TreeClient {
   get(params: TreeGetParams): Promise<TreeData>;
   /** Record counts for the tree, used to gate the destructive overwrite import. */
   getCounts(treeId?: number | null): Promise<TreeCounts>;
   /** Every person's birth country and research counts, for the fan chart's colour views (#394). */
   getFanFacts(treeId?: number | null): Promise<FanFacts>;
+  /** Every person's birth and death, and every couple's marriage, for the pedigree chart (#410). */
+  getPedigreeFacts(treeId?: number | null): Promise<PedigreeFacts>;
 }
 
 export interface ListMediaOptions {
