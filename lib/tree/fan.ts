@@ -12,10 +12,14 @@ import type { TreeNode } from '@/app/components/tree/types';
 import { BRANCH_COLORS } from './geometry';
 
 export type FanShape = 'half' | 'full';
-export type FanColour = 'lines' | 'plain';
+/** Family lines and Plain are looks; the rest are research views (#394, `fan-views.ts`). */
+export type FanColour = 'lines' | 'plain' | 'country' | 'sourcing' | 'photos' | 'notes' | 'research';
 
 export const FAN_SHAPES = ['half', 'full'] as const satisfies readonly FanShape[];
-export const FAN_COLOURS = ['lines', 'plain'] as const satisfies readonly FanColour[];
+export const FAN_COLOURS = ['lines', 'plain', 'country', 'sourcing', 'photos', 'notes', 'research'] as const satisfies readonly FanColour[];
+/** The Display list's two groups (#394 V1). */
+export const FAN_LOOK_COLOURS = ['lines', 'plain'] as const satisfies readonly FanColour[];
+export const FAN_RESEARCH_COLOURS = ['country', 'sourcing', 'photos', 'notes', 'research'] as const satisfies readonly FanColour[];
 export const FAN_MIN_GENERATIONS = 3;
 export const FAN_MAX_GENERATIONS = 7;
 /** Generations shown when nothing is stored: the root plus four rings on desktop. */

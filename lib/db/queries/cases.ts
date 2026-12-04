@@ -1013,3 +1013,15 @@ export async function exportCasesData(treeId: number): Promise<CaseExportRecord[
         workspace: workspaces.get(c.Id),
     }));
 }
+
+/** The people each open (not closed) case is about, for the fan chart's Research helps view (#394). */
+export async function getOpenCaseSubjects(treeId: number): Promise<Array<{ PersonId: number; CaseId: number; Title: string }>> {
+    const result = await query(
+        `SELECT cp."PersonId", c."Id" AS "CaseId", c."Title"
+           FROM "Cases" c JOIN "CasePerson" cp ON cp."CaseId" = c."Id"
+          WHERE c."TreeId" = $1 AND c."Status" <> 'closed'
+          ORDER BY c."UpdatedAt" DESC, c."Id"`,
+        [treeId]
+    );
+    return result.rows as Array<{ PersonId: number; CaseId: number; Title: string }>;
+}

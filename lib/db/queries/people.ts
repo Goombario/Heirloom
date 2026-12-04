@@ -73,6 +73,42 @@ function hasDeathFactSql(alias: string): string {
     return `(${alias}."DeathDate" IS NOT NULL OR ${alias}."DeathPlaceId" IS NOT NULL OR ${alias}."DeathCause" IS NOT NULL OR ${alias}."IsDeceased" = 1)`;
 }
 
+/**
+ * Per-person sourcing aggregates for a whole tree, as WITH entries (after a
+ * leading CTE and comma) keyed on `p`: `$1` is the tree id. Join with
+ * `LEFT JOIN citation_agg ca ON ca.person_id = p."Id" LEFT JOIN event_agg ea ON ea.person_id = p."Id"`.
+ * Shared by the People list and the fan chart's Sourcing view (#394).
+ */
+const SOURCING_CTES = `citation_agg AS (
+             SELECT c."FactId" AS person_id,
+                    COUNT(*) FILTER (WHERE c."FactTable" = 'PersonBirth') > 0 AS has_birth_citation,
+                    COUNT(*) FILTER (WHERE c."FactTable" = 'PersonDeath') > 0 AS has_death_citation
+               FROM "Citation" c
+              WHERE c."TreeId" = $1 AND c."FactTable" IN ('PersonBirth', 'PersonDeath')
+              GROUP BY c."FactId"
+         ),
+         event_agg AS (
+             SELECT ev."PersonId" AS person_id,
+                    COUNT(*)::int AS event_count,
+                    COUNT(*) FILTER (WHERE ec."FactId" IS NOT NULL)::int AS sourced_event_count
+               FROM "Events" ev
+               LEFT JOIN (
+                   SELECT DISTINCT c."FactId" FROM "Citation" c
+                    WHERE c."TreeId" = $1 AND c."FactTable" = 'Events'
+               ) ec ON ec."FactId" = ev."Id"
+              WHERE ev."TreeId" = $1
+              GROUP BY ev."PersonId"
+         )`;
+/** The "TotalFacts" and "SourcedFacts" select entries over SOURCING_CTES. */
+const SOURCING_COLUMNS = `-- Total citable facts: birth, death, and each life event (see hasBirthFactSql).
+            (CASE WHEN ${hasBirthFactSql('p')} THEN 1 ELSE 0 END
+             + CASE WHEN ${hasDeathFactSql('p')} THEN 1 ELSE 0 END
+             + COALESCE(ea.event_count, 0)) AS "TotalFacts",
+            -- Of those facts, how many have at least one citation.
+            (CASE WHEN ${hasBirthFactSql('p')} AND COALESCE(ca.has_birth_citation, false) THEN 1 ELSE 0 END
+             + CASE WHEN ${hasDeathFactSql('p')} AND COALESCE(ca.has_death_citation, false) THEN 1 ELSE 0 END
+             + COALESCE(ea.sourced_event_count, 0)) AS "SourcedFacts"`;
+
 /** A person's birth and death place text, built from the references (ADR 0037). */
 const personPlaces = (alias: string) => factPlaceTextColumns('people', alias);
 /** A family's marriage place text. */
@@ -130,26 +166,7 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
                LEFT JOIN "FamilyPerson" cfp ON cfp."FamiliesAsChildId" = pf.family_id
               GROUP BY pf.person_id
          ),
-         citation_agg AS (
-             SELECT c."FactId" AS person_id,
-                    COUNT(*) FILTER (WHERE c."FactTable" = 'PersonBirth') > 0 AS has_birth_citation,
-                    COUNT(*) FILTER (WHERE c."FactTable" = 'PersonDeath') > 0 AS has_death_citation
-               FROM "Citation" c
-              WHERE c."TreeId" = $1 AND c."FactTable" IN ('PersonBirth', 'PersonDeath')
-              GROUP BY c."FactId"
-         ),
-         event_agg AS (
-             SELECT ev."PersonId" AS person_id,
-                    COUNT(*)::int AS event_count,
-                    COUNT(*) FILTER (WHERE ec."FactId" IS NOT NULL)::int AS sourced_event_count
-               FROM "Events" ev
-               LEFT JOIN (
-                   SELECT DISTINCT c."FactId" FROM "Citation" c
-                    WHERE c."TreeId" = $1 AND c."FactTable" = 'Events'
-               ) ec ON ec."FactId" = ev."Id"
-              WHERE ev."TreeId" = $1
-              GROUP BY ev."PersonId"
-         )
+         ${SOURCING_CTES}
          SELECT p."Id", p."UserId", p."FirstName", p."LastName", p."Sex", p."GedcomId",
             p."BirthDate", p."DeathDate", ${personPlaces('p')}, p."IsDeceased", p."UpdatedAt",
             ${effectiveFirstName('p')} AS "EffectiveFirstName",
@@ -159,14 +176,7 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
             pf."Id" AS "ParentFamilyId",
             ${effectiveFirstName('ph')} AS "FatherFirstName", ph."LastName" AS "FatherLastName",
             ${effectiveFirstName('pw')} AS "MotherFirstName", pw."LastName" AS "MotherLastName",
-            -- Total citable facts: birth, death, and each life event (see hasBirthFactSql).
-            (CASE WHEN ${hasBirthFactSql('p')} THEN 1 ELSE 0 END
-             + CASE WHEN ${hasDeathFactSql('p')} THEN 1 ELSE 0 END
-             + COALESCE(ea.event_count, 0)) AS "TotalFacts",
-            -- Of those facts, how many have at least one citation.
-            (CASE WHEN ${hasBirthFactSql('p')} AND COALESCE(ca.has_birth_citation, false) THEN 1 ELSE 0 END
-             + CASE WHEN ${hasDeathFactSql('p')} AND COALESCE(ca.has_death_citation, false) THEN 1 ELSE 0 END
-             + COALESCE(ea.sourced_event_count, 0)) AS "SourcedFacts",
+            ${SOURCING_COLUMNS},
             COALESCE(pc.partnership_count, 0) AS "PartnershipCount",
             COALESCE(pc.children_count, 0) AS "ChildrenCount"
          FROM "People" p
@@ -718,4 +728,63 @@ export async function personExistsInTree(personId: number, treeId: number): Prom
         [personId, treeId]
     );
     return (result.rowCount ?? 0) > 0;
+}
+
+/** One person's numbers for the fan chart's colour views (#394). */
+export interface FanFactsRow {
+    Id: number;
+    BirthPlace: string | null;
+    BirthPlaceId: number | null;
+    TotalFacts: number;
+    SourcedFacts: number;
+    /** Photos the person is attached to or tagged in (image media only). */
+    Photos: number;
+    /** Notes linked to the person, the biography included. */
+    Notes: number;
+    /** True when no family lists the person as a child. */
+    NoParents: boolean;
+}
+
+/**
+ * Every person's birth place, sourcing, photo and note counts for the fan chart's
+ * colour views, in one pass over the tree. Sourcing follows the People list's
+ * rules (SOURCING_COLUMNS).
+ */
+export async function getFanFacts(treeId: number): Promise<FanFactsRow[]> {
+    const birth = factPlaceColumnFor('BirthPlace');
+    const result = await query(
+        `WITH ${SOURCING_CTES},
+         photo_agg AS (
+             SELECT owner AS person_id, COUNT(DISTINCT media_id)::int AS photos
+               FROM (
+                   SELECT ml."OwnerId" AS owner, ml."MediaId" AS media_id
+                     FROM "MediaLink" ml JOIN "Media" m ON m."Id" = ml."MediaId"
+                    WHERE ml."OwnerTable" = 'People' AND m."TreeId" = $1 AND m."ContentType" LIKE 'image/%'
+                   UNION ALL
+                   SELECT mt."PersonId", mt."MediaId"
+                     FROM "MediaTag" mt JOIN "Media" m ON m."Id" = mt."MediaId"
+                    WHERE m."TreeId" = $1 AND m."ContentType" LIKE 'image/%'
+               ) x
+              GROUP BY owner
+         ),
+         note_agg AS (
+             SELECT nl."OwnerId" AS person_id, COUNT(DISTINCT nl."NoteId")::int AS notes
+               FROM "NoteLink" nl JOIN "Note" n ON n."Id" = nl."NoteId"
+              WHERE nl."OwnerTable" = 'People' AND n."TreeId" = $1
+              GROUP BY nl."OwnerId"
+         )
+         SELECT p."Id", ${factPlaceTextSql(birth, 'p')} AS "BirthPlace", p."BirthPlaceId",
+            ${SOURCING_COLUMNS},
+            COALESCE(pa.photos, 0) AS "Photos",
+            COALESCE(na.notes, 0) AS "Notes",
+            NOT EXISTS (SELECT 1 FROM "FamilyPerson" fp WHERE fp."ChildrenId" = p."Id") AS "NoParents"
+         FROM "People" p
+         LEFT JOIN citation_agg ca ON ca.person_id = p."Id"
+         LEFT JOIN event_agg ea ON ea.person_id = p."Id"
+         LEFT JOIN photo_agg pa ON pa.person_id = p."Id"
+         LEFT JOIN note_agg na ON na.person_id = p."Id"
+         WHERE p."TreeId" = $1`,
+        [treeId]
+    );
+    return result.rows as FanFactsRow[];
 }

@@ -1,12 +1,19 @@
 'use client';
 
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Maximize2, Minus, Plus } from '@/lib/icons';
 import {
   centreNameLines, FAN_CURVED_GENERATIONS, FAN_SURNAME_GENERATION, FAN_THREE_LINE_GENERATION, fanBounds, fitText, labelArc, labelPlacement, labelRoom, layoutFan, lineTint, segmentPath, splitName,
-  type FanColour, type FanShape, type FanSlot,
+  FAN_RESEARCH_COLOURS, type FanColour, type FanShape, type FanSlot,
 } from '@/lib/tree/fan';
+import {
+  bucketFill, bucketId, fanBucket, keyBuckets, researchKinds, topCountries,
+  type FanBucket, type FanCheckSummary, type FanResearchKind, type FanResearchView,
+} from '@/lib/tree/fan-views';
+import type { FanPersonFacts } from '@/lib/data/types';
+import { useIsMobile } from '@/app/hooks/useIsMobile';
+import { FanKey, FanSymbol, type FanKeyRow } from './FanKey';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { initialsFromName } from '@/lib/utils/initials';
 import type { GapTarget, TreeLifespan, TreeNode } from './types';
@@ -21,6 +28,13 @@ const CENTRE_GAP = 6;
 const CENTRE_NAME = 14;
 const CENTRE_NAME_LH = 17;
 const CENTRE_YEARS_LH = 15;
+/** The saved picture's heading band and narrowest width with a key (#394). */
+const EXPORT_HEAD = 56;
+const EXPORT_MIN_WIDTH = 520;
+/** The key's height in the picture: two columns of rows under a two-line title. */
+const exportKeyHeight = (rows: number) => 64 + Math.ceil(rows / 2) * 20;
+
+interface SegmentMarkValue { kind?: FanResearchKind; count?: number }
 
 interface View { x: number; y: number; k: number }
 
@@ -55,15 +69,53 @@ const FanChart = forwardRef<FanChartHandle, {
   /** Bumped to put the fan back in the middle at the fitted size. */
   fitVersion: number;
   treeId?: number | null;
-}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onPersonMenu, onAddParent, onBackgroundClick, fitVersion, treeId }, ref) {
+  /** The research views' per-person lookup (#394); null while loading or for the looks. */
+  facts?: Map<number, FanPersonFacts> | null;
+  /** Research helps: each person's open data-check problems. */
+  checks?: Map<number, FanCheckSummary> | null;
+  /** Colourblind mode: symbols and counts on the segments (#394). */
+  colorblind?: boolean;
+}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onPersonMenu, onAddParent, onBackgroundClick, fitVersion, treeId, facts = null, checks = null, colorblind = false }, ref) {
   const t = useTranslations('treeView');
   const tl = useTranslations('lifespan');
+  const tChecks = useTranslations('dataChecks');
+  const locale = useLocale();
+  const phone = useIsMobile();
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const layout = useMemo(() => layoutFan(tree, { generations, shape, halfSweep, gaps: gaps && !!onAddParent }), [tree, generations, shape, halfSweep, gaps, onAddParent]);
   const bounds = useMemo(() => fanBounds(layout), [layout]);
   const [view, setView] = useState<View | null>(null);
   const [tip, setTip] = useState<{ slot: FanSlot; x: number; y: number } | null>(null);
+
+  // A research view (#394): each segment's bucket, the key's rows and the picked-out row.
+  const research: FanResearchView | null = (FAN_RESEARCH_COLOURS as readonly string[]).includes(colour) ? colour as FanResearchView : null;
+  const people = useMemo(() => layout.slots.filter((s) => s.person && !s.person.repeat), [layout]);
+  const countries = useMemo(
+    () => (research === 'country' && facts ? topCountries(people.map((s) => facts.get(s.person!.id))) : []),
+    [research, facts, people],
+  );
+  const bucketOf = useCallback((s: FanSlot): FanBucket | null => {
+    if (!research || !s.person || !facts) return null;
+    return fanBucket(research, facts.get(s.person.id), { countries, checks: checks?.get(s.person.id) });
+  }, [research, facts, countries, checks]);
+  const [hotRow, setHotRow] = useState<string | null>(null);
+  const [pinnedRow, setPinnedRow] = useState<string | null>(null);
+  useEffect(() => { setHotRow(null); setPinnedRow(null); }, [colour]);
+  const activeRow = hotRow ?? pinnedRow;
+  const keyRows = useMemo((): FanKeyRow[] => {
+    if (!research || !facts) return [];
+    const counts = new Map<string, number>();
+    for (const s of people) { const b = bucketOf(s); if (b) counts.set(bucketId(b), (counts.get(bucketId(b)) ?? 0) + 1); }
+    return keyBuckets(research, countries)
+      .map((b) => ({ id: bucketId(b), label: bucketLabel(b), fill: bucketFill(b), count: counts.get(bucketId(b)) ?? 0, kind: b.view === 'research' && b.key !== 'none' ? b.key : undefined }))
+      // Other shows only when some country falls in it.
+      .filter((r) => !(r.id === 'country:other' && r.count === 0));
+    // bucketLabel reads only translations, stable for a render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [research, facts, people, bucketOf, countries]);
+  const [exporting, setExporting] = useState(false);
+  const keyRef = useRef<HTMLDivElement>(null);
 
 
   // Fit: the whole fan in the window, centred, never blown up past 1.4×.
@@ -84,14 +136,20 @@ const FanChart = forwardRef<FanChartHandle, {
     exportJpeg: async () => {
       const el = wrapRef.current;
       if (!el) throw new Error('Fan chart not mounted');
-      const width = Math.ceil(bounds.width);
-      const height = Math.ceil(bounds.height);
+      // A research view's picture adds a heading and the key below the fan (#394).
+      const withKey = research != null && keyRows.length > 0;
+      const head = withKey ? EXPORT_HEAD : 0;
+      const keyH = withKey ? exportKeyHeight(keyRows.length) : 0;
+      const width = Math.ceil(Math.max(bounds.width, withKey ? EXPORT_MIN_WIDTH : 0));
+      const height = Math.ceil(bounds.height + head + keyH);
       const saved = { width: el.style.width, height: el.style.height };
       setTip(null);
+      setHotRow(null);
       try {
+        setExporting(true);
         el.style.width = `${width}px`;
         el.style.height = `${height}px`;
-        setView({ k: 1, x: -bounds.x, y: -bounds.y });
+        setView({ k: 1, x: (width - bounds.width) / 2 - bounds.x, y: head - bounds.y });
         await new Promise((resolve) => setTimeout(resolve, 300));
         const { toJpeg } = await import('html-to-image');
         return await toJpeg(el, {
@@ -104,12 +162,13 @@ const FanChart = forwardRef<FanChartHandle, {
           filter: (node) => !(node instanceof Element && node.matches('[data-fan-controls], .fan-gap')),
         });
       } finally {
+        setExporting(false);
         el.style.width = saved.width;
         el.style.height = saved.height;
         fit();
       }
     },
-  }), [bounds, fit]);
+  }), [bounds, fit, research, keyRows.length]);
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -208,8 +267,48 @@ const FanChart = forwardRef<FanChartHandle, {
   const linkWord = (link: FanSlot['link']) => (link ? t(`fan_link_${link.toLowerCase() as 'adoption' | 'foster' | 'step' | 'guardian'}`) : null);
   const slotLabel = (s: FanSlot): string => {
     if (!s.person) return t('add_parent_for', { name: s.childName ?? t('this_person') });
-    return [s.person.name, lifespanText(s.person.lifespan), linkWord(s.link), s.person.repeat ? t('repeat_pill') : null]
+    return [s.person.name, lifespanText(s.person.lifespan), linkWord(s.link), s.person.repeat ? t('repeat_pill') : null, ...valueLines(s.person)]
       .filter(Boolean).join(', ');
+  };
+
+  function bucketLabel(b: FanBucket): string {
+    switch (b.view) {
+      case 'country': return b.key === 'other' ? t('fan_key_country_other') : b.key === 'none' ? t('fan_key_country_none') : countries[b.key];
+      case 'sourcing': return t(`fan_key_sourcing_${b.key}`);
+      case 'photos':
+      case 'notes': return t(`fan_key_count_${b.key}`);
+      case 'research': return t(`fan_key_research_${b.key}`);
+    }
+  }
+  /** The value the current view shows for a person, as tip lines (colour is never the only cue). */
+  const valueLines = (person: FanSlot['person']): string[] => {
+    if (!research || !person || !facts) return [];
+    const f = facts.get(person.id);
+    if (!f) return [];
+    switch (research) {
+      case 'country': return [f.country ? t('fan_tip_born_in', { place: f.birthPlace ?? f.country }) : t('fan_tip_no_country')];
+      case 'sourcing': return [t('fan_tip_sourced', { sourced: f.sourcedFacts, total: f.totalFacts })];
+      case 'photos': return [t('fan_tip_photos', { count: f.photos })];
+      case 'notes': return [t('fan_tip_notes', { count: f.notes })];
+      case 'research': {
+        const c = checks?.get(person.id);
+        const lines = (c?.entries ?? []).map((e) => t(e.kind === 'impossible' ? 'fan_tip_problem' : 'fan_tip_look', { rule: tChecks(`rule_${e.rule}` as 'rule_death_before_birth') }));
+        for (const k of f.openCases) lines.push(t('fan_tip_case', { title: k.title }));
+        if (f.noParents) lines.push(t('fan_key_research_parents'));
+        return lines.length ? lines : [t('fan_key_research_none')];
+      }
+    }
+  };
+
+  /** Colourblind mode's mark on a segment: the Research helps symbol, or the photo or note count. */
+  const segmentMark = (s: FanSlot, b: FanBucket, f: FanPersonFacts | undefined): SegmentMarkValue | null => {
+    if (b.view === 'research') {
+      const kind = researchKinds(f, checks?.get(s.person!.id))[0];
+      return kind ? { kind } : null;
+    }
+    if (b.view === 'photos' && f && f.photos > 0) return { count: f.photos };
+    if (b.view === 'notes' && f && f.notes > 0) return { count: f.notes };
+    return null;
   };
 
   const showTip = (slot: FanSlot, x: number, y: number) => setTip({ slot, x, y });
@@ -282,8 +381,15 @@ const FanChart = forwardRef<FanChartHandle, {
         {view && (
           <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
             {layout.slots.map((s) => {
+              // An "add a parent" slot means nothing in a picture. The export filter
+              // can't reach inside the SVG, so the slot is left out while exporting.
+              if (exporting && !s.person) return null;
               const d = slotPath(s);
               const tint = colour === 'lines' && s.person ? lineTint(s) : null;
+              const bucket = bucketOf(s);
+              const fill = bucket ? bucketFill(bucket) : null;
+              const faded = !exporting && activeRow != null && s.person != null && (!bucket || bucketId(bucket) !== activeRow);
+              const mark = colorblind && bucket && s.generation > 0 ? segmentMark(s, bucket, facts?.get(s.person!.id)) : null;
               const label = slotLabel(s);
               const plus = s.person ? null : labelPlacement(s);
               return (
@@ -316,13 +422,16 @@ const FanChart = forwardRef<FanChartHandle, {
                     <path className="fan-gap__plus" d={`M${plus.x - 6},${plus.y}h12M${plus.x},${plus.y - 6}v12`} stroke="var(--color-text)" strokeWidth={1.6} strokeLinecap="round" pointerEvents="none" />
                   )}
                   {tint && <path d={d} fill={tint.colour} fillOpacity={tint.opacity} pointerEvents="none" />}
+                  {fill && <path d={d} fill={fill} stroke="var(--surface)" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />}
                   {colour === 'plain' && s.person && s.generation >= 2 && s.generation % 2 === 0 && (
                     <path d={d} fill="var(--text)" fillOpacity={0.04} pointerEvents="none" />
                   )}
                   {s.link && (
                     <path d={d} fill="none" stroke="var(--text-muted)" strokeWidth={1.4} strokeDasharray="5 3" pointerEvents="none" vectorEffect="non-scaling-stroke" />
                   )}
-                  {s.person && s.generation > 0 && <SlotText slot={s} years={showYears ? lifespanText(s.person.lifespan) : ''} />}
+                  {s.person && s.generation > 0 && <SlotText slot={s} years={showYears ? lifespanText(s.person.lifespan) : ''} strong={!!fill} inset={mark ? 4 : 0} />}
+                  {mark && <SegmentMark slot={s} mark={mark} />}
+                  {faded && <path d={d} fill="var(--surface)" fillOpacity={0.72} pointerEvents="none" />}
                 </g>
               );
             })}
@@ -338,7 +447,7 @@ const FanChart = forwardRef<FanChartHandle, {
                   </text>
                 ))}
                 {centre.years && (
-                  <text x={0} y={centre.yearsY} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill="var(--text-muted)">
+                  <text x={0} y={centre.yearsY} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill={root && bucketOf(root) && bucketFill(bucketOf(root)!) ? 'var(--text)' : 'var(--text-muted)'}>
                     {centre.years}
                   </text>
                 )}
@@ -368,13 +477,31 @@ const FanChart = forwardRef<FanChartHandle, {
           {tip.slot.person ? (
             <>
               <div className="font-semibold">{tip.slot.person.name}</div>
-              {[lifespanText(tip.slot.person.lifespan), linkWord(tip.slot.link), tip.slot.person.repeat ? t('repeat_pill') : null]
-                .filter(Boolean).map((line) => <div key={line}>{line}</div>)}
+              {[lifespanText(tip.slot.person.lifespan), linkWord(tip.slot.link), tip.slot.person.repeat ? t('repeat_pill') : null, ...valueLines(tip.slot.person)]
+                .filter(Boolean).map((line, i) => <div key={`${i}-${line}`}>{line}</div>)}
               {tip.slot.generation > 0 && <div className="opacity-75">{t('fan_recentre_hint')}</div>}
             </>
           ) : (
             <div>{slotLabel(tip.slot)}</div>
           )}
+        </div>
+      )}
+
+      {research && keyRows.length > 0 && (
+        exporting ? (
+          <div ref={keyRef} className="absolute left-4 bottom-4">
+            <FanKey title={t(`fan_colour_${research}`)} rows={keyRows} active={null} pinned={null}
+              onHover={() => {}} onPin={() => {}} symbols={colorblind} phone={false} placement="export" />
+          </div>
+        ) : (
+          <FanKey title={t(`fan_colour_${research}`)} subtitle={t(`fan_key_sub_${research}`)} rows={keyRows} active={activeRow} pinned={pinnedRow}
+            onHover={setHotRow} onPin={setPinnedRow} symbols={colorblind} phone={phone} placement="canvas" />
+        )
+      )}
+      {exporting && research && middle && (
+        <div className="absolute left-4 top-3">
+          <div className="serif text-md font-semibold text-text">{t('fan_export_title', { name: middle.name })}</div>
+          <div className="text-meta text-text-muted">{t('fan_export_sub', { view: t(`fan_colour_${research}`), date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date()) })}</div>
         </div>
       )}
 
@@ -399,11 +526,12 @@ function ZoomButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 /** A segment's words, as much as fits (#376 G1). */
-function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
+function SlotText({ slot, years, strong = false, inset = 0 }: { slot: FanSlot; years: string; strong?: boolean; inset?: number }) {
   const arcId = `fan-arc-${useId().replace(/[^\w-]/g, '')}`;
   const person = slot.person!;
   if (slot.label === 'none') return null;
-  const { x, y, rotate } = labelPlacement(slot);
+  // A mark in the outer corner nudges the words inward a little.
+  const { x, y, rotate } = labelPlacement(inset ? { ...slot, r1: slot.r1 - 2 * inset } : slot);
   const room = labelRoom(slot);
   const given = person.name.split(' ')[0];
   let lines: { text: string; kind: 'name' | 'years' }[];
@@ -434,7 +562,8 @@ function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
     fontSize: l.kind === 'years' ? size - 1.5 : size,
     fontWeight: l.kind === 'name' ? 600 : 400,
     className: l.kind === 'years' ? 'date-mono' : undefined,
-    fill: l.kind === 'years' ? 'var(--text-muted)' : 'var(--text)',
+    // On a shaded segment the years go full strength, so they keep their contrast (#394).
+    fill: l.kind === 'years' && !strong ? 'var(--text-muted)' : 'var(--text)',
   });
   // The inner rings' words bend with the arc (each line on its own arc, in reading order).
   if (slot.label === 'along' && slot.generation <= FAN_CURVED_GENERATIONS) {
@@ -465,6 +594,29 @@ function SlotText({ slot, years }: { slot: FanSlot; years: string }) {
           {l.text}
         </text>
       ))}
+    </g>
+  );
+}
+
+/**
+ * Colourblind mode's mark (#394): a small badge in the segment's outer corner with
+ * the Research helps symbol or the count. Left off segments too small to hold it.
+ */
+function SegmentMark({ slot, mark }: { slot: FanSlot; mark: SegmentMarkValue }) {
+  const rm = (slot.r0 + slot.r1) / 2;
+  const arc = (Math.PI / 180) * (slot.a1 - slot.a0) * rm;
+  if (arc < 18 || slot.r1 - slot.r0 < 30) return null;
+  const rb = slot.r1 - 10;
+  const da = arc > 40 ? (11 / rb) * (180 / Math.PI) : (slot.a1 - slot.a0) / 2;
+  const a = ((slot.a1 - da) * Math.PI) / 180;
+  const x = rb * Math.cos(a);
+  const y = rb * Math.sin(a);
+  return (
+    <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} pointerEvents="none" aria-hidden="true">
+      <circle r={7.5} fill="var(--card)" stroke="var(--text)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+      {mark.kind ? <FanSymbol kind={mark.kind} /> : (
+        <text x={0} y={0.5} textAnchor="middle" dominantBaseline="central" fontSize={mark.count! > 99 ? 7 : 9.5} fontWeight={600} fill="var(--text)">{mark.count! > 99 ? '99+' : mark.count}</text>
+      )}
     </g>
   );
 }
