@@ -1,5 +1,8 @@
 # Testing the static build on a phone over the LAN
 
+> **Not yet tested.** These steps haven't been tried end to end on a real phone.
+> If you follow them, update this doc with what worked or what you had to change.
+
 The static build keeps its database in the browser with PGlite. PGlite's worker
 uses the Web Locks API (`navigator.locks`), and browsers only provide it in a
 [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts):
