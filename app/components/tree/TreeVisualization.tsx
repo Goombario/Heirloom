@@ -605,7 +605,6 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         zoomOnScroll={true}
         zoomOnPinch={true}
         zoomOnDoubleClick={false}
-        proOptions={{ hideAttribution: true }}
       >
         {/* Background pattern */}
         <Background color={bgColor} gap={20} size={1} />
