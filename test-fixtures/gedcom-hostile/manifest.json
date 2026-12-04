@@ -105,6 +105,26 @@
       }
     },
     {
+      "file": "archives/gedzip.gdz",
+      "covers": "A GEDCOM 7 GEDZIP: gedcom.ged at the root and a photo whose FILE is percent-encoded (#419)",
+      "issue": 419,
+      "outcome": "imports",
+      "bundlePaths": [
+        "gedcom.ged",
+        "media/ann portrait.png"
+      ],
+      "people": [
+        "Ann Gedzip"
+      ],
+      "warnings": [],
+      "media": {
+        "matched": [
+          "media/ann portrait.png"
+        ],
+        "unmatched": []
+      }
+    },
+    {
       "file": "archives/vendor-backslash-media.zip",
       "covers": "Windows backslash paths, in the FILE values and in one zip entry's own name (Legacy)",
       "issue": 1005,
@@ -799,22 +819,77 @@
     },
     {
       "file": "versions/gedcom7.ged",
-      "covers": "A GEDCOM 7 header with an SNOTE. Known gap, not filed: the shared note record is not imported, so the SNOTE pointer is dropped and counted",
-      "issue": 865,
+      "covers": "A GEDCOM 7 header with an SNOTE: the shared note imports as a note on the person (#419)",
+      "issue": 419,
       "outcome": "imports",
       "people": [
         "Ann Seven"
       ],
+      "warnings": [],
+      "notes": [
+        "Shared note text"
+      ],
+      "noteOwners": [
+        "Shared note text → People"
+      ]
+    },
+    {
+      "file": "versions/gedcom7-full.ged",
+      "covers": "GEDCOM 7: shared notes (one in HTML, one translated), date phrases alone, with a plain date and with a qualified date, a name translation, @VOID@ pointers, a percent-encoded media path (#419)",
+      "issue": 419,
+      "outcome": "imports",
+      "people": [
+        "Anna Petrova",
+        "Ivan Petrov"
+      ],
+      "birthDates": {
+        "Anna Petrova": "INT 3 MAR 1900 (Shrove Tuesday 1900)"
+      },
+      "families": [
+        {
+          "p1": "Ivan",
+          "p2": "Anna",
+          "kids": null,
+          "raw": null
+        }
+      ],
       "warnings": [
         {
-          "code": "raw_pointers_dropped",
+          "code": "gedcom7_details_dropped",
           "values": {
-            "count": 1,
-            "tags": "SNOTE"
+            "count": 2
           }
         }
       ],
-      "preserved": 1
+      "mergeWarnings": [
+        {
+          "code": "gedcom7_details_dropped",
+          "values": {
+            "count": 2
+          }
+        },
+        {
+          "code": "merge_media_without_files",
+          "values": {
+            "count": 1
+          }
+        }
+      ],
+      "notes": [
+        "Shared note on two people",
+        "Inline note\nsecond line",
+        "First paragraph & more\n\nSecond\nline"
+      ],
+      "noteOwners": [
+        "Shared note on two people → People,People",
+        "Inline note\nsecond line → People",
+        "First paragraph & more\n\nSecond\nline → People"
+      ],
+      "exported": [
+        "1 DEAT\n2 DATE (during the long winter)",
+        "2 DATE ABT 1930\n2 _PHRASE around the time of the move",
+        "1 _AKA Анна Петрова"
+      ]
     },
     {
       "file": "genealogy/marriage-citation.ged",

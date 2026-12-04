@@ -18,6 +18,19 @@ import { MAX_GEDCOM_BYTES } from '@/lib/import-limits';
  * manifest already use.
  */
 
+/**
+ * Whether an import file is a zip of a `.ged` and its media: an Heirloom backup
+ * (`.zip`) or a GEDCOM 7 GEDZIP (`.gdz`), which holds `gedcom.ged` at its root and
+ * media at the relative paths its FILE lines name, so it opens the same way (#419).
+ */
+export function isGedcomArchiveName(name: string): boolean {
+    const lower = name.toLowerCase();
+    return lower.endsWith('.zip') || lower.endsWith('.gdz');
+}
+
+/** The file types the GEDCOM import's file pickers offer. */
+export const GEDCOM_IMPORT_EXTENSIONS = ['.ged', '.gdz', '.zip'] as const;
+
 /** The JSON sidecars an export bundle may carry beside its `.ged`. */
 export const BUNDLE_SIDECARS = ['cases.json', 'media.json', 'sources.json', 'places.json'] as const;
 type BundleSidecar = (typeof BUNDLE_SIDECARS)[number];

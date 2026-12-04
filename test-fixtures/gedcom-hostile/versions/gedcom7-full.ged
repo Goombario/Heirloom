@@ -1,0 +1,56 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+1 SOUR SyntheticWriter
+1 LANG en
+0 @N1@ SNOTE Shared note on two people
+1 LANG en
+1 TRAN Note partagée
+2 LANG fr
+0 @N2@ SNOTE <p>First <b>paragraph</b> &amp; more</p><p>Second<br/>line</p>
+1 MIME text/html
+0 @S1@ SOUR
+1 TITL Parish register
+0 @I1@ INDI
+1 NAME Anna /Petrova/
+2 GIVN Anna
+2 SURN Petrova
+2 TRAN Анна /Петрова/
+3 LANG ru
+1 SEX F
+1 SNOTE @N1@
+1 BIRT
+2 DATE 3 MAR 1900
+3 PHRASE Shrove Tuesday 1900
+2 PLAC Moscow, Russia
+2 SOUR @S1@
+3 PAGE p. 12
+1 DEAT
+2 DATE
+3 PHRASE during the long winter
+1 RESI
+2 DATE ABT 1930
+3 PHRASE around the time of the move
+1 NOTE Inline note
+2 CONT second line
+1 FAMS @F1@
+1 ASSO @VOID@
+2 PHRASE Mr Stockdale
+2 ROLE FRIEND
+1 OBJE @O1@
+0 @I2@ INDI
+1 NAME Ivan /Petrov/
+1 SEX M
+1 SNOTE @N1@
+1 SNOTE @N2@
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I1@
+1 CHIL @VOID@
+1 MARR
+2 DATE 1925
+0 @O1@ OBJE
+1 FILE media/anna%20portrait.jpg
+2 FORM image/jpeg
+0 TRLR

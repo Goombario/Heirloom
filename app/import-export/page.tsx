@@ -17,7 +17,7 @@ import { findMissingMedia, findMissingMediaRefs, normalizeArchivePath, type Arch
 import { contentTypeForExtension } from '@/lib/media/allowed-extensions';
 import { gateOverwriteImport, type NamedCounts } from '@/lib/gedcom/overwrite-gate';
 import { MAX_GEDCOM_BYTES, capInMegabytes } from '@/lib/import-limits';
-import { BUNDLE_SIDECARS, openGedcomZip, readBundleFile, type GedcomZipError } from '@/lib/gedcom/zip-bundle';
+import { BUNDLE_SIDECARS, isGedcomArchiveName, openGedcomZip, readBundleFile, type GedcomZipError } from '@/lib/gedcom/zip-bundle';
 import type { ImportResultSummary } from './MediaImportRecovery';
 import { collectArchiveMediaPaths } from './useMediaImportRecovery';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
@@ -157,7 +157,7 @@ export default function ImportExportPage() {
         setError(null);
         setDryRunPreview(null);
         try {
-            const isZip = file.name.toLowerCase().endsWith('.zip');
+            const isZip = isGedcomArchiveName(file.name);
             let gedFile: File = file;
             let mediaJsonText: string | null = null;
             let sourcesJsonText: string | null = null;
@@ -249,7 +249,7 @@ export default function ImportExportPage() {
         // cleared on success below, once the result panel takes over.
 
         try {
-            const isZip = file.name.toLowerCase().endsWith('.zip');
+            const isZip = isGedcomArchiveName(file.name);
 
             let gedFile: File;
             const mediaBlobs: ArchiveMediaEntry<File>[] = [];

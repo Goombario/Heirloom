@@ -1841,7 +1841,7 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
   const {
     people, families, placeCoords, places, placeNotes, sources, repositoryNotes, repositories, mediaRecords,
     danglingPointers, duplicateXrefs, unmappedChildRelationships, inlineCitationsKept, citationsUnplaced, customRecordsDropped, mediaBlobsDropped, notesUnattached, placeLinesDropped,
-    recordTypes,
+    recordTypes, gedcom7DetailsDropped,
   } = parseGedcom(gedcomContent);
   const rawPointersDropped = markPassthroughPointers({ people, families, sources, repositories, mediaRecords }, recordTypes);
   // #37 (ADR 0053): the name prefix, surname prefix and suffix are person fields, lifted
@@ -3256,6 +3256,10 @@ export async function importGedcomService(params: ImportGedcomParams): Promise<G
       ...(datesKeptAsWritten > 0 ? [{ code: 'dates_kept_as_written' as const, values: { count: datesKeptAsWritten } }] : []),
       // #995: a NOTE record nothing points at (Gramps' tree description) has no owner.
       ...(notesUnattached > 0 ? [{ code: 'notes_unattached' as const, values: { count: notesUnattached } }] : []),
+      // #419: GEDCOM 7 details with no 5.5.1 home (a note's translation, say).
+      ...(gedcom7DetailsDropped > 0
+        ? [{ code: 'gedcom7_details_dropped' as const, values: { count: gedcom7DetailsDropped } }]
+        : []),
       // #992: lines under a place the app doesn't model (ArkivDigital's `_ADPL`).
       ...(placeLinesDropped.count > 0
         ? [{

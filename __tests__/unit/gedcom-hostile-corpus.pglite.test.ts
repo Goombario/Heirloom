@@ -7,7 +7,7 @@ import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
 import { importGedcomService, previewGedcomService } from '@/lib/services/gedcom';
 import { exportGedcomService } from '@/lib/services/gedcom-export';
-import { openGedcomZip } from '@/lib/gedcom/zip-bundle';
+import { isGedcomArchiveName, openGedcomZip } from '@/lib/gedcom/zip-bundle';
 import { findMissingMediaRefs } from '@/lib/gedcom/media-match';
 import { archiveMediaFilename } from '@/lib/gedcom/media-archive-name';
 import { resolveDefaultTree } from '@/lib/db/queries/trees';
@@ -135,7 +135,7 @@ async function treeState() {
 
 async function load(fixture: Fixture) {
   const bytes = readFileSync(join(ROOT, fixture.file));
-  if (!fixture.file.endsWith('.zip')) return { file: new File([bytes], 'tree.ged') };
+  if (!isGedcomArchiveName(fixture.file)) return { file: new File([bytes], 'tree.ged') };
   const bundle = await openGedcomZip(await JSZip.loadAsync(bytes), { maxEntryBytes: fixture.maxEntryBytes });
   if ('error' in bundle) return { zipError: bundle.error };
   return { file: bundle.gedFile, casesJson: bundle.sidecars['cases.json'], archiveManifest: bundle.manifest, bundlePaths: [...bundle.manifest].sort() };

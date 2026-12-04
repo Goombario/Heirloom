@@ -1023,6 +1023,7 @@ export type GedcomImportWarning =
   | { code: 'dates_kept_as_written'; values: { count: number } }
   /** `NOTE` records nothing in the file points at (Gramps' tree description), not imported (#995). */
   | { code: 'notes_unattached'; values: { count: number } }
+  | { code: 'gedcom7_details_dropped'; values: { count: number } }
   /** Lines under a place the app doesn't keep (ArkivDigital's `_ADPL`), with their tags; the place name is kept (#992). */
   | { code: 'place_lines_dropped'; values: { count: number; tags: string } }
   /** Passthrough pointers to records the app doesn't keep (SUBM, a vendor record, a missing one), not imported (#979). */
