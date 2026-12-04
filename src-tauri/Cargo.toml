@@ -25,3 +25,17 @@ tauri-plugin-process = "~2.3"
 serde_json = "1"
 # Browser sign-in (#6) reads the result-page texts the web side sends.
 serde = { version = "1", features = ["derive"] }
+# Drive sign-in kept between launches (#412): the token requests run here so
+# the refresh token never reaches the page. reqwest and rustls (ring) are the
+# versions the updater plugin already builds.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+
+# The password store for that refresh token: the Secret portal (Flatpak) or the
+# Secret Service on Linux, Credential Manager on Windows.
+[target.'cfg(target_os = "linux")'.dependencies]
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring-core = "1"
+windows-native-keyring-store = { version = "1", default-features = false }

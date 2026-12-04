@@ -56,6 +56,20 @@ describe('Privacy page (#170)', () => {
     expect(screen.getByText('You are using: In this browser')).toBeInTheDocument();
   });
 
+  it('says the desktop app keeps its Drive sign-in until Disconnect (#412)', () => {
+    h.mode = 'local';
+    h.tauri = true;
+    renderPage();
+    expect(screen.getByText(/kept in this computer’s password store/)).toBeInTheDocument();
+    expect(screen.queryByText(/never saved/)).toBeNull();
+  });
+
+  it('says the browser build never saves the Drive access', () => {
+    h.mode = 'local';
+    renderPage();
+    expect(screen.getByText(/never saved/)).toBeInTheDocument();
+  });
+
   it.each([['fr', fr], ['ru', ru]] as const)('renders in %s with no missing keys', (locale, messages) => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderPage(locale, messages as Record<string, unknown>);

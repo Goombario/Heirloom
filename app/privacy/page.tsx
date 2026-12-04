@@ -94,7 +94,8 @@ export default function PrivacyPage() {
           </Section>
           {SECTIONS.map((s) => (
             <Section key={s} title={t(`${s}_title`)}>
-              <p>{t.rich(`${s}_body`, { b })}</p>
+              {/* The desktop app keeps its Drive sign-in in the password store (#412). */}
+              <p>{t.rich(s === 'drive' && kind === 'desktop' ? 'drive_body_desktop' : `${s}_body`, { b })}</p>
             </Section>
           ))}
         </Card>

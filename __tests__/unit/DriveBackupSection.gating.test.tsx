@@ -14,6 +14,7 @@ vi.mock('@/lib/data/drive/config', () => ({ DRIVE_ENABLED: false, driveAvailable
 // Still mock the drive modules so importing the component pulls no real GIS/PGlite.
 vi.mock('@/lib/data/drive/auth', () => ({
   isDriveConnected: vi.fn(() => false),
+  wasDriveSignInEnded: vi.fn(() => false),
   connectDrive: vi.fn(),
   disconnectDrive: vi.fn(),
 }));
