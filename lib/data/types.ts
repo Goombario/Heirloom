@@ -511,10 +511,34 @@ export interface TreeCounts {
   dataCheckConfirmations: number;
 }
 
+/** One person's numbers for the fan chart's colour views (#394). */
+export interface FanPersonFacts {
+  id: number;
+  /** The birth place's country, or null when the birth place names none. */
+  country: string | null;
+  /** The birth place as written, for the tip. */
+  birthPlace: string | null;
+  /** Facts (birth, death, each event) and how many are cited at least once. */
+  totalFacts: number;
+  sourcedFacts: number;
+  photos: number;
+  notes: number;
+  /** No family lists the person as a child. */
+  noParents: boolean;
+  /** The open (not closed) cases about the person, most recently updated first. */
+  openCases: Array<{ id: number; title: string }>;
+}
+
+export interface FanFacts {
+  people: FanPersonFacts[];
+}
+
 export interface TreeClient {
   get(params: TreeGetParams): Promise<TreeData>;
   /** Record counts for the tree, used to gate the destructive overwrite import. */
   getCounts(treeId?: number | null): Promise<TreeCounts>;
+  /** Every person's birth country and research counts, for the fan chart's colour views (#394). */
+  getFanFacts(treeId?: number | null): Promise<FanFacts>;
 }
 
 export interface ListMediaOptions {

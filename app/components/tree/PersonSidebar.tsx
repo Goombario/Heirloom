@@ -21,9 +21,11 @@ interface PersonSidebarProps {
   focusNameKey?: number;
   /** The second button's words when it doesn't mean Focus here (the fan chart's "Centre the fan here", #376). */
   focusLabel?: string;
+  /** A line about the person for the fan's current view (#394), above the panel's content. */
+  note?: React.ReactNode;
 }
 
-export default function PersonSidebar({ personId, onClose, onFocusPerson, onDataChanged, onRelate, focusNameKey, focusLabel }: PersonSidebarProps) {
+export default function PersonSidebar({ personId, onClose, onFocusPerson, onDataChanged, onRelate, focusNameKey, focusLabel, note }: PersonSidebarProps) {
   const t = useTranslations('treeSidebar');
   const tCommon = useTranslations('common');
   const editor = useTreePersonEditor({ personId, onClose, onDataChanged });
@@ -124,7 +126,7 @@ export default function PersonSidebar({ personId, onClose, onFocusPerson, onData
           <InlineDataError message={mediaError} retryLabel={tCommon('retry')} onRetry={retryMedia} />
         </div>
       )}
-      <SidebarContent editor={editor} personId={personId} onFocusPerson={onFocusPerson} onRelate={panel ? onRelate : undefined} panel={panel} onClose={panel ? handleClose : undefined} focusNameKey={focusNameKey} focusLabel={focusLabel} />
+      <SidebarContent note={note} editor={editor} personId={personId} onFocusPerson={onFocusPerson} onRelate={panel ? onRelate : undefined} panel={panel} onClose={panel ? handleClose : undefined} focusNameKey={focusNameKey} focusLabel={focusLabel} />
     </>
   );
 

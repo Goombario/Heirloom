@@ -1,7 +1,8 @@
-import type { TreeClient, TreeCounts, TreeGetParams } from '../types';
+import type { FanFacts, TreeClient, TreeCounts, TreeGetParams } from '../types';
 import type { TreeData } from '@/app/components/tree/types';
 import { getTreeService } from '@/lib/services/tree';
 import { getTreeCountsService } from '@/lib/services/tree-counts';
+import { getFanFactsService } from '@/lib/services/fan-facts';
 import { ensureLocalUser } from '../local-user';
 
 /**
@@ -24,5 +25,10 @@ export class LocalTreeClient implements TreeClient {
   async getCounts(treeId?: number | null): Promise<TreeCounts> {
     const currentUserId = await ensureLocalUser();
     return getTreeCountsService({ requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+
+  async getFanFacts(treeId?: number | null): Promise<FanFacts> {
+    const currentUserId = await ensureLocalUser();
+    return getFanFactsService({ requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
   }
 }

@@ -44,6 +44,11 @@ function matchSubdivision(country: CountryRegion, part: string): string | undefi
     return Object.entries(country.subdivisions ?? {}).find(([, names]) => names.some(n => normalize(n) === key))?.[0];
 }
 
+/** A known country's usual name ("USA" → "United States"), or null for a name the region table doesn't know. */
+export function canonicalCountryName(part: string): string | null {
+    return matchCountry(part)?.names[0] ?? null;
+}
+
 const lastPart = (name: string) => name.split(',').map(p => p.trim()).filter(Boolean).pop() ?? '';
 
 /**

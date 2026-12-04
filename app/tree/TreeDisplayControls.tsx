@@ -7,7 +7,7 @@ import { SelectField } from '@/app/components/ui/Select';
 import { TREE_SECOND_NAME_TYPES, TREE_UNDER_NAME, type TreeSecondNameType, type TreeUnderName } from '@/app/components/tree/types';
 import { cx } from '@/app/components/ui/cx';
 import { TREE_SPACINGS, TREE_ARRANGEMENTS, type TreeSpacing, type TreeArrangement, type TreeOrientation } from '@/lib/tree/geometry';
-import { FAN_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_HALF_SWEEP_STEP, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
+import { FAN_LOOK_COLOURS, FAN_RESEARCH_COLOURS, FAN_HALF_SWEEP, FAN_HALF_SWEEP_MAX, FAN_HALF_SWEEP_STEP, FAN_MAX_GENERATIONS, FAN_MIN_GENERATIONS, FAN_SHAPES, type FanColour, type FanShape } from '@/lib/tree/fan';
 import type { TreeChart } from './useTreeDisplayPrefs';
 
 /** Mini pedigree glyph flowing downward — the vertical (portrait-card) layout. */
@@ -231,18 +231,11 @@ export function TreeDisplayControls({
                         <span className="muted">{FAN_MAX_GENERATIONS}</span>
                     </div>
                 </div>
-                <div>
-                    <div className="eyebrow mb-2">{t('fan_colour')}</div>
-                    <SegmentedControl
-                        fullWidth
-                        aria-label={t('fan_colour')}
-                        value={fanColour}
-                        onChange={(v) => onFanColourChange(v as FanColour)}
-                        options={FAN_COLOURS.map((v) => ({ v, l: t(`fan_colour_${v}`) }))}
-                    />
-                </div>
+                <FanColourList value={fanColour} onChange={onFanColourChange} />
                 <DisplaySwitch label={t('fan_show_years')} checked={fanYears} onChange={onFanYearsChange} />
                 {onShowGapsChange && <DisplaySwitch label={t('show_empty_slots')} checked={showGaps} onChange={onShowGapsChange} />}
+                {/* Symbols and counts on the research views' segments (#394). */}
+                <DisplaySwitch label={t('colorblind_mode')} checked={colorblind} onChange={onColorblindChange} />
             </>
         );
     }
@@ -374,6 +367,66 @@ export function TreeDisplayControls({
                 </div>
             )}
         </>
+    );
+}
+
+/** Each colour choice's tiny swatch strip, so the views can be told apart before picking (#394). */
+const FAN_MINI: Record<FanColour, string[]> = {
+    lines: ['#34d399', '#a78bfa', '#fb923c', '#38bdf8'].map((c) => `color-mix(in srgb, ${c} 42%, var(--card))`),
+    plain: ['var(--card)', 'color-mix(in srgb, var(--text) 6%, var(--card))', 'var(--card)', 'color-mix(in srgb, var(--text) 6%, var(--card))'],
+    country: ['var(--fan-country-0)', 'var(--fan-country-1)', 'var(--fan-country-2)', 'var(--fan-country-3)'],
+    sourcing: ['var(--card)', 'var(--fan-sourcing-1)', 'var(--fan-sourcing-2)', 'var(--fan-sourcing-3)'],
+    photos: ['var(--card)', 'var(--fan-count-1)', 'var(--fan-count-2)', 'var(--fan-count-3)'],
+    notes: ['var(--card)', 'var(--fan-count-1)', 'var(--fan-count-2)', 'var(--fan-count-3)'],
+    research: ['var(--fan-research-problem)', 'var(--fan-research-look)', 'var(--fan-research-case)', 'var(--fan-research-parents)'],
+};
+
+/**
+ * The fan's Colour choice (#394 V1): a list in two groups, the looks (Family lines,
+ * Plain) and the research views, each with a swatch strip. Arrow keys move the
+ * choice, as in any radio group.
+ */
+function FanColourList({ value, onChange }: { value: FanColour; onChange: (v: FanColour) => void }) {
+    const t = useTranslations('treeView');
+    const all: FanColour[] = [...FAN_LOOK_COLOURS, ...FAN_RESEARCH_COLOURS];
+    const groupId = useId();
+    const move = (e: React.KeyboardEvent, v: FanColour) => {
+        const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = all[(all.indexOf(v) + step + all.length) % all.length];
+        onChange(next);
+        (e.currentTarget.parentElement?.parentElement?.querySelector(`[data-fan-colour="${next}"]`) as HTMLElement | null)?.focus();
+    };
+    const option = (v: FanColour) => (
+        <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            tabIndex={value === v ? 0 : -1}
+            data-fan-colour={v}
+            onClick={() => onChange(v)}
+            onKeyDown={(e) => move(e, v)}
+            className={cx('flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-sm text-text cursor-pointer focus-ring-inset hover:bg-hover-surface', value === v && 'bg-surface-2 font-semibold')}
+        >
+            <span aria-hidden="true" className={cx('shrink-0 w-3.5 h-3.5 rounded-full border-[1.5px]', value === v ? 'border-[4.5px] border-[color:var(--primary)]' : 'border-text-muted')} />
+            <span aria-hidden="true" className="inline-flex shrink-0 overflow-hidden rounded-[4px] border border-border">
+                {FAN_MINI[v].map((c, i) => <i key={i} className="block w-[7px] h-3.5" style={{ background: c }} />)}
+            </span>
+            <span className="flex-1 min-w-0">{t(`fan_colour_${v}`)}</span>
+        </button>
+    );
+    return (
+        <div>
+            <div id={groupId} className="eyebrow mb-1.5">{t('fan_colour')}</div>
+            <div role="radiogroup" aria-labelledby={groupId} className="grid gap-px">
+                <div className="text-xs text-text-muted mt-0.5 mb-0.5 ml-1.5">{t('fan_colour_group_looks')}</div>
+                <div className="grid gap-px">{FAN_LOOK_COLOURS.map(option)}</div>
+                <div className="text-xs text-text-muted mt-1.5 mb-0.5 ml-1.5">{t('fan_colour_group_research')}</div>
+                <div className="grid gap-px">{FAN_RESEARCH_COLOURS.map(option)}</div>
+            </div>
+        </div>
     );
 }
 

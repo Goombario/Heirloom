@@ -32,6 +32,8 @@ import { GapParentFinder, type GapPick } from './GapParentFinder';
 import { RelativeFinder, type RelativePick } from './RelativeFinder';
 import type { FanChartHandle } from '@/app/components/tree/FanChart';
 import { FAN_DEFAULT_GENERATIONS, FAN_DEFAULT_GENERATIONS_PHONE } from '@/lib/tree/fan';
+import { useFanFacts } from './useFanFacts';
+import { FanPanelNote } from './FanPanelNote';
 
 const FanChart = dynamic(() => import('@/app/components/tree/FanChart'), { ssr: false });
 
@@ -101,6 +103,10 @@ function TreePageContent() {
   // Desktop only: the phone tree has no panel button and no Shift key.
   const { activeTreeId } = useTree();
   const relating = useTreeRelate({ panelId: selectedPersonId, treeId: activeTreeId });
+  // The fan's research views (#394): fetched only while one is on, again after edits.
+  const [factsVersion, setFactsVersion] = useState(0);
+  const fanFacts = useFanFacts(fan ? fanColour : 'lines', activeTreeId, factsVersion);
+  const onTreeEdited = useCallback(() => { handleSidebarDataChanged(); setFactsVersion((v) => v + 1); }, [handleSidebarDataChanged]);
   // A card click. Stable for the canvas: `relating` is a new object on every
   // render and its click handler changes with the open person, so a plain
   // useCallback handed every card new data on each click, re-rendering the whole
@@ -290,9 +296,10 @@ function TreePageContent() {
               onClose={() => setSelectedPersonId(null)}
               onFocusPerson={fan ? fanRecentre : guardedPersonSelect}
               focusLabel={fan ? t('fan_centre_here') : undefined}
-              onDataChanged={handleSidebarDataChanged}
+              onDataChanged={onTreeEdited}
               onRelate={fan ? undefined : relating.startPicking}
               focusNameKey={focusNameKey}
+              note={fan ? <FanPanelNote personId={selectedPersonId} colour={fanColour} facts={fanFacts.facts} checks={fanFacts.checks} /> : undefined}
             />
           )}
 
@@ -354,6 +361,9 @@ function TreePageContent() {
                   onBackgroundClick={() => { setShowDropdown(false); if (relating.relate) relating.clear(); }}
                   fitVersion={fanFitVersion}
                   treeId={activeTreeId}
+                  facts={fanFacts.facts}
+                  checks={fanColour === 'research' ? fanFacts.checks : null}
+                  colorblind={colorblindMode}
                 />
               ) : <div className="h-full p-2" role="status" aria-busy="true" aria-label={t('loading')} />
             ) : (
@@ -407,7 +417,7 @@ function TreePageContent() {
                 pick={gapPick}
                 treeId={activeTreeId}
                 canUndo={activePermission === 'owner' || activePermission === 'edit'}
-                onChanged={handleSidebarDataChanged}
+                onChanged={onTreeEdited}
                 onClose={() => setGapPick(null)}
               />
             )}
@@ -417,7 +427,7 @@ function TreePageContent() {
                 pick={relativePick}
                 treeId={activeTreeId}
                 canUndo={activePermission === 'owner' || activePermission === 'edit'}
-                onChanged={handleSidebarDataChanged}
+                onChanged={onTreeEdited}
                 onClose={closeRelative}
               />
             )}

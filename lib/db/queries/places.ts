@@ -1277,3 +1277,9 @@ export async function getPlaceForms(placeIds: number[], treeId: number): Promise
     );
     return result.rows as { name: string; form: string }[];
 }
+
+/** Every place's name and parent in a tree, to walk gazetteer chains in memory (#394). */
+export async function getPlaceParents(treeId: number): Promise<Array<{ Id: number; Name: string; ParentId: number | null }>> {
+    const result = await query(`SELECT "Id", "Name", "ParentId" FROM "Places" WHERE "TreeId" = $1`, [treeId]);
+    return result.rows as Array<{ Id: number; Name: string; ParentId: number | null }>;
+}

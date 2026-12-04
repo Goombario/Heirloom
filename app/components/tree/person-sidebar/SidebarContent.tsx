@@ -25,8 +25,10 @@ type Editor = ReturnType<typeof useTreePersonEditor>;
 const inputClass = fieldClass('sm');
 const readClass = 'text-sm text-text';
 
-export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose, focusNameKey = 0, focusLabel }: {
+export function SidebarContent({ editor, personId, onFocusPerson, onRelate, panel = false, onClose, focusNameKey = 0, focusLabel, note }: {
     editor: Editor;
+    /** The fan's line about this person for its current view (#394), under the buttons. */
+    note?: React.ReactNode;
     /** Words for the Focus here button when it means something else (#376). */
     focusLabel?: string;
     personId: number;
@@ -331,6 +333,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
                             {focusLabel ?? t('focus_person')}
                         </Button>
                     </div>
+                    {note && <div className="mb-4">{note}</div>}
 
                     <hr className="border-border mb-4" />
 
@@ -417,6 +420,8 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
                     />
                 )}
             </div>
+
+            {note && <div className="px-5 pb-4 -mt-1">{note}</div>}
 
             {leadNote && !notesExpanded && (
                 <div className="px-5 py-3.5 border-t border-border-light">
