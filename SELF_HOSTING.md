@@ -143,6 +143,10 @@ another organization could type in yours; Heirloom doesn't take it on trust.
 - **An organization's login:** addresses it marks `email_verified`. If it doesn't send that
   flag but only gives out addresses it controls, set `AUTH_OIDC_TRUST_EMAIL=true`.
 
+Listing a tenant, or setting `AUTH_OIDC_TRUST_EMAIL`, trusts every address that tenant or
+issuer can hand out, guest and outside-domain accounts included. Only do it for an organization
+whose admins you trust with your invitations.
+
 Someone whose address doesn't count sees "That account isn't on this site's list". This also
 applies to `AUTH_BOOTSTRAP_EMAIL`.
 

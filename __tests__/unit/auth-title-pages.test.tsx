@@ -71,6 +71,11 @@ describe('sign-in title page (#1129)', () => {
 
     it('falls back to a general line for an unknown code', () => {
         h.params = new URLSearchParams('error=Whatever');
+        const { unmount } = render(<SignInPage />);
+        expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.');
+        unmount();
+        // An inherited object key is not an error code either.
+        h.params = new URLSearchParams('error=constructor');
         render(<SignInPage />);
         expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.');
     });

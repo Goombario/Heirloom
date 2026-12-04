@@ -19,7 +19,7 @@ function ErrorContent() {
   const router = useRouter();
   const error = searchParams.get('error');
   const t = useTranslations('auth');
-  const body = t(ERROR_KEYS[error as keyof typeof ERROR_KEYS] ?? 'error_unknown');
+  const body = t(error && Object.hasOwn(ERROR_KEYS, error) ? ERROR_KEYS[error as keyof typeof ERROR_KEYS] : 'error_unknown');
 
   return (
     <AuthTitlePage

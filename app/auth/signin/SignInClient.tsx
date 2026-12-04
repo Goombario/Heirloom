@@ -138,7 +138,7 @@ function SignInContent({ buttons }: { buttons: SignInButton[] }) {
   let errorLine: ReactNode = null;
   if (buttons.length === 0) errorLine = t.rich('error_no_providers', { b });
   else if (error === 'AccessDenied') errorLine = notListedLine(searchParams.get('provider'), buttons, t);
-  else if (error) errorLine = t.rich(ERROR_KEYS[error as keyof typeof ERROR_KEYS] ?? 'error_default', { b });
+  else if (error) errorLine = t.rich(Object.hasOwn(ERROR_KEYS, error) ? ERROR_KEYS[error as keyof typeof ERROR_KEYS] : 'error_default', { b });
 
   return (
     <AuthTitlePage
