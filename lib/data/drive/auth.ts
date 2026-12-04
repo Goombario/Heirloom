@@ -1,6 +1,7 @@
 import { DRIVE_CLIENT_ID, DRIVE_SCOPE } from './config';
 import { isDesktopApp } from '@/lib/desktop';
-import { getDesktopToken, signOutDesktop } from './desktop-auth';
+import { checkStoredSignIn, getDesktopToken, signOutDesktop } from './desktop-auth';
+import { notifyBackup } from '@/lib/data/backup-status';
 
 /**
  * Google Identity Services (GIS) token management for Drive backup.
@@ -17,6 +18,8 @@ import { getDesktopToken, signOutDesktop } from './desktop-auth';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const CONNECTED_KEY = 'heirloom_drive_connected';
+/** Desktop: Google refused the stored sign-in at launch, until the next Connect (#412). */
+const ENDED_KEY = 'heirloom_drive_ended';
 /** Refresh a little before the real expiry to avoid using a just-expired token. */
 const EXPIRY_SKEW_MS = 60_000;
 
@@ -115,7 +118,10 @@ export async function getToken(interactive: boolean): Promise<string> {
 /** Interactive first connect: force consent, then remember the connected flag. */
 export async function connectDrive(): Promise<void> {
   await getToken(true);
-  if (typeof localStorage !== 'undefined') localStorage.setItem(CONNECTED_KEY, 'true');
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(CONNECTED_KEY, 'true');
+    localStorage.removeItem(ENDED_KEY);
+  }
 }
 
 /** Revoke the in-memory token and clear the connected flag. */
@@ -126,10 +132,31 @@ export async function disconnectDrive(): Promise<void> {
   }
   accessToken = null;
   tokenExpiry = 0;
-  if (typeof localStorage !== 'undefined') localStorage.removeItem(CONNECTED_KEY);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(CONNECTED_KEY);
+    localStorage.removeItem(ENDED_KEY);
+  }
 }
 
 /** Whether the user previously connected Drive (persisted flag, not a live token check). */
 export function isDriveConnected(): boolean {
   return typeof localStorage !== 'undefined' && localStorage.getItem(CONNECTED_KEY) === 'true';
+}
+
+/** Desktop: whether Google ended the stored sign-in, so Drive shows as disconnected with why. */
+export function wasDriveSignInEnded(): boolean {
+  return typeof localStorage !== 'undefined' && localStorage.getItem(ENDED_KEY) === 'true';
+}
+
+/**
+ * Desktop, at launch: renews the sign-in an earlier run stored (#412). If
+ * Google refuses it, Drive is disconnected and remembers why, and the backup
+ * surfaces refresh. Offline or nothing stored changes nothing.
+ */
+export async function checkDesktopDriveSignIn(): Promise<void> {
+  if (!isDesktopApp() || !isDriveConnected()) return;
+  if ((await checkStoredSignIn()) !== 'refused') return;
+  localStorage.removeItem(CONNECTED_KEY);
+  localStorage.setItem(ENDED_KEY, 'true');
+  notifyBackup();
 }

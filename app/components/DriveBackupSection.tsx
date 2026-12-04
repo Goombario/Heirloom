@@ -3,10 +3,11 @@
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { driveAvailable } from '@/lib/data/drive/config';
-import { connectDrive, disconnectDrive, isDriveConnected } from '@/lib/data/drive/auth';
+import { connectDrive, disconnectDrive, isDriveConnected, wasDriveSignInEnded } from '@/lib/data/drive/auth';
 import {
   DesktopSignInError,
   cancelDesktopSignIn,
+  getRemembered,
   isWaitingForBrowser,
   reopenSignInPage,
   setSignInPages,
@@ -15,12 +16,12 @@ import {
 import { backupToDrive, listDriveBackups, inspectDriveBackup, type DriveFile } from '@/lib/data/drive/backup';
 import { restoreErrorKey } from '@/lib/db/restore-errors';
 import { getDatabaseTotals, loadDatabase, type DatabaseTotals } from '@/lib/db/connection.pglite';
-import { notifyBackup } from '@/lib/data/backup-status';
+import { BACKUP_EVENT, notifyBackup } from '@/lib/data/backup-status';
 import { Button } from '@/app/components/ui';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import RestoreTotalsTable from '@/app/components/backup/RestoreTotalsTable';
 import RestoreProgress from '@/app/components/backup/RestoreProgress';
-import { Cloud, CloudUpload, CloudDownload, CloudOff, Loader2 } from '@/lib/icons';
+import { AlertTriangle, Cloud, CloudUpload, CloudDownload, CloudOff, Loader2 } from '@/lib/icons';
 
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
@@ -40,6 +41,7 @@ function driveErrorKey(err: unknown): 'drive_error' | 'drive_signin_unfinished' 
 }
 
 const noWait = () => false;
+const notKnown = () => null;
 
 /**
  * Manual Google Drive backup/restore for the local-first build.
@@ -54,8 +56,12 @@ export default function DriveBackupSection() {
   const desktop = useIsDesktopApp();
   // Desktop only: true while Google's page is open in the system browser (#6).
   const waiting = useSyncExternalStore(subscribeSignIn, isWaitingForBrowser, noWait);
+  // Desktop only: whether the sign-in is kept in the password store (#412).
+  const remembered = useSyncExternalStore(subscribeSignIn, getRemembered, notKnown);
   const { timestamp } = useTimestamp();
   const [connected, setConnected] = useState(false);
+  // Desktop: Google refused the stored sign-in at launch (#412).
+  const [ended, setEnded] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
@@ -94,9 +100,16 @@ export default function DriveBackupSection() {
   }
 
   useEffect(() => {
-    setConnected(isDriveConnected());
+    // Re-read when the launch check disconnects Drive (it fires the backup event).
+    const read = () => {
+      setConnected(isDriveConnected());
+      setEnded(wasDriveSignInEnded());
+    };
+    read();
     const stored = localStorage.getItem(LAST_DRIVE_BACKUP_KEY);
     if (stored) setLastBackup(stored);
+    window.addEventListener(BACKUP_EVENT, read);
+    return () => window.removeEventListener(BACKUP_EVENT, read);
   }, []);
 
   async function handleConnect() {
@@ -105,6 +118,7 @@ export default function DriveBackupSection() {
     try {
       await connectDrive();
       setConnected(true);
+      setEnded(false);
     } catch (err) {
       showError(err);
     } finally {
@@ -114,7 +128,13 @@ export default function DriveBackupSection() {
 
   async function handleDisconnect() {
     setError(null);
-    await disconnectDrive();
+    try {
+      await disconnectDrive();
+    } catch (err) {
+      // Desktop: the stored sign-in survived, so Drive stays connected (#412).
+      showError(err);
+      return;
+    }
     setConnected(false);
     setBackups(null);
   }
@@ -192,6 +212,7 @@ export default function DriveBackupSection() {
   }
 
   if (!driveAvailable(desktop)) return null;
+  const showEnded = desktop && ended && !connected;
 
   return (
     <section id="drive-backup" aria-label={t('drive_title')}>
@@ -199,7 +220,17 @@ export default function DriveBackupSection() {
         <Cloud className="w-5 h-5 text-text-muted" aria-hidden="true" />
         <h3 className="text-base font-semibold text-text">{t('drive_title')}</h3>
       </div>
-      {!waiting && <p className="text-text-muted text-sm mb-4">{t(desktop ? 'drive_desc_desktop' : 'drive_desc')}</p>}
+      {waiting ? null : showEnded ? (
+        <div role="status" className="rounded-lg bg-warning-bg border border-warning-text/30 p-3 flex items-start gap-2.5 mb-4">
+          <AlertTriangle className="w-4.5 h-4.5 text-warning-text shrink-0 mt-px" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-medium text-warning-text">{t('drive_ended_title')}</p>
+            <p className="text-xs text-warning-text/90 mt-0.5">{t('drive_ended_body')}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-text-muted text-sm mb-4">{t(desktop ? 'drive_desc_desktop' : 'drive_desc')}</p>
+      )}
 
       {error && !waiting && <p className="text-sm text-error mb-3" role="alert">{error}</p>}
 
@@ -247,7 +278,11 @@ export default function DriveBackupSection() {
             </Button>
           </div>
 
-          {desktop && <p className="text-xs text-text-muted mb-4">{t('drive_session_note')}</p>}
+          {desktop && (
+            <p className="text-xs text-text-muted mb-4">
+              {t(remembered === false ? 'drive_no_store_note' : 'drive_session_note')}
+            </p>
+          )}
 
           {backups !== null && (
             backups.length === 0 ? (

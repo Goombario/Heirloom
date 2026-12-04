@@ -8,6 +8,7 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::Manager;
 
 mod browser_sign_in;
+mod drive_token;
 
 /// A backup file name the app made with `prefix` (`heirloom-backup-…hlbak` or
 /// `before-update-…hlbak`), nothing that could reach outside its folder.
@@ -115,12 +116,17 @@ fn main() {
         .plugin(tauri_plugin_process::init())
         // Google Drive sign-in in the system browser (#6).
         .manage(browser_sign_in::SignInState::default())
+        // Its tokens, with the refresh token kept in the password store (#412).
+        .manage(drive_token::DriveTokenState::default())
         .invoke_handler(tauri::generate_handler![
             save_backup_to_downloads,
             save_pre_upgrade_backup,
             browser_sign_in::browser_sign_in_listen,
             browser_sign_in::browser_sign_in_wait,
-            browser_sign_in::browser_sign_in_cancel
+            browser_sign_in::browser_sign_in_cancel,
+            drive_token::drive_token_exchange,
+            drive_token::drive_token_refresh,
+            drive_token::drive_token_forget
         ]);
     if updater {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());

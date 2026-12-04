@@ -9,15 +9,13 @@ import { openInSystemBrowser } from '@/lib/desktop';
  * browser, catch the redirect on `http://127.0.0.1:<port>` (the Rust
  * `browser_sign_in_*` commands), then trade the code for tokens with PKCE.
  *
- * Tokens live in memory only, like the web flow: the access token (~1 hour) and
- * the refresh token that renews it for the rest of the session. Nothing is
- * written to disk, so after a restart the first Drive action signs in again,
- * which is usually one click because Google remembers the account and the
- * grant. Keeping the refresh token in the system keychain is a follow-up (#251).
+ * The Rust side (`drive_token_*`, #412) trades the code for tokens and keeps
+ * the refresh token: in memory, and in the system's password store so the next
+ * launch needs no sign-in. Page scripts only ever see access tokens (~1 hour).
+ * Without a password store the sign-in lasts until the app closes, as before.
  */
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 /** How long the app waits for the browser before giving up. */
 export const SIGN_IN_TIMEOUT_SECS = 300;
@@ -42,16 +40,26 @@ export class DesktopSignInError extends Error {
   }
 }
 
-interface TokenResponse {
-  access_token?: string;
-  expires_in?: number;
-  refresh_token?: string;
-  error?: string;
+/** What the Rust side hands back: never the refresh token. */
+interface Granted {
+  accessToken: string;
+  expiresIn: number;
+  remembered: boolean;
 }
+
+/**
+ * Whether the sign-in outlasts a restart: `true` once it is in the password
+ * store, `false` when this computer has none, `null` until known.
+ */
+export type Remembered = boolean | null;
+
+/** How the check of the stored sign-in at launch ended. */
+export type StoredSignIn = 'ok' | 'none' | 'refused' | 'failed';
 
 let accessToken: string | null = null;
 let tokenExpiry = 0;
-let refreshToken: string | null = null;
+let remembered: Remembered = null;
+let launchCheck: Promise<StoredSignIn> | null = null;
 /** The sign-in page while the app waits for the browser, so it can be opened again. */
 let pendingUrl: string | null = null;
 let inFlight: Promise<string> | null = null;
@@ -77,6 +85,11 @@ export function subscribeSignIn(listener: () => void): () => void {
 /** True while the app waits for the person to finish in the browser. */
 export function isWaitingForBrowser(): boolean {
   return pendingUrl !== null;
+}
+
+/** Whether the sign-in is kept in the password store (for `useSyncExternalStore`). */
+export function getRemembered(): Remembered {
+  return remembered;
 }
 
 /** Sets the translated texts of the page the browser shows afterwards. */
@@ -105,23 +118,15 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
   return tauriInvoke<T>(cmd, args);
 }
 
-async function postToken(body: Record<string, string>): Promise<TokenResponse> {
-  const res = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(body).toString(),
-  });
-  const data = (await res.json().catch(() => ({}))) as TokenResponse;
-  if (!res.ok || !data.access_token) {
-    throw new DesktopSignInError('failed', data.error ?? `token endpoint ${res.status}`);
-  }
-  return data;
-}
+const client = () => ({ clientId: DRIVE_DESKTOP_CLIENT_ID, clientSecret: DRIVE_DESKTOP_CLIENT_SECRET });
 
-function keep(data: TokenResponse): string {
-  accessToken = data.access_token!;
-  tokenExpiry = Date.now() + (data.expires_in ?? 3600) * 1000;
-  if (data.refresh_token) refreshToken = data.refresh_token;
+function keep(granted: Granted): string {
+  accessToken = granted.accessToken;
+  tokenExpiry = Date.now() + (granted.expiresIn || 3600) * 1000;
+  if (remembered !== granted.remembered) {
+    remembered = granted.remembered;
+    notify();
+  }
   return accessToken;
 }
 
@@ -131,6 +136,7 @@ function failureFor(err: unknown): DesktopSignInError {
   if (msg === 'cancelled') return new DesktopSignInError('cancelled');
   if (msg === 'timed_out') return new DesktopSignInError('timed_out');
   if (msg.startsWith('refused:')) return new DesktopSignInError('refused', msg.slice('refused:'.length));
+  if (msg.startsWith('failed:')) return new DesktopSignInError('failed', msg.slice('failed:'.length));
   return new DesktopSignInError('failed', msg);
 }
 
@@ -159,13 +165,11 @@ async function signInWithBrowser(): Promise<string> {
       timeoutSecs: SIGN_IN_TIMEOUT_SECS,
     });
     return keep(
-      await postToken({
+      await invoke<Granted>('drive_token_exchange', {
+        client: client(),
         code,
-        client_id: DRIVE_DESKTOP_CLIENT_ID,
-        client_secret: DRIVE_DESKTOP_CLIENT_SECRET,
-        code_verifier: verifier,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code',
+        codeVerifier: verifier,
+        redirectUri,
       }),
     );
   } catch (err) {
@@ -177,21 +181,28 @@ async function signInWithBrowser(): Promise<string> {
   }
 }
 
-async function refresh(): Promise<string | null> {
-  if (!refreshToken) return null;
+type Refreshed = { token: string } | { reason: 'none' | 'refused' };
+
+/**
+ * A new access token from the refresh token the Rust side holds or stored.
+ * `none`: nothing to refresh with (or no password store); `refused`: Google
+ * ended the grant and the stored token is gone. Offline and other failures
+ * throw, and the stored sign-in stays for the next try.
+ */
+async function refresh(): Promise<Refreshed> {
   try {
-    return keep(
-      await postToken({
-        refresh_token: refreshToken,
-        client_id: DRIVE_DESKTOP_CLIENT_ID,
-        client_secret: DRIVE_DESKTOP_CLIENT_SECRET,
-        grant_type: 'refresh_token',
-      }),
-    );
-  } catch {
-    // Revoked or expired: the next step signs in again in the browser.
-    refreshToken = null;
-    return null;
+    return { token: keep(await invoke<Granted>('drive_token_refresh', { client: client() })) };
+  } catch (err) {
+    const msg = String(err instanceof Error ? err.message : err);
+    if (msg === 'refused') return { reason: 'refused' };
+    if (msg === 'none' || msg === 'no_store') {
+      if (msg === 'no_store' && remembered !== false) {
+        remembered = false;
+        notify();
+      }
+      return { reason: 'none' };
+    }
+    throw failureFor(err);
   }
 }
 
@@ -206,7 +217,8 @@ export async function getDesktopToken(interactive: boolean): Promise<string> {
   inFlight = (async () => {
     if (!interactive) {
       const renewed = await refresh();
-      if (renewed) return renewed;
+      // Nothing stored, or revoked mid-session: sign in again in the browser.
+      if ('token' in renewed) return renewed.token;
     }
     return signInWithBrowser();
   })();
@@ -215,6 +227,23 @@ export async function getDesktopToken(interactive: boolean): Promise<string> {
   } finally {
     inFlight = null;
   }
+}
+
+/**
+ * At launch, renews the sign-in stored by an earlier run, once per run, so a
+ * sign-in Google has ended shows as disconnected before anyone presses Back up
+ * (#412). Never opens the browser.
+ */
+export function checkStoredSignIn(): Promise<StoredSignIn> {
+  launchCheck ??= (async () => {
+    try {
+      const renewed = await refresh();
+      return 'token' in renewed ? 'ok' : renewed.reason;
+    } catch {
+      return 'failed';
+    }
+  })();
+  return launchCheck;
 }
 
 /** Opens the waiting sign-in page again, for a closed or lost browser tab. */
@@ -227,13 +256,24 @@ export async function cancelDesktopSignIn(): Promise<void> {
   await invoke('browser_sign_in_cancel');
 }
 
-/** Revokes the grant with Google (best effort) and forgets every token. */
+/**
+ * Forgets the sign-in: the Rust side deletes the stored refresh token and
+ * revokes it with Google. An access token without one is revoked here. Throws
+ * when the stored sign-in survives (password store and Google both failed).
+ */
 export async function signOutDesktop(): Promise<void> {
-  const token = refreshToken ?? accessToken;
+  const token = accessToken;
   accessToken = null;
   tokenExpiry = 0;
-  refreshToken = null;
-  if (token) {
+  let revoked: boolean;
+  try {
+    revoked = await invoke<boolean>('drive_token_forget');
+  } catch (err) {
+    // The stored sign-in could be neither deleted nor revoked, so it would come
+    // back at the next launch: stay connected and say so.
+    throw failureFor(err);
+  }
+  if (!revoked && token) {
     await fetch(REVOKE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

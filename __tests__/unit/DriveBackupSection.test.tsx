@@ -17,6 +17,7 @@ const INSPECTED = vi.hoisted(() => new Blob(['inspected datadir']));
 // Mock the drive modules so no real GIS / PGlite is imported.
 vi.mock('@/lib/data/drive/auth', () => ({
   isDriveConnected: vi.fn(() => false),
+  wasDriveSignInEnded: vi.fn(() => false),
   connectDrive: vi.fn(() => Promise.resolve()),
   disconnectDrive: vi.fn(() => Promise.resolve()),
 }));

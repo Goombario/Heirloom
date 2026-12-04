@@ -110,13 +110,27 @@ desktop app signs in the way Google documents for
 2. Google sends the browser back to `http://127.0.0.1:<port>`, a port the app
    opened for this one sign-in. The app checks the `state` value, shows a short
    "you can close this tab" page and comes back to the front.
-3. The app trades the code for tokens with PKCE, straight with Google.
+3. The app's native side trades the code for tokens with PKCE, straight with
+   Google (`src-tauri/src/drive_token.rs`).
 
-Tokens stay in memory only. The access token lasts about an hour and the
-refresh token renews it for the rest of the session, so nothing more opens in
-the browser until Heirloom closes. After a restart, the first Drive backup or
-restore opens the browser again, which is usually one click. Disconnect revokes
-the grant with Google.
+The refresh token never reaches the page (#412). The native side keeps it in
+memory and in the system's password store: Windows Credential Manager, or on
+Linux the Secret portal from the Flatpak (an encrypted keyring file in the
+app's own data folder, unlocked through the portal), or the Secret Service
+outside it. The page only gets access tokens, which last about an hour. A
+restart renews the stored sign-in without the browser. Disconnect deletes the
+stored token and revokes it with Google.
+
+At launch the app renews a stored sign-in once. If Google refuses it (access
+removed in the Google account, a password change, a long gap), the token is
+deleted and the Drive section says Drive was disconnected, with Connect. A
+network failure keeps the token for the next try.
+
+Without a password store (a Linux desktop whose keyring offers no Secret
+portal), the sign-in lasts until
+Heirloom closes, as before, and the Drive section says so. The Flatpak is not
+given access to the host's Secret Service (`org.freedesktop.secrets`), which
+would expose every saved password to the app.
 
 ### Setup
 
@@ -150,9 +164,8 @@ same consent screen and `drive.file` scope as above:
 
 ## Known limitations
 
-- **Desktop:** the sign-in lasts until the app closes. Keeping it across
-  restarts needs the refresh token in the system keychain, which comes with the
-  desktop server connection work (#251).
+- **Desktop:** without a system password store the sign-in lasts until the
+  app closes (see above).
 - **Browser:** token sessions are short-lived; reconnecting occasionally
   re-prompts for consent. Backups themselves are plain files in the user's own
   Drive and are never touched by any server.
