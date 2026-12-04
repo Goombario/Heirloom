@@ -121,8 +121,10 @@ Open [http://localhost:3010](http://localhost:3010). Your data stays in that bro
    ```
 
 For working in several branches at once, Windows notes and the test prerequisites, see
-[docs/worktree-development.md](docs/worktree-development.md). To add, fix or remove a
-record search site, see [docs/research-sites.md](docs/research-sites.md).
+[docs/worktree-development.md](docs/worktree-development.md). 
+To add, fix or remove a record search site, see [docs/research-sites.md](docs/research-sites.md).
+To try the static build on a phone over your LAN, see
+[docs/testing/phone-testing-https.md](docs/testing/phone-testing-https.md).
 
 ## Development
 

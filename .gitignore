@@ -40,6 +40,8 @@
 # misc
 .DS_Store
 *.pem
+# local dev HTTPS certificates (docs/testing/phone-testing-https.md)
+/certificates/
 
 # debug
 npm-debug.log*
