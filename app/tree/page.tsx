@@ -31,7 +31,9 @@ import { drawnPeople } from '@/lib/tree/relate';
 import { GapParentFinder, type GapPick } from './GapParentFinder';
 import { RelativeFinder, type RelativePick } from './RelativeFinder';
 import type { FanChartHandle } from '@/app/components/tree/FanChart';
-import { FAN_DEFAULT_GENERATIONS, FAN_DEFAULT_GENERATIONS_PHONE } from '@/lib/tree/fan';
+import { FAN_DEFAULT_GENERATIONS, FAN_DEFAULT_GENERATIONS_PHONE, FAN_HALF_SWEEP, ringRadii } from '@/lib/tree/fan';
+import { HOURGLASS_DOWN_DEFAULT, HOURGLASS_DOWN_DEFAULT_PHONE, HOURGLASS_UP_DEFAULT, layoutHourglass } from '@/lib/tree/hourglass';
+import { useHourglassDescendants } from './useHourglassDescendants';
 import { useFanFacts } from './useFanFacts';
 import { FanPanelNote } from './FanPanelNote';
 
@@ -56,9 +58,12 @@ function TreePageContent() {
     secondNameType, setSecondNameType, underName, setUnderName, spacing, setSpacing, arrangement, setArrangement,
     showGaps, setShowGaps, stepFamilies, setStepFamilies, stepChildren, setStepChildren, mutePartners, setMutePartners,
     chart, setChart, fanShape, setFanShape, fanGenerations: storedFanGenerations, setFanGenerations, fanColour, setFanColour, fanYears, setFanYears, fanSweep, setFanSweep,
+    hourglassUp: storedHourglassUp, setHourglassUp, hourglassDown: storedHourglassDown, setHourglassDown,
   } = useTreeDisplayPrefs();
-  const fan = chart === 'fan';
-  const data = useTreeData({ lockMode: fan ? 'ancestors' : undefined });
+  // The ring charts (#376, #409) draw the ancestors tree as a fan; the hourglass adds descendants under it.
+  const hourglass = chart === 'hourglass';
+  const fan = chart === 'fan' || hourglass;
+  const data = useTreeData({ lockMode: chart !== 'tree' ? 'ancestors' : undefined });
   const {
     treeData, loading, error, retry, mode, selectedRootId, selectedPersonId, isSavingTree,
     isExporting, fitViewVersion, containerRef, selectPerson, setSelectedPersonId,
@@ -159,6 +164,16 @@ function TreePageContent() {
   // The fan chart (#376): ancestors only. Every load is pinned to Ancestors while
   // it is on (useTreeData's lockMode); turning it on moves the current person there.
   const fanGenerations = storedFanGenerations ?? (isMobile ? FAN_DEFAULT_GENERATIONS_PHONE : FAN_DEFAULT_GENERATIONS);
+  // The hourglass (#409): the fan's half circle above, the descendants below, each with its own Generations.
+  const hourglassUp = storedHourglassUp ?? HOURGLASS_UP_DEFAULT;
+  const hourglassDown = storedHourglassDown ?? (isMobile ? HOURGLASS_DOWN_DEFAULT_PHONE : HOURGLASS_DOWN_DEFAULT);
+  const descendants = useHourglassDescendants(hourglass, selectedRootId, activeTreeId, factsVersion);
+  const hourglassBelow = useMemo(() => (hourglass && descendants ? layoutHourglass(descendants, {
+    generations: hourglassDown,
+    core: ringRadii(1)[1],
+    pillText: (s) => (s.marriageYear ? t('hourglass_with_married', { name: s.name, year: s.marriageYear }) : t('hourglass_with', { name: s.name })),
+  }) : null), [hourglass, descendants, hourglassDown, t]);
+  const centreLabel = hourglass ? t('hourglass_centre_here') : t('fan_centre_here');
   const fanRef = useRef<FanChartHandle>(null);
   const [fanFitVersion, setFanFitVersion] = useState(0);
   useEffect(() => {
@@ -261,6 +276,10 @@ function TreePageContent() {
     onFanYearsChange: setFanYears,
     fanSweep,
     onFanSweepChange: setFanSweep,
+    hourglassUp,
+    onHourglassUpChange: setHourglassUp,
+    hourglassDown,
+    onHourglassDownChange: (v) => { setHourglassDown(v); setFanFitVersion((n) => n + 1); },
   };
 
   return (
@@ -295,7 +314,7 @@ function TreePageContent() {
               personId={selectedPersonId}
               onClose={() => setSelectedPersonId(null)}
               onFocusPerson={fan ? fanRecentre : guardedPersonSelect}
-              focusLabel={fan ? t('fan_centre_here') : undefined}
+              focusLabel={fan ? centreLabel : undefined}
               onDataChanged={onTreeEdited}
               onRelate={fan ? undefined : relating.startPicking}
               focusNameKey={focusNameKey}
@@ -347,11 +366,12 @@ function TreePageContent() {
                 <FanChart
                   ref={fanRef}
                   tree={treeData.tree}
-                  shape={fanShape}
-                  generations={fanGenerations}
+                  shape={hourglass ? 'half' : fanShape}
+                  generations={hourglass ? hourglassUp : fanGenerations}
                   colour={fanColour}
                   showYears={fanYears}
-                  halfSweep={fanSweep}
+                  halfSweep={hourglass ? FAN_HALF_SWEEP : fanSweep}
+                  below={hourglassBelow}
                   gaps={canAddParent && showGaps}
                   selectedId={selectedPersonId}
                   onSelect={guardedSidebarSelect}
@@ -406,7 +426,7 @@ function TreePageContent() {
                 name={menuPerson.name}
                 lifespan={menuPerson.lifespan}
                 actions={menuActions(menu.personId)}
-                focusLabel={fan ? t('fan_centre_here') : undefined}
+                focusLabel={fan ? centreLabel : undefined}
                 onClose={() => setMenu(null)}
                 onReopen={setMenu}
               />

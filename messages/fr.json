@@ -3362,7 +3362,19 @@
     "fan_link_guardian": "Tuteur",
     "zoom_in": "Zoom avant",
     "zoom_out": "Zoom arrière",
-    "zoom_fit": "Ajuster à la fenêtre"
+    "zoom_fit": "Ajuster à la fenêtre",
+    "chart_hourglass": "Sablier",
+    "chart_hourglass_desc": "Les ancêtres au-dessus, les descendants en dessous",
+    "hourglass_both_ways": "Le sablier montre toujours les ancêtres et les descendants",
+    "hourglass_centre_here": "Centrer le sablier ici",
+    "hourglass_aria": "Sablier des ancêtres et descendants de {name}",
+    "hourglass_with": "avec {name}",
+    "hourglass_with_married": "avec {name} · mariés en {year}",
+    "hourglass_adopted": "Adopté·e",
+    "hourglass_up": "Ancêtres (en haut)",
+    "hourglass_down": "Descendants (en bas)",
+    "hourglass_colour_note": "La couleur ne s’applique qu’aux ancêtres ; les cartes des descendants restent neutres.",
+    "pedigree_ancestors_only": "La généalogie ascendante ne montre que les ancêtres"
   },
   "personDetail": {
     "family_eyebrow": "Famille {surname}",

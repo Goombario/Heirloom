@@ -3362,7 +3362,19 @@
     "fan_link_guardian": "Guardian",
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out",
-    "zoom_fit": "Fit to window"
+    "zoom_fit": "Fit to window",
+    "chart_hourglass": "Hourglass",
+    "chart_hourglass_desc": "Ancestors above, descendants below",
+    "hourglass_both_ways": "The hourglass always shows ancestors and descendants",
+    "hourglass_centre_here": "Centre the hourglass here",
+    "hourglass_aria": "Hourglass chart of {name}’s ancestors and descendants",
+    "hourglass_with": "with {name}",
+    "hourglass_with_married": "with {name} · m. {year}",
+    "hourglass_adopted": "Adopted",
+    "hourglass_up": "Ancestors (up)",
+    "hourglass_down": "Descendants (down)",
+    "hourglass_colour_note": "Colour applies to the ancestors only; descendant cards stay plain.",
+    "pedigree_ancestors_only": "The pedigree chart shows ancestors only"
   },
   "personDetail": {
     "family_eyebrow": "{surname} family",

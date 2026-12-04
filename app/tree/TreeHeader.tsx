@@ -6,7 +6,7 @@ import { Button, PAGE_COLUMN, SegmentedControl, cx } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
 import { SlidersHorizontal } from '@/lib/icons';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
-import type { TreeMode, TreePersonInfo } from './tree-page-helpers';
+import { chartDirectionRule, type TreeMode, type TreePersonInfo } from './tree-page-helpers';
 import type { useTreeSearch } from './useTreeSearch';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { MobileTreeFrame } from './MobileTreeFrame';
@@ -44,12 +44,14 @@ export function TreeHeader({
     const [displayOpen, setDisplayOpen] = useState(false);
     const isMobile = useIsMobile();
     const belowLg = useIsMobile('lg');
-    // The fan chart draws ancestors only (#376): the other two directions say why.
-    const fan = display.chart === 'fan';
+    // A chart that can't follow a direction disables it with the reason (#376, #409, #410).
+    const rule = chartDirectionRule(display.chart);
+    const off = (m: TreeMode) => rule.blocked.includes(m);
+    const why = (m: TreeMode, fallback: string) => (off(m) && rule.reason ? t(rule.reason) : fallback);
     const modeOptions = [
-        { v: 'descendants', l: t('root_view'), icon: '⤓', can: canViewDescendants && !fan, why: fan ? t('fan_ancestors_only') : t('no_descendants_tooltip') },
-        { v: 'ancestors', l: t('leaf_view'), icon: '⤒', can: canViewAncestors || fan, why: t('no_ancestors_tooltip') },
-        { v: 'focus', l: t('focus_view'), icon: '◎', can: canFocus && !fan, why: fan ? t('fan_ancestors_only') : t('no_focus_tooltip') },
+        { v: 'descendants', l: t('root_view'), icon: '⤓', can: canViewDescendants && !off('descendants'), why: why('descendants', t('no_descendants_tooltip')) },
+        { v: 'ancestors', l: t('leaf_view'), icon: '⤒', can: (canViewAncestors || rule.blocked.length > 0) && !off('ancestors'), why: why('ancestors', t('no_ancestors_tooltip')) },
+        { v: 'focus', l: t('focus_view'), icon: '◎', can: canFocus && !off('focus'), why: why('focus', t('no_focus_tooltip')) },
     ].map(({ can, why, ...o }) => ({
         ...o,
         title: ready && !can ? why : undefined,
@@ -85,7 +87,7 @@ export function TreeHeader({
                         className="lg:hidden basis-full md:basis-auto md:w-auto md:shrink-0 md:[&_button]:whitespace-nowrap"
                         fullWidth
                         aria-label={t('direction')}
-                        value={mode}
+                        value={rule.blocked.includes(mode) ? '' : mode}
                         onChange={(v) => onModeChange(v as TreeMode)}
                         options={modeOptions}
                     />

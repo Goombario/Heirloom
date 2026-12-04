@@ -12,7 +12,7 @@ import type { TreeChart } from './useTreeDisplayPrefs';
 import { initialsFromName } from '@/lib/utils/initials';
 import { TreeDisplayControls, type TreeDisplayProps } from './TreeDisplayControls';
 import { TreeFindField } from './TreeFindField';
-import type { TreeMode, TreePersonInfo } from './tree-page-helpers';
+import { chartDirectionRule, type TreeMode, type TreePersonInfo } from './tree-page-helpers';
 import type { useTreeSearch } from './useTreeSearch';
 
 /** What the bar shows of the person the tree is built around. */
@@ -55,12 +55,14 @@ export function TreeControlBar({
     const tn = useTranslations('nav');
     const { activeTreeId } = useTree();
     const iconClass = 'w-4 h-4';
-    // The fan chart draws ancestors only (#376 P1): the other two directions say why.
-    const fan = display.chart === 'fan';
+    // A chart that can't follow a direction disables it with the reason (#376 P1, #409, #410).
+    const rule = chartDirectionRule(display.chart);
+    const off = (m: TreeMode) => rule.blocked.includes(m);
+    const why = (m: TreeMode, fallback: string) => (off(m) && rule.reason ? t(rule.reason) : fallback);
     const modeOptions = [
-        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants && !fan, why: fan ? t('fan_ancestors_only') : t('no_descendants_tooltip') },
-        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: canViewAncestors || fan, why: t('no_ancestors_tooltip') },
-        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus && !fan, why: fan ? t('fan_ancestors_only') : t('no_focus_tooltip') },
+        { v: 'descendants', l: t('root_view'), icon: <ArrowDownFromLine className={iconClass} />, can: canViewDescendants && !off('descendants'), why: why('descendants', t('no_descendants_tooltip')) },
+        { v: 'ancestors', l: t('leaf_view'), icon: <ArrowUpToLine className={iconClass} />, can: (canViewAncestors || rule.blocked.length > 0) && !off('ancestors'), why: why('ancestors', t('no_ancestors_tooltip')) },
+        { v: 'focus', l: t('focus_view'), icon: <Target className={iconClass} />, can: canFocus && !off('focus'), why: why('focus', t('no_focus_tooltip')) },
     ].map(({ can, why, ...o }) => ({
         ...o,
         // Say why only once the data can actually say so (#751).
@@ -126,7 +128,7 @@ export function TreeControlBar({
                 <SegmentedControl
                     className="shrink-0 [&_button]:whitespace-nowrap"
                     aria-label={t('direction')}
-                    value={mode}
+                    value={rule.blocked.includes(mode) ? '' : mode}
                     onChange={(v) => onModeChange(v as TreeMode)}
                     options={modeOptions}
                 />
@@ -219,6 +221,29 @@ function FanIcon({ className }: { className?: string }) {
     );
 }
 
+/** Mini hourglass glyph: a half fan over a card and its children (#409). */
+function HourglassIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2.5 7a5.5 5.5 0 0 1 11 0Z" />
+            <rect x="5.5" y="8.5" width="5" height="2.6" rx=".8" />
+            <path d="M8 11.1V12.6M4 14.5V12.6H12V14.5" />
+        </svg>
+    );
+}
+
+/** Mini pedigree glyph: one box, then two, to the right (#410). */
+function PedigreeIcon({ className }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="1" y="6.5" width="5" height="3" rx=".8" />
+            <rect x="10" y="1.5" width="5" height="3" rx=".8" />
+            <rect x="10" y="11.5" width="5" height="3" rx=".8" />
+            <path d="M6 8H8M8 3V13M8 3H10M8 13H10" />
+        </svg>
+    );
+}
+
 /** Mini card tree glyph. */
 function CardTreeIcon({ className }: { className?: string }) {
     return (
@@ -267,6 +292,7 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
     const items: { v: TreeChart; l: string; d: string; icon: React.ReactNode }[] = [
         { v: 'tree', l: t('chart_tree'), d: t('chart_tree_desc'), icon: <CardTreeIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
         { v: 'fan', l: t('chart_fan'), d: t('chart_fan_desc'), icon: <FanIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
+        { v: 'hourglass', l: t('chart_hourglass'), d: t('chart_hourglass_desc'), icon: <HourglassIcon className="w-4 h-4 mt-0.5 shrink-0" /> },
     ];
     const current = items.find((i) => i.v === chart) ?? items[0];
 
@@ -291,7 +317,7 @@ function ChartMenu({ chart, onChange, disabled }: { chart: TreeChart; onChange: 
                     open && 'bg-surface-2',
                 )}
             >
-                {chart === 'fan' ? <FanIcon className="w-4 h-4" /> : <CardTreeIcon className="w-4 h-4" />}
+                {chart === 'fan' ? <FanIcon className="w-4 h-4" /> : chart === 'hourglass' ? <HourglassIcon className="w-4 h-4" /> : chart === 'pedigree' ? <PedigreeIcon className="w-4 h-4" /> : <CardTreeIcon className="w-4 h-4" />}
                 {current.l}
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

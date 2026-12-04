@@ -12,6 +12,7 @@ import {
   type FanBucket, type FanCheckSummary, type FanResearchKind, type FanResearchView,
 } from '@/lib/tree/fan-views';
 import type { FanPersonFacts } from '@/lib/data/types';
+import { HG_PILL_H, type HourglassCard, type HourglassLayout } from '@/lib/tree/hourglass';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { FanKey, FanSymbol, type FanKeyRow } from './FanKey';
 import PersonAvatar from '@/app/components/PersonAvatar';
@@ -75,7 +76,9 @@ const FanChart = forwardRef<FanChartHandle, {
   checks?: Map<number, FanCheckSummary> | null;
   /** Colourblind mode: symbols and counts on the segments (#394). */
   colorblind?: boolean;
-}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onPersonMenu, onAddParent, onBackgroundClick, fitVersion, treeId, facts = null, checks = null, colorblind = false }, ref) {
+  /** The hourglass (#409): the descendants laid out under the centre person. */
+  below?: HourglassLayout | null;
+}>(function FanChart({ tree, shape, generations, colour, showYears, halfSweep, gaps, selectedId, onSelect, onRecentre, onPersonMenu, onAddParent, onBackgroundClick, fitVersion, treeId, facts = null, checks = null, colorblind = false, below = null }, ref) {
   const t = useTranslations('treeView');
   const tl = useTranslations('lifespan');
   const tChecks = useTranslations('dataChecks');
@@ -84,9 +87,19 @@ const FanChart = forwardRef<FanChartHandle, {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const layout = useMemo(() => layoutFan(tree, { generations, shape, halfSweep, gaps: gaps && !!onAddParent }), [tree, generations, shape, halfSweep, gaps, onAddParent]);
-  const bounds = useMemo(() => fanBounds(layout), [layout]);
+  // The hourglass's lower half widens and lengthens the picture (#409).
+  const bounds = useMemo(() => {
+    const fb = fanBounds(layout);
+    const hb = below?.bounds;
+    if (!hb) return fb;
+    const pad = 24;
+    const x0 = Math.min(fb.x, hb.x - pad);
+    const x1 = Math.max(fb.x + fb.width, hb.x + hb.width + pad);
+    const y1 = Math.max(fb.y + fb.height, hb.y + hb.height + pad);
+    return { x: x0, y: fb.y, width: x1 - x0, height: y1 - fb.y };
+  }, [layout, below]);
   const [view, setView] = useState<View | null>(null);
-  const [tip, setTip] = useState<{ slot: FanSlot; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ slot?: FanSlot; card?: HourglassCard; x: number; y: number } | null>(null);
 
   // A research view (#394): each segment's bucket, the key's rows and the picked-out row.
   const research: FanResearchView | null = (FAN_RESEARCH_COLOURS as readonly string[]).includes(colour) ? colour as FanResearchView : null;
@@ -264,6 +277,10 @@ const FanChart = forwardRef<FanChartHandle, {
     if (l.death) return tl('died_year', { year: l.death });
     return '';
   };
+  /** A partner pill's words (#409): "with David Marsh · m. 1975". */
+  const pillWords = (partner: { name: string; marriageYear?: number }) => (partner.marriageYear
+    ? t('hourglass_with_married', { name: partner.name, year: partner.marriageYear })
+    : t('hourglass_with', { name: partner.name }));
   const linkWord = (link: FanSlot['link']) => (link ? t(`fan_link_${link.toLowerCase() as 'adoption' | 'foster' | 'step' | 'guardian'}`) : null);
   const slotLabel = (s: FanSlot): string => {
     if (!s.person) return t('add_parent_for', { name: s.childName ?? t('this_person') });
@@ -312,6 +329,14 @@ const FanChart = forwardRef<FanChartHandle, {
   };
 
   const showTip = (slot: FanSlot, x: number, y: number) => setTip({ slot, x, y });
+  const cardTipAtPointer = (card: HourglassCard, e: React.PointerEvent) => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect || e.pointerType !== 'mouse') return;
+    setTip({ card, x: e.clientX - rect.left, y: e.clientY - rect.top });
+  };
+  const cardTipAt = (card: HourglassCard) => { if (view) setTip({ card, x: view.x + (card.x + card.w / 2) * view.k, y: view.y + card.y * view.k }); };
+  const cardLabel = (c: HourglassCard) => [c.person.name, lifespanText(c.person.lifespan), c.adopted ? t('hourglass_adopted') : null, c.person.repeat ? t('repeat_pill') : null].filter(Boolean).join(', ');
+  const selectedCard = selectedId == null ? null : below?.cards.find((c) => c.person.id === selectedId) ?? null;
   const tipAtSlot = (slot: FanSlot) => {
     if (!view) return;
     const { x, y } = labelPlacement(slot);
@@ -373,7 +398,7 @@ const FanChart = forwardRef<FanChartHandle, {
         ref={svgRef}
         className="block w-full h-full"
         role="group"
-        aria-label={t('fan_aria', { name: middle?.name ?? '' })}
+        aria-label={t(below ? 'hourglass_aria' : 'fan_aria', { name: middle?.name ?? '' })}
         {...menuGestures}
         onContextMenu={(e) => { setTip(null); menuGestures.onContextMenu(e); }}
         onPointerLeave={() => setTip(null)}
@@ -435,6 +460,73 @@ const FanChart = forwardRef<FanChartHandle, {
                 </g>
               );
             })}
+            {below && (
+              <g>
+                {below.edges.map((e, i) => (
+                  <path key={i} d={e.d} fill="none" stroke="var(--color-tree-edge)" strokeWidth={1.4} strokeDasharray={e.dashed ? '5 4' : undefined} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+                ))}
+                {below.pills.map((pill) => {
+                  const text = pillWords(pill.partner);
+                  return (
+                    <g key={pill.partner.id}>
+                      <rect
+                        x={pill.x - pill.w / 2} y={pill.y} width={pill.w} height={HG_PILL_H} rx={HG_PILL_H / 2}
+                        role="button" tabIndex={0} aria-label={text} data-person-id={pill.partner.id}
+                        aria-pressed={pill.partner.id === selectedId}
+                        className="fan-seg cursor-pointer outline-none"
+                        fill="var(--surface-2)" stroke={pill.partner.id === selectedId ? 'var(--primary)' : 'var(--border)'}
+                        strokeWidth={pill.partner.id === selectedId ? 2.5 : 1} vectorEffect="non-scaling-stroke"
+                        onClick={(e) => { if (moved.current) return; e.stopPropagation(); onSelect(pill.partner.id); }}
+                        onDoubleClick={(e) => { e.stopPropagation(); onRecentre(pill.partner.id); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(pill.partner.id); } }}
+                      />
+                      <text x={pill.x} y={pill.y + HG_PILL_H / 2} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={500} fill="var(--text-muted)" pointerEvents="none">
+                        {fitText(text, pill.w - 16, 11)}
+                      </text>
+                    </g>
+                  );
+                })}
+                {below.cards.map((c) => {
+                  const years = showYears ? lifespanText(c.person.lifespan) : '';
+                  const lines = 1 + (years ? 1 : 0) + (c.adopted ? 1 : 0);
+                  const top = c.y + c.h / 2 - ((lines - 1) * 14) / 2;
+                  return (
+                    <g key={`${c.person.id}-${c.generation}-${c.x}`} className={c.person.repeat ? 'opacity-60' : undefined}>
+                      <rect
+                        x={c.x - c.w / 2} y={c.y} width={c.w} height={c.h} rx={8}
+                        role="button" tabIndex={0} aria-label={cardLabel(c)} data-person-id={c.person.id}
+                        aria-pressed={c.person.id === selectedId}
+                        className="fan-seg cursor-pointer outline-none"
+                        fill="var(--card)" stroke={c.adopted ? 'var(--text-muted)' : 'var(--border)'} strokeWidth={1.2}
+                        strokeDasharray={c.adopted ? '5 3' : undefined} vectorEffect="non-scaling-stroke"
+                        onClick={(e) => { if (moved.current) return; e.stopPropagation(); onSelect(c.person.id); }}
+                        onDoubleClick={(e) => { e.stopPropagation(); onRecentre(c.person.id); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(c.person.id); } }}
+                        onPointerMove={(e) => cardTipAtPointer(c, e)}
+                        onPointerLeave={() => setTip(null)}
+                        onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) cardTipAt(c); }}
+                        onBlur={() => setTip(null)}
+                      />
+                      <text x={c.x} y={top} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={600} fill="var(--text)" pointerEvents="none">
+                        {fitText(c.person.name, c.w - 14, 12)}
+                      </text>
+                      {years && (
+                        <text x={c.x} y={top + 14} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill="var(--text-muted)" pointerEvents="none">{years}</text>
+                      )}
+                      {c.adopted && (
+                        <text x={c.x} y={top + (years ? 28 : 14)} textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={600} letterSpacing={0.4} fill="var(--text-muted)" pointerEvents="none">
+                          {t('hourglass_adopted')}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+                {selectedCard && (
+                  <rect x={selectedCard.x - selectedCard.w / 2} y={selectedCard.y} width={selectedCard.w} height={selectedCard.h} rx={8}
+                    fill="none" stroke="var(--primary)" strokeWidth={2.5} pointerEvents="none" vectorEffect="non-scaling-stroke" />
+                )}
+              </g>
+            )}
             {/* The selected outline goes over every segment, so no neighbour paints over its edges. */}
             {selectedSlot && (
               <path d={slotPath(selectedSlot)} fill="none" stroke="var(--primary)" strokeWidth={2.5} pointerEvents="none" vectorEffect="non-scaling-stroke" />
@@ -474,7 +566,14 @@ const FanChart = forwardRef<FanChartHandle, {
           data-fan-controls="" className="dark-island pointer-events-none absolute z-10 rounded-md px-2.5 py-1.5 text-meta shadow-md bg-[color:var(--color-hero-bg)] text-[color:var(--color-text)] whitespace-nowrap"
           style={{ left: tip.x + 14, top: tip.y + 14 }}
         >
-          {tip.slot.person ? (
+          {tip.card ? (
+            <>
+              <div className="font-semibold">{tip.card.person.name}</div>
+              {[lifespanText(tip.card.person.lifespan), tip.card.adopted ? t('hourglass_adopted') : null, tip.card.person.repeat ? t('repeat_pill') : null]
+                .filter(Boolean).map((line, i) => <div key={`${i}-${line}`}>{line}</div>)}
+              <div className="opacity-75">{t('fan_recentre_hint')}</div>
+            </>
+          ) : !tip.slot ? null : tip.slot.person ? (
             <>
               <div className="font-semibold">{tip.slot.person.name}</div>
               {[lifespanText(tip.slot.person.lifespan), linkWord(tip.slot.link), tip.slot.person.repeat ? t('repeat_pill') : null, ...valueLines(tip.slot.person)]

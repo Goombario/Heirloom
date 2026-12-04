@@ -3362,7 +3362,19 @@
     "fan_link_guardian": "Опекун",
     "zoom_in": "Приблизить",
     "zoom_out": "Отдалить",
-    "zoom_fit": "Вписать в окно"
+    "zoom_fit": "Вписать в окно",
+    "chart_hourglass": "Песочные часы",
+    "chart_hourglass_desc": "Предки сверху, потомки снизу",
+    "hourglass_both_ways": "Песочные часы всегда показывают и предков, и потомков",
+    "hourglass_centre_here": "Поставить в центр песочных часов",
+    "hourglass_aria": "Песочные часы: предки и потомки — {name}",
+    "hourglass_with": "с {name}",
+    "hourglass_with_married": "с {name} · брак {year}",
+    "hourglass_adopted": "Усыновлён(а)",
+    "hourglass_up": "Предки (вверх)",
+    "hourglass_down": "Потомки (вниз)",
+    "hourglass_colour_note": "Цвет действует только на предков; карточки потомков остаются без цвета.",
+    "pedigree_ancestors_only": "Родословная схема показывает только предков"
   },
   "personDetail": {
     "family_eyebrow": "Семья {surname}",
