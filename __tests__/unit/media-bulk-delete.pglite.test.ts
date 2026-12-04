@@ -25,6 +25,7 @@ describe('deleteMediaBatchService', () => {
     await query(`INSERT INTO "Users" ("Id", "Email", "GoogleId") VALUES
       (1, 'bulk-owner@example.test', 'local-web'),
       (2, 'bulk-contributor@example.test', 'bulk-contributor')`);
+    await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES (1, 'local', 'local-web')`);
     await query(`INSERT INTO "Trees" ("Id", "OwnerId", "Name") VALUES (1, 1, 'Bulk tree')`);
   });
 

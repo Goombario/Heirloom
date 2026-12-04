@@ -258,7 +258,7 @@ describe('LocalMediaClient upload + getFile (PGlite)', () => {
   it('rejects view permission before decoding bytes or mutating media tables', async () => {
     const client = new LocalDataClient();
     await client.people.create({ FirstName: 'Local', LastName: 'User' });
-    const localUser = await query(`SELECT "Id" FROM "Users" WHERE "GoogleId" = 'local-web'`);
+    const localUser = await query(`SELECT "UserId" AS "Id" FROM "SignInMethods" WHERE "Provider" = 'local' AND "Subject" = 'local-web'`);
     const owner = await query(
       `INSERT INTO "Users" ("Email", "Name", "GoogleId") VALUES ($1, $2, $3) RETURNING "Id"`,
       ['owner@example.test', 'Owner', 'owner-google-id'],

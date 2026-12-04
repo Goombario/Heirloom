@@ -18,6 +18,7 @@ async function defaultTreeId(): Promise<number> {
      ON CONFLICT ("Id") DO NOTHING`,
     [],
   );
+  await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES (1, 'local', 'local-web') ON CONFLICT DO NOTHING`, []);
   const existing = await query(`SELECT "Id" FROM "Trees" WHERE "OwnerId" = 1 ORDER BY "Id" LIMIT 1`, []);
   if (existing.rows[0]) return (existing.rows[0] as { Id: number }).Id;
   const created = await query(`INSERT INTO "Trees" ("OwnerId","Name") VALUES (1,'My Tree') RETURNING "Id"`, []);

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const captured = vi.hoisted(() => ({ config: null as null | { callbacks: { jwt: (p: unknown) => Promise<Record<string, unknown>> } } }));
 const resolveOrCreateUser = vi.hoisted(() => vi.fn());
 const applyPendingSharesForUser = vi.hoisted(() => vi.fn());
-const getUserSummaryByGoogleId = vi.hoisted(() => vi.fn());
+const getUserSummaryBySignIn = vi.hoisted(() => vi.fn());
 
 vi.mock('next-auth', () => ({
     default: (config: typeof captured.config) => {
@@ -18,7 +18,7 @@ vi.mock('next-auth', () => ({
 vi.mock('@/lib/auth/provision', () => ({ resolveOrCreateUser }));
 vi.mock('@/lib/auth/membership', () => ({ admitSignIn: vi.fn() }));
 vi.mock('@/lib/services/sharing', () => ({ applyPendingSharesForUser }));
-vi.mock('@/lib/db/queries/users', () => ({ getUserSummaryByGoogleId }));
+vi.mock('@/lib/db/queries/users', () => ({ getUserSummaryBySignIn }));
 
 await import('@/lib/auth/auth');
 
@@ -32,7 +32,7 @@ describe('jwt callback applies pending shares (#1228)', () => {
     beforeEach(() => {
         resolveOrCreateUser.mockReset().mockResolvedValue({ id: 7, email: 'New@example.com', name: 'New' });
         applyPendingSharesForUser.mockReset().mockResolvedValue(1);
-        getUserSummaryByGoogleId.mockReset().mockResolvedValue({ Id: 7, Email: 'New@example.com', Name: 'New' });
+        getUserSummaryBySignIn.mockReset().mockResolvedValue({ Id: 7, Email: 'New@example.com', Name: 'New' });
     });
 
     const later = (token: Record<string, unknown>) => captured.config!.callbacks.jwt({ token });
@@ -54,7 +54,7 @@ describe('jwt callback applies pending shares (#1228)', () => {
         expect(next.pendingSharesRetry).toBeUndefined();
     });
 
-    it('retries when provisioning failed at sign-in, finding the user by Google id', async () => {
+    it('retries when provisioning failed at sign-in, finding the user by sign-in method', async () => {
         resolveOrCreateUser.mockRejectedValueOnce(new Error('db down'));
         const token = await signIn(true);
         expect(token.userId).toBeUndefined();
@@ -62,7 +62,7 @@ describe('jwt callback applies pending shares (#1228)', () => {
         expect(applyPendingSharesForUser).not.toHaveBeenCalled();
 
         const next = await later(token);
-        expect(getUserSummaryByGoogleId).toHaveBeenCalledWith('g-1');
+        expect(getUserSummaryBySignIn).toHaveBeenCalledWith({ provider: 'google', subject: 'g-1' });
         expect(applyPendingSharesForUser).toHaveBeenCalledWith(7, 'New@example.com');
         expect(next.pendingSharesRetry).toBeUndefined();
     });
@@ -73,6 +73,19 @@ describe('jwt callback applies pending shares (#1228)', () => {
         await later(token);
         expect(token.pendingSharesRetry).toBeUndefined();
         expect(applyPendingSharesForUser).not.toHaveBeenCalled();
+    });
+
+    it('reads a token minted before ADR 0061 (googleId only) as a Google sign-in', async () => {
+        const next = await later({ pendingSharesRetry: true, googleId: 'g-old', email: 'Old@example.com' });
+        expect(getUserSummaryBySignIn).toHaveBeenCalledWith({ provider: 'google', subject: 'g-old' });
+        expect(applyPendingSharesForUser).toHaveBeenCalledWith(7, 'Old@example.com');
+        expect(next.pendingSharesRetry).toBeUndefined();
+    });
+
+    it('records the provider and its account id on the token at sign-in', async () => {
+        const token = await signIn(true);
+        expect(token).toMatchObject({ authProvider: 'google', authSubject: 'g-1' });
+        expect(resolveOrCreateUser).toHaveBeenCalledWith(expect.objectContaining({ signIn: { provider: 'google', subject: 'g-1' } }));
     });
 
     it('does nothing on a later request with no sign-in', async () => {

@@ -15,7 +15,7 @@ import { SCHEMA_VERSION } from '@/lib/db/init-schema';
  * fingerprint and version from the failure message below. A comment-only edit
  * trips it too; then update the fingerprint and keep the version.
  */
-const RECORDED = { fingerprint: '89149cc95f955ffb61b165ed76487beaf1d2a085470e5806a121fb2ca0b4e39d', schemaVersion: 78 };
+const RECORDED = { fingerprint: 'fae7eab55ff6c2ebbd2f9dd3c9a5ef7b4cb22307d84330930ac8ebe7b91028a4', schemaVersion: 79 };
 
 describe('membership schema guard', () => {
     it('init-membership.ts changes only with a SCHEMA_VERSION bump', () => {

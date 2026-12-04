@@ -15,6 +15,7 @@ async function seedTree() {
      ON CONFLICT ("Id") DO NOTHING`,
     [],
   );
+  await query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES (1, 'local', 'local-web') ON CONFLICT DO NOTHING`, []);
   await query(`INSERT INTO "Trees" ("Id","OwnerId","Name") VALUES ($1,1,'My Tree') ON CONFLICT ("Id") DO NOTHING`, [TREE]);
 }
 

@@ -7,7 +7,8 @@ export interface User {
     Email: string;
     Name: string | null;
     Image: string | null;
-    GoogleId: string;
+    /** Written by versions before ADR 0061; who a person is comes from "SignInMethods". */
+    GoogleId: string | null;
     CreatedAt: string;
     UpdatedAt: string;
 }

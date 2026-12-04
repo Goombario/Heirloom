@@ -181,7 +181,8 @@ bypasses audit capture and removes the tree's audit rows). It returns
 
 | Table | Key Columns | Notes |
 |-------|-------------|-------|
-| Users | Email, GoogleId, Name | Auto-created on first login |
+| Users | Email, Name | Auto-created on first login. `GoogleId` is legacy (nullable, no longer read or written, ADR 0061) |
+| SignInMethods | UserId, Provider, Subject, Email | Who a person is (v79, ADR 0061): one row per way a user signs in, unique on (Provider, Subject). `local` is the built-in user of the desktop and static builds |
 | People | FirstName, LastName, Sex, BirthDate, DeathDate, IsDeceased, Notes, GedcomId, UserId | Core entity. `SearchName` (and `NameVariant.SearchName`) is a generated column, `"SearchFold"` of the name (accents and ё removed, lower case); search folds its query with the same function (#792). `BirthRawGedcom` / `DeathRawGedcom` / `NameRawGedcom` keep GEDCOM passthrough re-emitted under `1 BIRT` / `1 DEAT` / the primary `1 NAME` (#423, #964). `NamePrefix` / `SurnamePrefix` / `NameSuffix` (v76, #37, ADR 0053) are GEDCOM's `NPFX` / `SPFX` / `NSFX`, shown only in the person page header and its editor. `BirthRecorded` = 1 marks an imported bare `1 BIRT`, exported as `1 BIRT Y` (#968) |
 | Families | Partner1Id, Partner2Id, MarriageDate, MarriagePlaceId, UserId | Links two People (gender-neutral since Phase 9; legacy `HusbandId`/`WifeId` columns retained but unused). `MarriageRecorded` = 1 marks an imported bare `1 MARR`, exported as `1 MARR Y` (#965) |
 | FamilyPerson | FamiliesAsChildId, ChildrenId, Partner1Relationship, Partner2Relationship | Junction: families to children. The child's relationship to each partner slot is Birth, Adoption, Foster, Step, Guardian or Unknown (ADR 0027). `FamcRawGedcom` / `ChilRawGedcom` keep the link's GEDCOM passthrough, re-emitted under its `FAMC` / `CHIL` (ADR 0023) |
@@ -202,15 +203,15 @@ Additional tables: Sources, Citation, Repository, NameVariant, Note, NoteLink, M
 ## Authentication Flow
 
 1. `proxy.ts` intercepts all requests, enforces auth on `/api/*` (bypass if `DESKTOP_MODE=true`)
-2. The Node `signIn` callback calls `admitSignIn()` (`lib/auth/membership.ts`): an active `Members` row bound to the Google account, or an invitation for its verified email, admits; nothing else does. The edge proxy and `auth.config.ts` stay free of `pg` and make no membership decision
+2. The Node `signIn` callback calls `admitSignIn()` (`lib/auth/membership.ts`) with the sign-in method (provider + the provider's account id): an active `Members` row bound to that method's user, or an invitation for its verified email, admits; nothing else does. The edge proxy and `auth.config.ts` stay free of `pg` and make no membership decision
 3. NextAuth uses JWT sessions (30-day expiry)
-4. `getUserFromRequest()` extracts user, auto-creates Users table entry, then requires an active membership bound to both the user id and the Google id on every API request (no cache), so a revoke takes effect on the next request
+4. `getUserFromRequest()` extracts user, auto-creates Users table entry, then requires an active membership bound to the user id, while the session's sign-in method still belongs to that user, on every API request (no cache, one query), so a revoke takes effect on the next request (ADR 0061). Tokens minted before v79 carry only `googleId` and are read as a Google sign-in
 5. Services resolve scope + permission via `resolveTreeScope` (see Multi-Tree Scoping above)
 
 ### Hosted membership (ADR 0029)
 
-- Tables `Members`, `MemberLog` and `MembershipMeta` (`lib/db/init-membership.ts`) exist only on the hosted path: `connection.ts` creates them after `initializeSchema` unless `DESKTOP_MODE=true`, so they are not part of `SCHEMA_VERSION` and never reach static exports
-- A row is `invited` (email only) or bound (`UserId` + `GoogleId`, `active` or `revoked`); roles are `admin` and `member`. Every change takes one advisory lock and re-checks that the caller is an active admin, and the last active admin cannot be demoted or revoked
+- Tables `Members`, `MemberLog` and `MembershipMeta` (`lib/db/init-membership.ts`) exist only on the hosted path: `connection.ts` creates them after `initializeSchema` unless `DESKTOP_MODE=true`, never reach static exports, and a change to them still bumps `SCHEMA_VERSION` (ADR 0060)
+- A row is `invited` (email only) or bound to a user (`UserId`, `active` or `revoked`; `GoogleId` is legacy, ADR 0061); roles are `admin` and `member`. Every change takes one advisory lock and re-checks that the caller is an active admin, and the last active admin cannot be demoted or revoked
 - Startup reconciliation: `AUTH_ALLOWED_EMAILS` seeds members once (marker in `MembershipMeta`), and `AUTH_BOOTSTRAP_EMAIL` restores an admin whenever none is active or invited
 - Sign-in is open only when there are no members, no bootstrap email and the app is not hosted production (dev/test)
 - `/members` (admins only) lists members and the admin log via `/api/members*`; routes return 404 in desktop builds
@@ -328,7 +329,7 @@ Sources and citations round-trip through GEDCOM export/import (hybrid: standard 
 desktop app. When `DESKTOP_MODE=true`:
 
 - `proxy.ts` bypasses all auth checks immediately
-- `getUserFromRequest()` auto-creates a desktop user (GoogleId: `"desktop-local"`, email: `"local@desktop"`) cached in memory
+- `getUserFromRequest()` auto-creates a desktop user (sign-in method `local` / `desktop-local`, email: `"local@desktop"`) cached in memory
 - Hides auth-related UI (sign-in, sharing, user menu)
 
 > The Tauri desktop app does **not** use `DESKTOP_MODE`. It runs the static

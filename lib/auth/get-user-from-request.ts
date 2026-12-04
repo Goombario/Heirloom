@@ -1,5 +1,5 @@
 import { auth } from '@/lib/auth/auth';
-import { getUserSummaryByGoogleId, insertUser } from '@/lib/db/queries/users';
+import { getUserSummaryBySignIn, insertUser, type SignInIdentity } from '@/lib/db/queries/users';
 import { debugLog } from '@/lib/logger';
 import { hasPlaceholderAuthSecret } from '@/lib/config-guard';
 import { hasActiveMembership } from './membership';
@@ -10,15 +10,18 @@ export interface AuthenticatedUser {
   id: number;
   email: string;
   name: string | null;
-  googleId: string;
 }
 
 interface SessionUser {
   email?: string | null;
   name?: string | null;
   image?: string | null;
-  googleId?: string;
+  authProvider?: string;
+  authSubject?: string;
 }
+
+/** The desktop build's one built-in user (ADR 0061: provider 'local'). */
+const DESKTOP_SIGN_IN: SignInIdentity = { provider: 'local', subject: 'desktop-local' };
 
 export function isDesktopMode(): boolean {
   return process.env.DESKTOP_MODE === 'true';
@@ -30,12 +33,11 @@ async function getDesktopUser(): Promise<AuthenticatedUser> {
   if (desktopUserCache) return desktopUserCache;
 
   const email = 'local@desktop';
-  const googleId = 'desktop-local';
 
-  let dbUser = await getUserSummaryByGoogleId(googleId);
+  let dbUser = await getUserSummaryBySignIn(DESKTOP_SIGN_IN);
 
   if (!dbUser) {
-    dbUser = await insertUser({ email, name: 'Local User', image: null, googleId });
+    dbUser = await insertUser({ email, name: 'Local User', image: null, signIn: DESKTOP_SIGN_IN });
     debugLog('[Auth] Created desktop local user');
   }
 
@@ -43,7 +45,6 @@ async function getDesktopUser(): Promise<AuthenticatedUser> {
     id: dbUser.Id,
     email: dbUser.Email,
     name: dbUser.Name,
-    googleId,
   };
 
   return desktopUserCache;
@@ -55,7 +56,7 @@ async function getDesktopUser(): Promise<AuthenticatedUser> {
  * Use this in API routes to check authentication and get user context.
  *
  * In desktop mode (DESKTOP_MODE=true), returns a local user without requiring
- * Google OAuth. All other callers go through the standard NextAuth session.
+ * sign-in. All other callers go through the standard NextAuth session.
  *
  * This function also ensures the user exists in the database,
  * creating a new record if this is their first API call after sign-in.
@@ -79,11 +80,12 @@ export async function getUserFromRequest(): Promise<AuthenticatedUser | null> {
     return null;
   }
 
-  const googleId = (session.user as SessionUser).googleId;
+  const { authProvider, authSubject } = session.user as SessionUser;
 
-  if (!googleId) {
+  if (!authProvider || !authSubject) {
     return null;
   }
+  const signIn: SignInIdentity = { provider: authProvider, subject: authSubject };
 
   // Fast path (#12): the DB id was provisioned into the token at sign-in, so no
   // lookup is needed to identify the user. The token is signature-verified by
@@ -95,16 +97,15 @@ export async function getUserFromRequest(): Promise<AuthenticatedUser | null> {
       id: session.user.dbUserId,
       email: session.user.email,
       name: session.user.name ?? null,
-      googleId,
     };
   } else {
     // Fallback: tokens minted before #12 (or a jwt-provisioning failure) — resolve
     // and provision now, via the same helper the jwt callback uses.
-    // The session doesn't carry Google's flag, so this path never links by email:
+    // The session doesn't carry the provider's verified flag, so this path never links by email:
     // an email-only legacy row makes it throw, and the user is sent to sign in
     // again, where the verified flag is known (#51, L-2).
     const provisioned = await resolveOrCreateUser({
-      googleId,
+      signIn,
       emailVerified: false,
       email: session.user.email,
       name: session.user.name ?? null,
@@ -114,12 +115,13 @@ export async function getUserFromRequest(): Promise<AuthenticatedUser | null> {
       throw error;
     });
     if (!provisioned) return null;
-    user = { id: provisioned.id, email: provisioned.email, name: provisioned.name, googleId };
+    user = { id: provisioned.id, email: provisioned.email, name: provisioned.name };
   }
 
   // Membership is re-checked on every request (ADR 0029): a revoked member's
-  // 30-day session stops at the next API call. Matched by user AND Google account.
-  if (!(await hasActiveMembership(user.id, googleId))) {
+  // 30-day session stops at the next API call. Matched by user, while the
+  // session's sign-in method still belongs to that user (ADR 0061).
+  if (!(await hasActiveMembership(user.id, signIn))) {
     return null;
   }
 

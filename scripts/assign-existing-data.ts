@@ -47,12 +47,17 @@ async function main() {
     // Create user
     console.log('Creating user record...');
     const insertResult = await pool.query(
-      `INSERT INTO "Users" ("Email", "Name", "GoogleId", "CreatedAt", "UpdatedAt")
-       VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `INSERT INTO "Users" ("Email", "Name", "CreatedAt", "UpdatedAt")
+       VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        RETURNING *`,
-      [email, name, googleId]
+      [email, name]
     );
     user = insertResult.rows[0] as User;
+    // Who a person is comes from their sign-in method (ADR 0061).
+    await pool.query(
+      `INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email") VALUES ($1, 'google', $2, $3)`,
+      [user.Id, googleId, email]
+    );
     console.log('User created with ID:', user.Id);
   } else {
     console.log('User already exists with ID:', user.Id);

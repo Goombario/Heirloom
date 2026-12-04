@@ -8,11 +8,11 @@ vi.mock('@/lib/db/connection', async () => await import('@/lib/db/connection.pgl
 // Pass through to the real query, so one test can make the first lookup miss.
 vi.mock('@/lib/db/queries/users', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/db/queries/users')>();
-  return { ...real, getUserSummaryByGoogleId: vi.fn(real.getUserSummaryByGoogleId) };
+  return { ...real, getUserSummaryBySignIn: vi.fn(real.getUserSummaryBySignIn) };
 });
 
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
-import { getUserSummaryByGoogleId } from '@/lib/db/queries/users';
+import { getUserSummaryBySignIn } from '@/lib/db/queries/users';
 import { ensureLocalUser, __resetLocalUserCache } from '@/lib/data/local-user';
 import { truncateAllTables } from '../setup/pglite-truncate';
 
@@ -42,7 +42,7 @@ describe('ensureLocalUser', () => {
     expect(id2).toBe(id1);
 
     const res = await db.query<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM "Users" WHERE "GoogleId" = 'local-web'`
+      `SELECT COUNT(*)::int AS c FROM "SignInMethods" WHERE "Provider" = 'local' AND "Subject" = 'local-web'`
     );
     expect(res.rows[0].c).toBe(1);
   });
@@ -57,7 +57,7 @@ describe('ensureLocalUser', () => {
     expect(b).toBe(c);
 
     const res = await db.query<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM "Users" WHERE "GoogleId" = 'local-web'`
+      `SELECT COUNT(*)::int AS c FROM "SignInMethods" WHERE "Provider" = 'local' AND "Subject" = 'local-web'`
     );
     expect(res.rows[0].c).toBe(1);
   });
@@ -65,13 +65,14 @@ describe('ensureLocalUser', () => {
   it('reads the row another tab inserted between its lookup and its insert', async () => {
     // The other tab's insert, which this tab's lookup ran too early to see.
     const other = await db.query<{ Id: number }>(
-      `INSERT INTO "Users" ("Email", "Name", "GoogleId") VALUES ('local@web', 'Local User', 'local-web') RETURNING "Id"`
+      `INSERT INTO "Users" ("Email", "Name") VALUES ('local@web', 'Local User') RETURNING "Id"`
     );
-    vi.mocked(getUserSummaryByGoogleId).mockResolvedValueOnce(null);
+    await db.query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject") VALUES ($1, 'local', 'local-web')`, [other.rows[0].Id]);
+    vi.mocked(getUserSummaryBySignIn).mockResolvedValueOnce(null);
 
     expect(await ensureLocalUser()).toBe(other.rows[0].Id);
     const res = await db.query<{ c: number }>(
-      `SELECT COUNT(*)::int AS c FROM "Users" WHERE "GoogleId" = 'local-web'`
+      `SELECT COUNT(*)::int AS c FROM "SignInMethods" WHERE "Provider" = 'local' AND "Subject" = 'local-web'`
     );
     expect(res.rows[0].c).toBe(1);
   });

@@ -38,6 +38,7 @@ export interface MemberRow {
     Id: number;
     Email: string;
     UserId: number | null;
+    /** Written by versions before ADR 0061; no longer read or written. */
     GoogleId: string | null;
     Role: MemberRole;
     Status: MemberStatus;
@@ -87,21 +88,33 @@ const MEMBER_COLUMNS = `m.*, m."MediaLimitBytes"::float8 AS "MediaLimitBytes"`;
 const run = (exec?: Queryable): Queryable => exec ?? { query: (sql, params) => query(sql, params) };
 
 /**
- * The per-request check (ADR 0029): the status and role of the row bound to this
- * user AND Google account, and whether the table has any row at all (an empty
- * table is what keeps development open). One indexed lookup, no cache.
+ * The per-request check (ADR 0029, ADR 0061): the status and role of the row bound
+ * to this user, and whether the table has any row at all (an empty table is what
+ * keeps development open). One indexed lookup, no cache.
+ *
+ * With `signIn`, the row counts only while that sign-in method still belongs to
+ * the user: a session's user id and its sign-in method must agree, so a token
+ * naming another user's id borrows nothing, and a method removed from a user ends
+ * the sessions it started.
  */
-export async function getMemberAccess(userId: number, googleId: string): Promise<{
+export async function getMemberAccess(userId: number, signIn?: { provider: string; subject: string }): Promise<{
     status: MemberStatus | null;
     role: MemberRole | null;
     anyMembers: boolean;
 }> {
     const result = await query(
-        `SELECT m."Status" AS "status", m."Role" AS "role",
-                EXISTS (SELECT 1 FROM "Members") AS "anyMembers"
-         FROM (SELECT 1) one
-         LEFT JOIN "Members" m ON m."UserId" = $1 AND m."GoogleId" = $2`,
-        [userId, googleId],
+        signIn
+            ? `SELECT m."Status" AS "status", m."Role" AS "role",
+                      EXISTS (SELECT 1 FROM "Members") AS "anyMembers"
+               FROM (SELECT 1) one
+               LEFT JOIN "Members" m ON m."UserId" = $1
+                AND EXISTS (SELECT 1 FROM "SignInMethods" s
+                             WHERE s."UserId" = $1 AND s."Provider" = $2 AND s."Subject" = $3)`
+            : `SELECT m."Status" AS "status", m."Role" AS "role",
+                      EXISTS (SELECT 1 FROM "Members") AS "anyMembers"
+               FROM (SELECT 1) one
+               LEFT JOIN "Members" m ON m."UserId" = $1`,
+        signIn ? [userId, signIn.provider, signIn.subject] : [userId],
     );
     const row = result.rows[0] as { status: MemberStatus | null; role: MemberRole | null; anyMembers: boolean };
     return { status: row.status ?? null, role: row.role ?? null, anyMembers: row.anyMembers === true };
@@ -112,8 +125,9 @@ export async function hasAnyMembers(): Promise<boolean> {
     return (result.rows[0] as { any: boolean }).any === true;
 }
 
-export async function getMemberByGoogleId(googleId: string, exec?: Queryable): Promise<MemberRow | null> {
-    const result = await run(exec).query(`SELECT ${MEMBER_COLUMNS} FROM "Members" m WHERE m."GoogleId" = $1`, [googleId]);
+/** The row bound to this user (one at most: `idx_members_user`). */
+export async function getMemberByUserId(userId: number, exec?: Queryable): Promise<MemberRow | null> {
+    const result = await run(exec).query(`SELECT ${MEMBER_COLUMNS} FROM "Members" m WHERE m."UserId" = $1`, [userId]);
     return (result.rows[0] as MemberRow | undefined) ?? null;
 }
 
@@ -136,11 +150,11 @@ export async function lockMembership(exec: Queryable): Promise<void> {
     await exec.query(`SELECT pg_advisory_xact_lock(hashtext('genealogy_membership'))`, []);
 }
 
-export async function isActiveAdmin(userId: number, googleId: string, exec: Queryable): Promise<boolean> {
+export async function isActiveAdmin(userId: number, exec: Queryable): Promise<boolean> {
     const result = await exec.query(
         `SELECT 1 FROM "Members"
-         WHERE "UserId" = $1 AND "GoogleId" = $2 AND "Status" = 'active' AND "Role" = 'admin'`,
-        [userId, googleId],
+         WHERE "UserId" = $1 AND "Status" = 'active' AND "Role" = 'admin'`,
+        [userId],
     );
     return result.rows.length > 0;
 }
@@ -196,22 +210,23 @@ export async function deleteInvitation(id: number, exec: Queryable): Promise<boo
 }
 
 /**
- * Bind an invitation to the user and Google account signing in, and make it active.
- * Matched by email this once; from then on by the account (ADR 0029).
+ * Bind an invitation to the user signing in, and make it active. Matched by email
+ * this once; from then on by the user, whichever of their sign-in methods they use
+ * (ADR 0029, ADR 0061).
  */
 export async function activateInvitation(
     id: number,
-    user: { userId: number; googleId: string },
+    user: { userId: number },
     exec: Queryable,
 ): Promise<MemberRow | null> {
     const result = await exec.query(
         `UPDATE "Members"
-            SET "UserId" = $2, "GoogleId" = $3, "Status" = 'active',
+            SET "UserId" = $2, "Status" = 'active',
                 "ActivatedAt" = CURRENT_TIMESTAMP, "LastSignInAt" = CURRENT_TIMESTAMP,
                 "UpdatedAt" = CURRENT_TIMESTAMP
           WHERE "Id" = $1 AND "Status" = 'invited'
           RETURNING *, "MediaLimitBytes"::float8 AS "MediaLimitBytes"`,
-        [id, user.userId, user.googleId],
+        [id, user.userId],
     );
     return (result.rows[0] as MemberRow | undefined) ?? null;
 }

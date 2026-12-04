@@ -233,7 +233,9 @@ async function seedStatic(args: AuditReviewArgs): Promise<void> {
   try {
     await initializeSchema(exec);
     await db.query('BEGIN');
-    const user = await db.query<{ Id: number }>(`INSERT INTO "Users" ("Email", "Name", "GoogleId") VALUES ('local@web', 'Local User', 'local-web') RETURNING "Id"`);
+    const user = await db.query<{ Id: number }>(`INSERT INTO "Users" ("Email", "Name") VALUES ('local@web', 'Local User') RETURNING "Id"`);
+    // The static build finds its built-in user by this sign-in method (ADR 0061).
+    await db.query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email") VALUES ($1, 'local', 'local-web', 'local@web')`, [user.rows[0].Id]);
     const tree = await db.query<{ Id: number }>(`INSERT INTO "Trees" ("OwnerId", "Name") VALUES ($1, $2) RETURNING "Id"`, [user.rows[0].Id, args.treeName]);
     const options = { userId: user.rows[0].Id, treeId: tree.rows[0].Id };
     await seedSyntheticDataset(exec, { ...options, storage: 'local' });

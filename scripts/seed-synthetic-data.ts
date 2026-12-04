@@ -66,8 +66,10 @@ export async function createOrFindUser(client: { query(text: string, params?: un
   const existing = await client.query(`SELECT "Id" FROM "Users" WHERE "Email" = $1`, [email]);
   if (existing.rows[0]) return (existing.rows[0] as { Id: number }).Id;
   const googleId = `synthetic-fixture-${createHash('sha256').update(email).digest('hex').slice(0, 24)}`;
-  const inserted = await client.query(`INSERT INTO "Users" ("Email", "Name", "GoogleId") VALUES ($1, 'Synthetic Fixture Test User', $2) RETURNING "Id"`, [email, googleId]);
-  return (inserted.rows[0] as { Id: number }).Id;
+  const inserted = await client.query(`INSERT INTO "Users" ("Email", "Name") VALUES ($1, 'Synthetic Fixture Test User') RETURNING "Id"`, [email]);
+  const id = (inserted.rows[0] as { Id: number }).Id;
+  await client.query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email") VALUES ($1, 'google', $2, $3)`, [id, googleId, email]);
+  return id;
 }
 
 export async function assertEmptyTree(client: { query(text: string, params?: unknown[]): Promise<{ rows: unknown[] }> }, treeId: number, userId: number): Promise<void> {
@@ -190,7 +192,9 @@ async function seedStatic(args: SyntheticCliArgs): Promise<void> {
   try {
     await initializeSchema(exec);
     await db.query('BEGIN');
-    const user = await db.query<{ Id: number }>(`INSERT INTO "Users" ("Email", "Name", "GoogleId") VALUES ('local@web', 'Local User', 'local-web') RETURNING "Id"`);
+    const user = await db.query<{ Id: number }>(`INSERT INTO "Users" ("Email", "Name") VALUES ('local@web', 'Local User') RETURNING "Id"`);
+    // The static build finds its built-in user by this sign-in method (ADR 0061).
+    await db.query(`INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email") VALUES ($1, 'local', 'local-web', 'local@web')`, [user.rows[0].Id]);
     const tree = await db.query<{ Id: number }>(`INSERT INTO "Trees" ("OwnerId", "Name") VALUES ($1, $2) RETURNING "Id"`, [user.rows[0].Id, args.treeName]);
     const result = await seedSyntheticDataset(exec, { userId: user.rows[0].Id, treeId: tree.rows[0].Id, storage: 'local' });
     await db.query(`CREATE TABLE IF NOT EXISTS "_SchemaMeta" ("Version" INTEGER NOT NULL)`);

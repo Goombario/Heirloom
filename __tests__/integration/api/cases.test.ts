@@ -376,7 +376,7 @@ describeIf('API /api/cases', () => {
       const { case: created } = await parseResponse<{ case: { Id: number; UserId: number } }>(createRes);
 
       // Try to access as user 2 with ownerId=1
-      vi.mocked(getUserFromRequest).mockResolvedValueOnce({ id: 2, email: 'other@example.com', name: 'Other', googleId: 'other' });
+      vi.mocked(getUserFromRequest).mockResolvedValueOnce({ id: 2, email: 'other@example.com', name: 'Other' });
       const res = await GET(
         createRequest(`http://localhost:3000/api/cases?ownerId=${created.UserId}`)
       );
@@ -386,7 +386,7 @@ describeIf('API /api/cases', () => {
     it('default list only returns own cases', async () => {
       await POST(createRequest('http://localhost:3000/api/cases', { method: 'POST', body: { Title: 'User 1 Private Case' } }));
 
-      vi.mocked(getUserFromRequest).mockResolvedValueOnce({ id: 2, email: 'other@example.com', name: 'Other', googleId: 'other' });
+      vi.mocked(getUserFromRequest).mockResolvedValueOnce({ id: 2, email: 'other@example.com', name: 'Other' });
       const res = await GET(createRequest('http://localhost:3000/api/cases'));
       expect(res.status).toBe(200);
       const data = await parseResponse<{ cases: { Title: string }[] }>(res);

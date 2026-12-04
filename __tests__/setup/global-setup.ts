@@ -71,6 +71,13 @@ export async function setup() {
       RETURNING "Id"
     `);
 
+    // Who a person is comes from their sign-in method (ADR 0061).
+    await pool.query(`
+      INSERT INTO "SignInMethods" ("UserId", "Provider", "Subject", "Email")
+      VALUES ($1, 'google', 'google-test-123', 'test@example.com'), ($2, 'google', 'google-other-456', 'other@example.com')
+      ON CONFLICT ("Provider", "Subject") DO NOTHING
+    `, [user1.rows[0].Id, user2.rows[0].Id]);
+
     writeTestUserIds({ user1: user1.rows[0].Id, user2: user2.rows[0].Id });
 
     console.log(`Test database initialized — seeded users at Ids ${user1.rows[0].Id}, ${user2.rows[0].Id}`);
