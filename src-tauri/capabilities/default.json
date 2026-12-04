@@ -9,6 +9,7 @@
     "core:default",
     "core:window:allow-set-min-size",
     "core:window:allow-set-size",
+    "core:webview:allow-set-webview-zoom",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
