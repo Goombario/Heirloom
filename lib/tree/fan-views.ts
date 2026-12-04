@@ -114,9 +114,13 @@ export function fanBucket(
 /** A bucket as a string, for key rows and highlighting. */
 export const bucketId = (b: FanBucket): string => `${b.view}:${b.key}`;
 
-/** The CSS fill for a bucket, or null for a plain (card) segment. Tokens live in globals.css. */
+/**
+ * The CSS fill for a bucket, or null for a plain (card) segment: only the empty
+ * bucket (no country, no category, step 0) is plain. Country keys are indexes, so
+ * country 0 is the most common country, not the empty bucket. Tokens live in globals.css.
+ */
 export function bucketFill(b: FanBucket): string | null {
-  if (b.key === 'none' || b.key === 0) return null;
+  if (b.key === 'none' || (b.key === 0 && b.view !== 'country')) return null;
   switch (b.view) {
     case 'country': return `var(--fan-country-${b.key})`;
     case 'sourcing': return `var(--fan-sourcing-${b.key})`;
