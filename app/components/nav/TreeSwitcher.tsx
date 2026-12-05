@@ -215,7 +215,7 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
   const NewTreeModal = (
     <Modal open={newOpen} onClose={closeNewTreeModal} size="sm" disableClose={creating} labelledBy={newTitleId} elevated>
       <form
-        className="bg-card rounded-2xl shadow-xl p-6"
+        className="bg-card rounded-panel shadow-xl p-6"
         onSubmit={(e) => { e.preventDefault(); handleCreateTree(); }}
       >
         <h3 id={newTitleId} className="serif text-lg font-semibold text-text mb-4">{t('newTreeTitle')}</h3>

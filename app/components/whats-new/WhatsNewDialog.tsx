@@ -21,7 +21,7 @@ export default function WhatsNewDialog({ open, onClose, entries }: {
 
   return (
     <Modal open={open} onClose={onClose} size="form" labelledBy={titleId}>
-      <div className="bg-card rounded-2xl shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
+      <div className="bg-card rounded-panel shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
         <DialogHeader title={t('title')} titleId={titleId} onClose={onClose} />
         <div className="min-h-0 flex-1 overflow-auto scroll-area flex flex-col gap-5">
           {entries.length === 0 ? (

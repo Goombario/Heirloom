@@ -134,7 +134,7 @@ export function MediaLimitDialog({ member, defaultBytes, onClose, onSave }: {
   };
   return (
     <Modal open onClose={onClose} disableClose={busy} labelledBy={titleId}>
-      <form onSubmit={submit} className="bg-card rounded-2xl shadow-xl overflow-hidden" noValidate>
+      <form onSubmit={submit} className="bg-card rounded-panel shadow-xl overflow-hidden" noValidate>
         <div className="p-6 grid gap-4">
           <DialogHeader
             title={t('limit_title')}
@@ -232,7 +232,7 @@ export function DefaultLimitDialog({ defaultBytes, onDefault, isPhone, onClose, 
   }
   return (
     <Modal open onClose={onClose} disableClose={busy} labelledBy={titleId}>
-      <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="bg-card rounded-2xl shadow-xl overflow-hidden" noValidate>
+      <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="bg-card rounded-panel shadow-xl overflow-hidden" noValidate>
         <div className="p-6 grid gap-4">
           <DialogHeader title={t('default_title')} titleId={titleId} onClose={onClose} closeDisabled={busy} />
           {field}

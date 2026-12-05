@@ -74,7 +74,7 @@ export function Cheatsheet({ open, onClose, lettersOn }: { open: boolean; onClos
 
     return (
         <Modal open={open} onClose={close} size="xl" labelledBy={titleId}>
-            <div className="max-h-[calc(100dvh-4rem)] flex flex-col bg-card rounded-2xl shadow-xl border border-border">
+            <div className="max-h-[calc(100dvh-4rem)] flex flex-col bg-card rounded-panel shadow-xl border border-border">
                 <div className="px-7 pt-6 pb-4">
                     <DialogHeader title={t('title')} titleId={titleId} subtitle={t('subtitle')} onClose={close} />
                 </div>

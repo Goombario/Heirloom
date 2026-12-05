@@ -613,7 +613,7 @@ export default function AddMediaModal({
 
     return (
         <Modal open onClose={onClose} size="xl" disableClose={busy} labelledBy={titleId} elevated>
-            <div className="bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col h-[86vh] max-h-[720px]">
+            <div className="bg-card rounded-panel shadow-xl overflow-hidden flex flex-col h-[86vh] max-h-[720px]">
                 <DialogHeader
                     title={t('title')}
                     titleId={titleId}

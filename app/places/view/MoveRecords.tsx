@@ -275,7 +275,7 @@ export function MoveRecordsDialog({ onClose, ...props }: MoveRecordsProps) {
     return (
         <Modal open onClose={onClose} size="md" disableClose={move.saving} labelledBy={titleId}>
             <form
-                className="bg-card rounded-2xl shadow-xl overflow-hidden"
+                className="bg-card rounded-panel shadow-xl overflow-hidden"
                 onSubmit={async (e) => { e.preventDefault(); if (await move.save()) onClose(); }}
             >
                 <div className="p-5">

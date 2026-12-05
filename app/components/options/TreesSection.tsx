@@ -217,7 +217,7 @@ export default function TreesSection() {
       {/* Guarded delete confirm — deletion is permanent (not audit-restorable). */}
       <Modal open={deleteTarget !== null && deleteMode !== 'simple'} onClose={closeDeleteModal} size="sm" disableClose={deleting} labelledBy={deleteTitleId}>
         {deleteTarget && (
-          <div className="bg-card rounded-2xl shadow-xl overflow-hidden">
+          <div className="bg-card rounded-panel shadow-xl overflow-hidden">
             <div className="p-5 border-b border-border flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-error-bg flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-[18px] h-[18px] text-error" aria-hidden="true" />

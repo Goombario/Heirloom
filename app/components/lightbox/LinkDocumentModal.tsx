@@ -100,7 +100,7 @@ export default function LinkDocumentModal({ treeId, busy, onPick, onCancel }: {
                 aria-modal="true"
                 aria-labelledby="link-document-title"
                 // eslint-disable-next-line no-restricted-syntax -- intentional modal-dialog surface (sized/positioned), not a content Card
-                className="flex flex-col bg-card text-text rounded-xl shadow-xl overflow-hidden md:my-auto"
+                className="flex flex-col bg-card text-text rounded-panel shadow-xl overflow-hidden md:my-auto"
                 style={{ width: 'min(440px, 100%)' }}
             >
                 <div className="flex items-center gap-3 px-5 pt-4 pb-3 shrink-0">

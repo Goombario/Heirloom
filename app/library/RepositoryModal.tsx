@@ -183,7 +183,7 @@ export default function RepositoryModal({
 
     return (
         <Modal open onClose={onClose} size="md" labelledBy={titleId}>
-            <div className="bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
+            <div className="bg-card rounded-panel shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
                 <div className="p-4 border-b border-border flex items-center justify-between gap-3">
                     <h3 id={titleId} className="serif text-lg font-semibold text-text">{isNew ? t('repo_create_title') : t('repo_modal_title')}</h3>
                     <button

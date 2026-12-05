@@ -58,7 +58,7 @@ function InviteMemberDialogBody({ initialEmail, onClose, onInvite }: {
     const name = invited.split('@')[0];
     return (
       <Modal open onClose={onClose} labelledBy={titleId}>
-        <div className="bg-card rounded-2xl shadow-xl overflow-hidden">
+        <div className="bg-card rounded-panel shadow-xl overflow-hidden">
           <div className="p-6 grid gap-4">
             <DialogHeader title={t('invited_title', { name })} titleId={titleId} onClose={onClose} />
             <p className="m-0 text-text-secondary">
@@ -77,7 +77,7 @@ function InviteMemberDialogBody({ initialEmail, onClose, onInvite }: {
 
   return (
     <Modal open onClose={onClose} disableClose={busy} labelledBy={titleId}>
-      <form onSubmit={submit} className="bg-card rounded-2xl shadow-xl overflow-hidden" noValidate>
+      <form onSubmit={submit} className="bg-card rounded-panel shadow-xl overflow-hidden" noValidate>
         <div className="p-6 grid gap-4">
           <DialogHeader title={t('invite_title')} titleId={titleId} onClose={onClose} closeDisabled={busy} />
           <Input
