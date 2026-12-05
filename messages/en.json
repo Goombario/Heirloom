@@ -4951,7 +4951,7 @@
     "edit_birth": "Edit birth",
     "edit_death": "Edit death",
     "biography": "Biography",
-    "bio_edited": "Biography · edited {date}",
+    "bio_edited": "Edited {date}",
     "write_bio": "Write a biography",
     "key_facts": "Key facts",
     "sex": "Sex",
