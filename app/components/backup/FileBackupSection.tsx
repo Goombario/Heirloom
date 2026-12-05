@@ -5,7 +5,8 @@ import ConfirmDialog from '@/app/components/ConfirmDialog';
 import RestoreProgress from './RestoreProgress';
 import RestoreTotalsTable from './RestoreTotalsTable';
 import { useFileBackup } from './useFileBackup';
-import { Button } from '@/app/components/ui';
+import { Button, CopperPill } from '@/app/components/ui';
+import { Download, Loader2 } from '@/lib/icons';
 import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
 
 /**
@@ -29,9 +30,14 @@ export default function FileBackupSection() {
       <p className="text-sm text-text-muted mb-3">{t('backup_desc')}</p>
 
       <div className="flex flex-wrap gap-3 mb-3">
-        <Button variant="primary" onClick={() => { void backup(); }} disabled={backupBusy}>
+        <Button variant="primary" className="max-md:hidden" onClick={() => { void backup(); }} disabled={backupBusy}>
           {backupBusy ? t('backup_saving') : t('backup_button')}
         </Button>
+        {/* On a phone, the same pill Import / export uses for this action (#428 F9). */}
+        <CopperPill className="md:hidden" icon={backupBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+          onClick={() => { void backup(); }} disabled={backupBusy} aria-busy={backupBusy}>
+          {backupBusy ? t('backup_saving') : t('backup_button')}
+        </CopperPill>
       </div>
       {backupError && <p className="text-sm text-error mb-3" role="alert">{backupError}</p>}
 
