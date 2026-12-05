@@ -19,7 +19,7 @@ export const PRIMARY_DESTINATIONS: NavItem[] = [
 /** Desktop also surfaces these as top-level links; mobile puts them in the More sheet. */
 export const SECONDARY_DESTINATIONS: NavItem[] = [
   { href: '/places', labelKey: 'places', icon: MapPin },
-  { href: '/cases',  labelKey: 'cases',  icon: FolderSearch },
+  { href: '/cases',  labelKey: 'research', icon: FolderSearch },
 ];
 
 /** Phone drawer only: the redesigned phone screens hide the app top bar, whose brand links home. */
@@ -28,7 +28,7 @@ export const HOME_ITEM: NavItem = { href: '/', labelKey: 'home_nav', icon: Home,
 /**
  * The desktop top bar's destinations, in the v1.1 order (#59): Home, Tree, People,
  * Families, Places, Library, Research. Tools follows them as a menu. Research is the
- * Cases list; the phone drawer still names it Cases.
+ * Cases list, named Research on the phone too (#428 F3).
  */
 export const DESKTOP_DESTINATIONS: NavItem[] = [
   HOME_ITEM,
