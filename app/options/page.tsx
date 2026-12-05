@@ -267,7 +267,7 @@ export default function OptionsPage() {
                     {/* Settings content */}
                     <div className="space-y-6">
                         <Card id="appearance" pad={false} className="p-6">
-                            <h2 className="section text-text mb-4">{t('appearance_title')}</h2>
+                            <h2 className="rail-title text-text mb-4">{t('appearance_title')}</h2>
                             <div>
                                 <div className="block text-sm font-medium text-text mb-2">{t('color_theme')}</div>
                                 <SegmentedControl
@@ -288,7 +288,7 @@ export default function OptionsPage() {
                         </Card>
 
                         <Card id="accessibility" pad={false} className="p-6">
-                            <h2 className="section text-text mb-4">{t('accessibility_title')}</h2>
+                            <h2 className="rail-title text-text mb-4">{t('accessibility_title')}</h2>
                             <label className="flex items-start gap-3 cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -305,7 +305,7 @@ export default function OptionsPage() {
 
                         {/* The session trail's switch (#26, T1): on by default. */}
                         <Card id="browsing" pad={false} className="p-6">
-                            <h2 className="section text-text mb-4">{t('browsing_title')}</h2>
+                            <h2 className="rail-title text-text mb-4">{t('browsing_title')}</h2>
                             <label className="flex items-start gap-3 cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -321,7 +321,7 @@ export default function OptionsPage() {
                         </Card>
 
                         <Card id="language" pad={false} className="p-6">
-                            <h2 className="section text-text mb-4">{t('language_title')}</h2>
+                            <h2 className="rail-title text-text mb-4">{t('language_title')}</h2>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                                 <label htmlFor="language-select" className="text-sm font-medium text-text-secondary shrink-0">
                                     {t('language_label')}
@@ -347,7 +347,7 @@ export default function OptionsPage() {
                         <KeyboardSection />
 
                         <Card id="date-preferences" pad={false} className="p-6">
-                            <h2 className="section text-text mb-4">{t('date_title')}</h2>
+                            <h2 className="rail-title text-text mb-4">{t('date_title')}</h2>
 
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                                 <label htmlFor="slash-format" className="text-sm font-medium text-text-secondary shrink-0">
@@ -401,7 +401,7 @@ export default function OptionsPage() {
                         <TreesSection />
 
                         <Card id="experimental" pad={false} className="p-6">
-                            <h2 className="section text-text mb-1">{t('experimental_title')}</h2>
+                            <h2 className="rail-title text-text mb-1">{t('experimental_title')}</h2>
                             <p className="text-xs text-text-muted mb-4">{t('experimental_desc')}</p>
 
                             <div className="space-y-4">
@@ -440,7 +440,7 @@ export default function OptionsPage() {
                         <LocalDataSection />
 
                         <Card id="danger-zone" pad={false} className="p-6 border-2 border-error/30">
-                            <h2 className="section text-error mb-4">{t('danger_zone_title')}</h2>
+                            <h2 className="rail-title text-error mb-4">{t('danger_zone_title')}</h2>
 
                             <div className="border border-error/20 rounded-lg p-4">
                                 <div className="flex items-start justify-between gap-4">

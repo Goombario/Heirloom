@@ -738,7 +738,7 @@ export default function PeoplePageClient({
                             rows={currentPeople}
                             count={filtered.length !== people.length
                                 ? t('count_of', { filtered: filtered.length, total: people.length })
-                                : t('count_total', { total: people.length })}
+                                : t('count_people', { count: people.length })}
                             treeId={activeTreeId}
                             column={sortColumn}
                             ascending={sortDirection === 'asc'}

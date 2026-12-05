@@ -116,7 +116,7 @@ export default function EvidencePanel(props: EvidencePanelProps) {
                             <span className="text-sm font-semibold">{t('edit_details')}</span>
                         </div>
                         <label className="block">
-                            <span className="block text-[9.5px] uppercase tracking-wide text-white/50 mb-[5px]">{t('title_label')}</span>
+                            <span className="block text-xs uppercase tracking-wide text-white/50 mb-[5px]">{t('title_label')}</span>
                             <Input value={formTitle} onChange={(e) => onChangeTitle(e.target.value)} placeholder={t('title_placeholder')} />
                         </label>
                         <PhotoDateField value={formDate} onChange={onChangeDate} />
@@ -146,7 +146,7 @@ export default function EvidencePanel(props: EvidencePanelProps) {
                 {/* people */}
                 {!document && <div>
                     <div className="flex justify-between items-center mb-[10px]">
-                        <span className="text-[9.5px] uppercase tracking-wide text-white/50">{t('people_in_photo')}</span>
+                        <span className="text-xs uppercase tracking-wide text-white/50">{t('people_in_photo')}</span>
                         <div className="flex items-center gap-[9px]">
                             {tags.length > 0 && (
                                 <button type="button" onClick={onToggleNames}

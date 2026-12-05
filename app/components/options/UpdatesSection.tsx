@@ -19,7 +19,7 @@ export default function UpdatesSection() {
         : t('status_current', { current });
     return (
         <Card id="updates" pad={false} className="p-6">
-            <h2 className="section text-text mb-1">{t('options_title')}</h2>
+            <h2 className="rail-title text-text mb-1">{t('options_title')}</h2>
             <p className="text-xs text-text-muted mb-4" role="status">{status}</p>
             <label className="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="rounded mt-0.5" />

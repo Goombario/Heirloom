@@ -41,57 +41,50 @@ function typeThenEscape(label: string | RegExp, text: string) {
     fireEvent.keyDown(box, { key: 'Escape' });
 }
 
-function stubConfirm(answer: boolean) {
-    const confirm = vi.fn().mockReturnValue(answer);
-    vi.stubGlobal('confirm', confirm);
-    return confirm;
-}
+/** The app's own discard dialog (#428 F10); next-intl is mocked to echo keys. */
+const discardPrompt = () => screen.queryByText('discard_changes_title');
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Escape with a typed, unblurred date (#861)', () => {
-    it('asks in the person hero editor', () => {
-        const confirm = stubConfirm(false);
+    it('asks in the person hero editor', async () => {
         const onCancel = vi.fn();
         render(<HeroIdentityEditor person={person} onSave={vi.fn(async () => {})} onDelete={vi.fn()} onCancel={onCancel} saving={false} canDelete />);
         typeThenEscape('death_date', '1852');
-        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(await screen.findByText('discard_changes_title')).toBeInTheDocument();
         expect(onCancel).not.toHaveBeenCalled();
     });
 
-    it('cancels when the discard is confirmed', () => {
-        stubConfirm(true);
+    it('cancels when the discard is confirmed', async () => {
         const onCancel = vi.fn();
         render(<HeroIdentityEditor person={person} onSave={vi.fn(async () => {})} onDelete={vi.fn()} onCancel={onCancel} saving={false} canDelete />);
         typeThenEscape('death_date', '1852');
+        fireEvent.click(await screen.findByRole('button', { name: 'discard_changes' }));
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it('does not ask when nothing was typed', () => {
-        const confirm = stubConfirm(false);
         const onCancel = vi.fn();
         render(<HeroIdentityEditor person={person} onSave={vi.fn(async () => {})} onDelete={vi.fn()} onCancel={onCancel} saving={false} canDelete />);
         fireEvent.keyDown(screen.getByLabelText('death_date'), { key: 'Escape' });
-        expect(confirm).not.toHaveBeenCalled();
+        expect(discardPrompt()).toBeNull();
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
-    it('asks in the inline event editor', () => {
-        const confirm = stubConfirm(false);
+    it('asks in the inline event editor', async () => {
         const onCancel = vi.fn();
         render(<InlineEventEditor target={{ kind: 'person', personId: 1 }} defaultType="RESI" onCancel={onCancel} onSaved={vi.fn()} />);
         // The desktop panel labels its date box "Date" through <label for>.
         typeThenEscape('field_date', '1901');
-        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(await screen.findByText('discard_changes_title')).toBeInTheDocument();
         expect(onCancel).not.toHaveBeenCalled();
     });
 
-    it('asks in the inline marriage editor', () => {
-        const confirm = stubConfirm(false);
+    it('asks in the inline marriage editor', async () => {
         const onCancel = vi.fn();
         render(<InlineMarriageEditor familyId={1} treeId={1} marriageDate={null} marriagePlace={null} kindLabel="Marriage" canDelete={false} onCancel={onCancel} onSaved={vi.fn()} />);
         typeThenEscape(/field_date/, '1920');
-        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(await screen.findByText('discard_changes_title')).toBeInTheDocument();
         expect(onCancel).not.toHaveBeenCalled();
     });
 });

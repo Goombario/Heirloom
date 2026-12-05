@@ -376,8 +376,7 @@ export default function GlobalSearch() {
             />
 
             {/* Modal */}
-            {/* eslint-disable-next-line no-restricted-syntax -- intentional floating search-modal surface (custom shadow-2xl/animation), not a content Card */}
-            <div className="relative w-full max-w-full sm:max-w-lg mx-4 bg-card rounded-xl shadow-2xl overflow-hidden animate-fade-in-up outline-none max-md:mx-0 max-md:max-w-none max-md:h-full max-md:rounded-none max-md:flex max-md:flex-col max-md:pt-[var(--sat)]" ref={trapRef} role="dialog" aria-modal="true" aria-label={t('placeholder')}>
+            <div className="relative w-full max-w-full sm:max-w-lg mx-4 bg-card rounded-panel shadow-2xl overflow-hidden animate-fade-in-up outline-none max-md:mx-0 max-md:max-w-none max-md:h-full max-md:rounded-none max-md:flex max-md:flex-col max-md:pt-[var(--sat)]" ref={trapRef} role="dialog" aria-modal="true" aria-label={t('placeholder')}>
                 {/* Input */}
                 <div className="flex items-center border-b border-border px-4">
                     <Search className="w-[18px] h-[18px] text-text-muted mr-3 shrink-0" aria-hidden="true" />

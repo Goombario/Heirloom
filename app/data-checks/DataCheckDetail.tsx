@@ -61,7 +61,7 @@ export const DataCheckDetail = forwardRef<HTMLHeadingElement, DataCheckDetailPro
     return (
         <div className="flex flex-col h-full" data-testid="data-check-detail">
             <div className="px-6 pt-5 pb-4 border-b border-border">
-                <span className={cx('inline-flex items-center gap-[7px] text-xs font-semibold uppercase tracking-[0.07em]',
+                <span className={cx('inline-flex items-center gap-[7px] text-xs font-semibold uppercase tracking-[0.08em]',
                     entry.kind === 'impossible' ? 'text-error' : 'text-text-muted')}>
                     <KindMark kind={entry.kind} />{t(`kind_${entry.kind}`)}
                 </span>

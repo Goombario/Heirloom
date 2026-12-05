@@ -34,7 +34,7 @@ export default function TextFileDialog({ open, onClose, title, href }: {
 
   return (
     <Modal open={open} onClose={onClose} size="xl" labelledBy={titleId}>
-      <div className="bg-card rounded-2xl shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
+      <div className="bg-card rounded-panel shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
         <DialogHeader title={title} titleId={titleId} onClose={onClose} />
         {current?.failed ? (
           <p className="m-0 text-sm text-text-secondary">{t('file_error')}</p>

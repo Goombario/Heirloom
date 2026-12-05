@@ -24,7 +24,7 @@ export default function KeyboardSection() {
 
     return (
         <Card id="keyboard" pad={false} className="p-6">
-            <h2 className="section text-text mb-1">{t('options_title')}</h2>
+            <h2 className="rail-title text-text mb-1">{t('options_title')}</h2>
             <p className="m-0 mb-4 text-sm text-text-muted">{t('options_subtitle')}</p>
             <div className="flex items-start gap-5 border-t border-border py-4">
                 <div className="flex-1 min-w-0">

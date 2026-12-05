@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DATA_MODE } from '@/lib/data';
 import { isDesktopApp } from '@/lib/desktop';
 import BackupModal from '@/app/components/backup/BackupModal';
-import { Button } from '@/app/components/ui';
+import { Button, CopperPill } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
 import { AlertTriangle } from '@/lib/icons';
 import { PERSIST_ANSWERED_EVENT, STORAGE_NOTICE_DISMISSED_KEY, readPersistState, type PersistState } from './storagePersistence';
@@ -67,7 +67,8 @@ export default function StorageNotice({ placement }: { placement: 'desktop' | 'p
                         <h2 className="m-0 serif text-lg font-semibold text-text">{t('title')}</h2>
                         <p className="m-0 text-base text-text-secondary">{t('body_short')}</p>
                         {/* The sheet is one-time: backing up from it counts as seen. */}
-                        <Button variant="primary" size="lg" block onClick={() => { dismiss(); setBackupOpen(true); }}>{t('back_up_now')}</Button>
+                        {/* The phone's main-action pill, as on Import / export (#428 F9). */}
+                        <CopperPill onClick={() => { dismiss(); setBackupOpen(true); }}>{t('back_up_now')}</CopperPill>
                         <Button variant="ghost" size="lg" block onClick={dismiss}>{t('got_it')}</Button>
                     </div>
                 </Sheet>

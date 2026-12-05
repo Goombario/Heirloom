@@ -471,12 +471,12 @@ describe('notes rail — editing', () => {
 
     it('cancels on Escape without writing, after asking about the unsaved edit', async () => {
         const user = userEvent.setup();
-        const confirm = vi.fn(() => true);
-        window.confirm = confirm;
         renderCard([n({ Id: 1, Text: 'Alpha' })]);
         const box = await startEdit(user, 'Alpha');
         await user.type(box, ' more');
         await user.keyboard('{Escape}');
+        // The app's own discard dialog asks first (#428 F10).
+        await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
         await waitFor(() => expect(screen.getByText('Alpha')).toBeInTheDocument());
         expect(update).not.toHaveBeenCalled();
     });

@@ -310,7 +310,7 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
   return (
     <>
       <Modal open={isOpen} onClose={handleClose} size="md" labelledBy={titleId} elevated={elevated}>
-        <div className="bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
+        <div className="bg-card rounded-panel shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 p-5 border-b border-border">
             <div className="min-w-0">

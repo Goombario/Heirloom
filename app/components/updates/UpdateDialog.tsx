@@ -213,7 +213,7 @@ export default function UpdateDialog({ open, onClose, release, current, mode }: 
 
     return (
         <Modal open={open} onClose={close} size="form" labelledBy={titleId} disableClose={running}>
-            <div className="bg-card rounded-2xl shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
+            <div className="bg-card rounded-panel shadow-xl p-6 flex flex-col gap-4 max-h-[85dvh]">
                 <DialogHeader title={title} titleId={titleId} onClose={running ? undefined : close} />
                 <div className="min-h-0 flex-1 overflow-auto scroll-area flex flex-col gap-3">{body}</div>
                 {actions && <div className="flex justify-end gap-2">{actions}</div>}

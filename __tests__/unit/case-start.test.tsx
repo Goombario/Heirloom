@@ -30,7 +30,7 @@ function view() {
     );
 }
 const question = () => screen.getByRole('textbox', { name: /^Question/ }) as HTMLInputElement;
-const startButton = () => screen.getByRole('button', { name: 'Start the case' });
+const startButton = () => screen.getByRole('button', { name: 'Start case' });
 
 describe('StartCase (#58)', () => {
     beforeEach(() => { replace.mockReset(); create.mockReset(); search = new URLSearchParams(); });

@@ -104,7 +104,7 @@ export default function LibraryPhotoBulkToolbar({
             </span>
             <span className="flex min-w-[100px] flex-col" aria-live="polite">
               <strong className="text-xs font-semibold text-text">{t('selected_count', { count: selectedCount })}</strong>
-              <small className="text-[10px] text-text-muted">{t('selection_mode_label')}</small>
+              <small className="text-xs text-text-muted">{t('selection_mode_label')}</small>
             </span>
           </div>
           <Button

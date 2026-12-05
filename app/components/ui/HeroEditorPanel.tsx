@@ -6,6 +6,7 @@ import { cx } from './cx';
 import { useUnsavedChangesGuard } from '@/app/components/UnsavedChangesProvider';
 import { escapeToCancel, useFocusFirstField } from '@/app/hooks/useEditorFocusReturn';
 import { hasUncommittedDate } from '@/app/components/date-input/DateInput';
+import { useDiscardPrompt } from '@/app/components/useDiscardPrompt';
 
 export interface HeroEditorPanelProps {
   children: React.ReactNode;
@@ -28,8 +29,8 @@ export interface HeroEditorPanelProps {
  * row (`EditorActions`).
  */
 export function HeroEditorPanel({ children, onSave, onCancel, saving, onDelete, deleteLabel, dirty = false, className }: HeroEditorPanelProps) {
-  const tc = useTranslations('common');
-  const { guardNavigation } = useUnsavedChangesGuard(dirty);
+  useUnsavedChangesGuard(dirty);
+  const { ask, prompt } = useDiscardPrompt();
   // Opening the editor puts focus in its first field (#798, KB-2).
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusFirstField(panelRef);
@@ -37,14 +38,17 @@ export function HeroEditorPanel({ children, onSave, onCancel, saving, onDelete, 
   // A date typed but not yet blurred counts as an edit: `dirty` can't see it (#861).
   const onKeyDown = escapeToCancel((panel) => {
     if (saving) return;
-    if (dirty) { if (guardNavigation()) onCancel(); return; }
-    if (!hasUncommittedDate(panel) || window.confirm(tc('unsaved_changes_confirm'))) onCancel();
+    if (dirty || hasUncommittedDate(panel)) ask(onCancel);
+    else onCancel();
   });
   return (
+    <>
     <div ref={panelRef} className={cx('flex-1 min-w-[240px] flex flex-col gap-3.5', className)} onKeyDown={onKeyDown}>
       {children}
       <EditorActions onSave={onSave} onCancel={onCancel} saving={saving} onDelete={onDelete} deleteLabel={deleteLabel} />
     </div>
+    {prompt}
+    </>
   );
 }
 

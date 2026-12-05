@@ -371,7 +371,7 @@ export function PhoneWorkspace({ cd, trail = [] }: { cd: CaseDetailState; trail?
                     }}
                     onClose={shut} />
                 <ConfirmSheet open={sheet?.kind === 'delete'} title={tCases('mobile_delete_title')} body={tCases('mobile_delete_body')}
-                    confirmLabel={tCases('delete_case_title')} keepLabel={t('cancel')} busy={cd.deleting}
+                    confirmLabel={tCases('delete_case')} keepLabel={t('cancel')} busy={cd.deleting}
                     onConfirm={() => void cd.handleDelete()} onClose={shut} />
 
                 {lightbox && (

@@ -141,7 +141,22 @@ backdrop derives its 0.88-alpha scrim from the stage tokens via `color-mix(… ,
 - **Spacing:** `--space-1…8` (4/8/12/16/22/28/48, var()-only). Radii: `--radius-btn/card/panel/pill`
   (8/12/16/999px) live in `@theme` → use `rounded-btn`/`rounded-card`/`rounded-panel`/`rounded-pill`
   utilities. `--radius-sm/md` (4/6px) are var()-only (their names would shadow Tailwind's
-  `rounded-sm/md`). Shadows: `--shadow-card`/`--shadow-card-hover`/`--shadow-hero`/`--shadow-nav(-scrolled)` are `@theme` utilities
+  `rounded-sm/md`).
+  **Radius per role (#428 F15).** One radius for each kind of thing, so the same part
+  looks the same on every page:
+
+  | Role | Radius | Use |
+  |---|---|---|
+  | Button (`Button`, `IconButton` square) | 8px | `rounded-btn` |
+  | Input, select, textarea (`fieldClass`) | 6px | `--radius-md` (the field chrome sets it) |
+  | Segment inside a `SegmentedControl` | 4px | the component's own `rounded` |
+  | Tag (`Badge`), citation pin | 4px | `--radius-sm` |
+  | Card, menu, popover | 12px | `rounded-card` |
+  | Dialog, sheet top, large panel | 16px | `rounded-panel` |
+  | Chip, pill, avatar, phone main action | full | `rounded-full` / `rounded-pill` |
+
+  New code uses the role utility, not a raw `rounded-lg/xl/2xl` that happens to match.
+  Shadows: `--shadow-card`/`--shadow-card-hover`/`--shadow-hero`/`--shadow-nav(-scrolled)` are `@theme` utilities
   (`shadow-card`, `shadow-card-hover`, …); `--shadow-sm/md/lg` stay var()-only. Motion (#706): `--dur-fast` 120ms for hover and press, `--dur-base` 180ms for overlays entering, easing `--ease`. Tailwind `transition-*` utilities default to 120ms via `--default-transition-duration`, so a bare `transition-colors` is on the token. Every interactive element transitions; none snap.
 
 ### Token disposition (issue #80)

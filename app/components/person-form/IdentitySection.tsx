@@ -13,7 +13,7 @@ function PrimaryStar({ active, onClick, mobile, label }: { active: boolean; onCl
         <Button
             variant="ghost"
             onClick={onClick}
-            className={`border-transparent text-[15px] leading-[1] !p-0.5${mobile ? ' min-w-11 min-h-11' : ''}`}
+            className={`border-transparent text-md leading-[1] !p-0.5${mobile ? ' min-w-11 min-h-11' : ''}`}
             style={{ color: active ? 'var(--color-link)' : 'var(--text-muted)' }}
             title={label}
             aria-label={label}
@@ -153,13 +153,13 @@ export default function IdentitySection({ fm, mobile = false }: { fm: UsePersonF
                     {/* Default first name row (implicit primary when no variant is primary) */}
                     <div className="row gap-2.5 py-2 px-3 rounded-[6px] text-sm" style={{ background: 'var(--card-alt)' }}>
                         <PrimaryStar active={!hasPrimaryVariant} onClick={() => setPrimaryVariant(null)} mobile={mobile} label={!hasPrimaryVariant ? t('primary_name') : t('make_primary')} />
-                        <Badge className="text-[10px] min-w-20 justify-center">{t('first_name')}</Badge>
+                        <Badge className="text-xs min-w-20 justify-center">{t('first_name')}</Badge>
                         <span className="flex-1 font-medium">{form.FirstName || <span className="muted">{t('default_first_name')}</span>}</span>
                     </div>
                     {variants.map((v) => (
                         <div key={v.Id} className="row gap-2.5 py-2 px-3 rounded-[6px] text-sm" style={{ background: 'var(--card-alt)' }}>
                             <PrimaryStar active={!!v.IsPrimary} onClick={() => setPrimaryVariant(v.Id)} mobile={mobile} label={v.IsPrimary ? t('primary_name') : t('make_primary')} />
-                            <Badge className="text-[10px] min-w-20 justify-center">{variantTypeLabel(v.Type)}</Badge>
+                            <Badge className="text-xs min-w-20 justify-center">{variantTypeLabel(v.Type)}</Badge>
                             {editingId === v.Id ? (
                                 <input
                                     type="text"

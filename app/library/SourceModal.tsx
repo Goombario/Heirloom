@@ -364,7 +364,7 @@ export default function SourceModal({
   // ===== Desktop: centered modal =====
   return (
     <Modal open onClose={mode === 'cite' ? cancelCite : requestClose} size="lg" labelledBy={titleId} disableClose={saving || deleting || citeSaving}>
-      <div className="bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col" style={{ maxHeight: '88vh' }}>
+      <div className="bg-card rounded-panel shadow-xl overflow-hidden flex flex-col" style={{ maxHeight: '88vh' }}>
         {loading && !source ? (
           <div className="p-10 text-center text-text-muted text-sm" aria-busy="true">
             {tc('loading')}

@@ -27,7 +27,7 @@ interface RepositoryModalProps {
 }
 
 /** The small caps label over each field and the sources list. */
-const FIELD_LABEL = 'muted text-[10px] uppercase tracking-[0.06em]';
+const FIELD_LABEL = 'muted text-xs uppercase tracking-[0.06em]';
 
 type RepoSource = { Id: number; Title: string | null };
 type Contacts = { Website: string; Phone: string; Email: string };
@@ -183,7 +183,7 @@ export default function RepositoryModal({
 
     return (
         <Modal open onClose={onClose} size="md" labelledBy={titleId}>
-            <div className="bg-card rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
+            <div className="bg-card rounded-panel shadow-xl overflow-hidden flex flex-col max-h-[86vh]">
                 <div className="p-4 border-b border-border flex items-center justify-between gap-3">
                     <h3 id={titleId} className="serif text-lg font-semibold text-text">{isNew ? t('repo_create_title') : t('repo_modal_title')}</h3>
                     <button

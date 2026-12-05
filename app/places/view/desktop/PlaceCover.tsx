@@ -183,7 +183,7 @@ export function PlaceCover({ trail, detail, placeName, map, people, records, yea
                     {trail != null && <div className="place-cover__trail min-w-0">{trail}</div>}
                     <p className="eyebrow m-0 text-[color:var(--color-text-muted)]">{t('cover_eyebrow')}</p>
                     <div className="flex items-start gap-3 min-w-0">
-                        <h1 className="title-record m-0 min-w-0 line-clamp-3 text-[color:var(--color-text)] [overflow-wrap:anywhere]" title={placeName}>{short}</h1>
+                        <h1 className="title-hero place-cover__title m-0 min-w-0 line-clamp-3 text-[color:var(--color-text)] [overflow-wrap:anywhere]" title={placeName}>{short}</h1>
                         {actions && <div className="shrink-0 pt-1">{actions}</div>}
                     </div>
                     {(parents.length > 0 || placeKind) && <PartOf parents={parents} kind={placeKind} />}

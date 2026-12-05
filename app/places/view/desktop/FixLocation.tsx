@@ -272,7 +272,7 @@ export function SearchMapDialog({ placeName, current, currentOsm, saving, onPick
 
     return (
         <Modal open onClose={onClose} size="lg" labelledBy={titleId} disableClose={saving}>
-            <div className="bg-card rounded-2xl shadow-xl overflow-hidden">
+            <div className="bg-card rounded-panel shadow-xl overflow-hidden">
             <div className="p-5 pb-3">
                 <DialogHeader title={t('search_title')} titleId={titleId} subtitle={t('search_sub', { place: placeName })} onClose={onClose} closeDisabled={saving} />
             </div>

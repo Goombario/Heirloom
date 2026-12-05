@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import DateInput from '@/app/components/DateInput';
 import { hasUncommittedDate } from '@/app/components/date-input/DateInput';
+import { useDiscardPrompt } from '@/app/components/useDiscardPrompt';
 import { EditorActions, fieldClass, Input, SelectField } from '@/app/components/ui';
 import { useLanguage } from '@/app/components/LanguageProvider';
 import { EVENT_TYPE_GROUPS } from '@/app/people/view/mobile/model';
@@ -283,6 +284,9 @@ export default function InlineEventEditor({ target, defaultType, event, relevant
         || pendingCites.length > 0;
     const dirtyRef = useRef(dirty);
     useEffect(() => { dirtyRef.current = dirty; });
+    const { ask, prompt: discardPrompt } = useDiscardPrompt();
+    const askRef = useRef(ask);
+    useEffect(() => { askRef.current = ask; });
 
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
@@ -297,18 +301,18 @@ export default function InlineEventEditor({ target, defaultType, event, relevant
             // Both move focus into themselves when they open, so the keystroke's own
             // target says whose Escape this is.
             const from = e.target as Element | null;
-            if (from?.closest?.('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+            if (from?.closest?.('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
             // A SelectField (Kind of date, event type) keeps focus on its trigger and
             // closes its own listbox on Escape, marking the key handled. Next roots
             // React at `document`, so its stopPropagation can't stop this sibling
             // listener; the handled mark is what says the Escape is taken (#190).
             if (e.defaultPrevented) return;
-            if ((dirtyRef.current || hasUncommittedDate(panelRef.current)) && !window.confirm(tc('unsaved_changes_confirm'))) return;
+            if (dirtyRef.current || hasUncommittedDate(panelRef.current)) { askRef.current(onCancel); return; }
             onCancel();
         }
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel, tc]);
+    }, [onCancel]);
 
     // Read-only lookup for this event's already-saved pin chain
     // (edit-mode pin display) — only runs when editing an existing event
@@ -757,15 +761,19 @@ export default function InlineEventEditor({ target, defaultType, event, relevant
     // rather than squeezed beside the timeline's year gutter (#797, M-2).
     if (isMobile) {
         return (
+            <>
             <Sheet open onClose={onCancel} title={label}>
                 <div role="group" aria-label={label}>{fields}</div>
             </Sheet>
+            {discardPrompt}
+            </>
         );
     }
 
     // One panel style for add and edit (#760): the collections pattern's inline panel,
     // headed and laid out as on the locked person board.
     return (
+        <>
         <div ref={panelRef} className="inline-panel event-panel grid gap-3.5" role="group" aria-labelledby={headingId}>
             <div className="flex items-baseline justify-between gap-2.5">
                 <h3 id={headingId} className="m-0 text-base font-semibold text-text">{heading}</h3>
@@ -775,5 +783,7 @@ export default function InlineEventEditor({ target, defaultType, event, relevant
             </div>
             {desktopFields}
         </div>
+        {discardPrompt}
+        </>
     );
 }

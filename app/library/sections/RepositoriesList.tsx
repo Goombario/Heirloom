@@ -93,7 +93,7 @@ export default function RepositoriesList({ treeId, onOpenRepo, refreshKey = 0, b
                     className={`py-3 px-4 gap-3 hover:bg-[color:var(--color-hover-surface)] ${i < visibleRepos.length - 1 ? 'border-b border-b-[color:var(--border-light)]' : ''}`}
                 >
                     <div className="flex-1" style={{ minWidth: 0 }}>
-                        <div className="serif text-[15px] font-semibold" style={{ color: 'var(--text)' }}>{r.Name}</div>
+                        <div className="serif text-md font-semibold" style={{ color: 'var(--text)' }}>{r.Name}</div>
                         <div className="muted text-meta mt-0.5">
                             {r.Address?.trim() ? r.Address : t('repo_no_address')}
                         </div>

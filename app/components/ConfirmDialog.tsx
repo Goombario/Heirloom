@@ -64,7 +64,7 @@ function ConfirmDialogInner({
         const Icon = tone === 'danger' ? Trash2 : Info;
         return (
             <Modal open onClose={onCancel} size="sm" disableClose={busy} labelledBy={titleId} elevated={elevated}>
-                <div className="bg-card rounded-2xl shadow-xl p-6 text-center">
+                <div className="bg-card rounded-panel shadow-xl p-6 text-center">
                     <div className="w-14 h-14 rounded-full bg-error-bg mx-auto mb-4 flex items-center justify-center">
                         <Icon className={`w-6 h-6 ${tone === 'danger' ? 'text-error' : 'text-text-muted'}`} aria-hidden="true" />
                     </div>
@@ -102,7 +102,7 @@ function ConfirmDialogInner({
     // type-to-confirm
     return (
         <Modal open onClose={onCancel} size="sm" disableClose={busy} labelledBy={titleId} elevated={elevated}>
-            <div className="bg-card rounded-2xl shadow-xl overflow-hidden">
+            <div className="bg-card rounded-panel shadow-xl overflow-hidden">
                 <div className="p-5 border-b border-border flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-error-bg flex items-center justify-center shrink-0">
                         <AlertTriangle className="w-[18px] h-[18px] text-error" aria-hidden="true" />

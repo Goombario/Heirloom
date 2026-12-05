@@ -36,7 +36,7 @@ export function DataCheckList({ groups, selectedId, hrefFor, onOpen, page, pages
                 {groups.map((g) => (
                     <section key={g.kind} aria-labelledby={`dc-group-${g.kind}`}>
                         <h2 id={`dc-group-${g.kind}`}
-                            className="flex justify-between gap-2 px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.07em] text-text-muted bg-card-alt border-t border-border first:border-t-0">
+                            className="flex justify-between gap-2 px-4 pt-3 pb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-text-muted bg-card-alt border-t border-border first:border-t-0">
                             <span>{t(`kind_${g.kind}`)}</span>
                             <span className="tabular-nums">{g.total}</span>
                         </h2>

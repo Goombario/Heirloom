@@ -45,7 +45,7 @@ export default function MediaExportPreflightDialog({
 
   return (
     <Modal open onClose={onCancel} size="md" disableClose={busy} labelledBy={titleId} describedBy={descriptionId}>
-      <div className="bg-card rounded-2xl shadow-xl overflow-hidden">
+      <div className="bg-card rounded-panel shadow-xl overflow-hidden">
         <DialogHeader
           title={t('media_export_blocked_title')}
           titleId={titleId}
