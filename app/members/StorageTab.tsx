@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Badge, Card, DataTable, FilterChip, InlineDataError, ListToolbar, MobileRow, TablePanel, cx, type Column } from '@/app/components/ui';
+import { Badge, Card, ChoiceFilter, DataTable, InlineDataError, ListToolbar, MobileRow, TablePanel, cx, type Column } from '@/app/components/ui';
 import { useMenuKeyboard } from '@/app/components/ui/useMenuKeyboard';
 import { Ellipsis, HardDrive } from '@/lib/icons';
 import { formatMediaBytes } from '@/lib/media/format-bytes';
@@ -285,13 +285,11 @@ export function StorageTab({ members, overview, failed, meId, onRetry, onChangeL
         search={query}
         onSearchChange={setQuery}
         searchLabel={t('filter_placeholder')}
-        filters={(
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('filters_label')}>
-            <FilterChip label={t('filter_all')} count={rows.length} active={filter === 'all'} onClick={() => setFilter('all')} />
-            <FilterChip label={t('storage_filter_near')} count={counts.near} active={filter === 'near'} onClick={() => setFilter('near')} />
-            <FilterChip label={t('storage_filter_own')} count={counts.own} active={filter === 'own'} onClick={() => setFilter('own')} />
-          </div>
-        )}
+        filters={<ChoiceFilter<Filter> label={t('col_storage')} value={filter} all="all" onChange={setFilter} options={[
+          { value: 'all', label: t('filter_all'), count: rows.length },
+          { value: 'near', label: t('storage_filter_near'), count: counts.near },
+          { value: 'own', label: t('storage_filter_own'), count: counts.own },
+        ]} />}
         action={<span className="text-meta text-text-muted">{t('storage_sorted')}</span>}
       />
       <TablePanel page={1} pageSize={Math.max(1, shown.length)} total={shown.length} onPage={() => {}}>

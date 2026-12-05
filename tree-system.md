@@ -691,4 +691,4 @@ All labels stay constant pixel size across zoom levels (values divided by zoom).
 | `/api/tree` | GET | Main tree page |
 | `/api/people/:id` | GET, PUT | PersonSidebar |
 | `/api/media?personId=` | GET | PersonSidebar (photo) |
-| `/api/relationship?person1=&person2=` | GET | `app/relationship/page.tsx` (Relationship Calculator) |
+| `/api/relationship?person1=&person2=` | GET | `app/tree/useTreeRelate.ts` (the tree's relate card) |

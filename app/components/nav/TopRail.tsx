@@ -42,10 +42,10 @@ export default function TopRail({ onOpenDrawer, drawerOpen }: { onOpenDrawer: ()
       <div className="mx-auto w-full max-w-[1240px] px-4 md:px-[28px]">
         <div className="flex items-center justify-between gap-4 h-14">
           <div className="flex items-center min-w-0">
-            {/* Mobile menu: opens the left slide-over drawer (desktop uses DesktopNav) */}
+            {/* Below lg: the menu opens the left slide-over drawer. From lg, DesktopNav. */}
             <button onClick={onOpenDrawer} aria-label={t('toggle_menu')} title={t('toggle_menu')}
               aria-expanded={drawerOpen} aria-controls="mobile-nav-drawer"
-              className="md:hidden h-11 w-11 -ml-1.5 mr-0.5 flex items-center justify-center rounded-lg text-white/90 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+              className="lg:hidden h-11 w-11 -ml-1.5 mr-0.5 flex items-center justify-center rounded-lg text-white/90 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
               <Menu className="w-[22px] h-[22px]" aria-hidden="true" />
             </button>
             <GuardedLink href="/" className="font-bold text-xl mr-4 lg:mr-8 hover:opacity-80 transition-opacity serif shrink-0">
@@ -81,10 +81,6 @@ export default function TopRail({ onOpenDrawer, drawerOpen }: { onOpenDrawer: ()
             <div className="hidden md:block"><UserMenu /></div>
           </div>
         </div>
-        {/* md–lg: the labelled destinations don't fit beside the controls in any
-            locale, so they take a row of their own rather than shrinking to icons
-            (#806). --nav-h accounts for the extra row at these widths. */}
-        <DesktopNav className="hidden md:flex lg:hidden h-10 -mt-1 pb-1 -mx-2" />
       </div>
     </nav>
   );

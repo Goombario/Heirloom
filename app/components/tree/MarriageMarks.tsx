@@ -45,7 +45,7 @@ export function MarriageRings({ data, bar = false }: { data: FlowNodeData; bar?:
   return (
     <>
       {data.marriageRings.map((m) => (
-        <Mark key={m.n} m={m} kind="ring" bar={bar} shape={!!data.colorblindMode} dim={data.activeMark !== undefined && m.n !== data.activeMark} />
+        <Mark key={m.n} m={m} kind="ring" bar={bar} shape={!!data.colorblindMode} dim={data.activeMark !== undefined ? m.n !== data.activeMark : !!(data.mutePartners && m.childless)} />
       ))}
     </>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import MediaImg from '@/app/components/MediaImg';
-import { Button, FilterChip, IconButton, RecordMenu, SelectField, cx, fieldClass } from '@/app/components/ui';
+import { Button, ChoiceFilter, IconButton, RecordMenu, SelectField, cx, fieldClass } from '@/app/components/ui';
 import { ChevronDown, PanelRightClose, Paperclip, Quote, X } from '@/lib/icons';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import type { CaseComment, CaseLead } from '@/lib/db/schema';
@@ -101,7 +101,8 @@ export function WorkspaceJournal({ cd, leads, openLeadId, onCollapse }: {
     };
 
     return (
-        <section aria-labelledby="journal-title" className="grid gap-4 pt-2">
+        // grid-cols-1 is minmax(0, 1fr): a long lead name wraps instead of widening the pane past its edge.
+        <section aria-labelledby="journal-title" className="grid grid-cols-1 gap-4 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                     {onCollapse && (
@@ -120,10 +121,9 @@ export function WorkspaceJournal({ cd, leads, openLeadId, onCollapse }: {
                         ]} />
                 </label>
             </div>
-            <div role="group" aria-label={t('entry_types')} className="flex flex-wrap gap-1.5">
-                {TYPES.map((k) => (
-                    <FilterChip key={k} active={type === k} count={comments.filter((c) => entryShown(c, shownLead, k)).length} onClick={() => setType(k)}>{t(`type_${k}`)}</FilterChip>
-                ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+                <ChoiceFilter<EntryType> label={t('entry_types')} size="sm" value={type} all="all" onChange={setType}
+                    options={TYPES.map((k) => ({ value: k, label: t(`type_${k}`), count: comments.filter((c) => entryShown(c, shownLead, k)).length }))} />
             </div>
 
             {canEdit && caseData.Status !== 'closed' && (
@@ -164,13 +164,13 @@ export function WorkspaceJournal({ cd, leads, openLeadId, onCollapse }: {
                             className="inline-flex items-center gap-1.5 h-7 rounded-btn border border-border bg-card px-2.5 text-meta text-text-secondary cursor-pointer hover:bg-hover-surface focus-ring">
                             <Quote className="w-3.5 h-3.5" aria-hidden="true" />{t('cite')}
                         </button>
-                        {/* Filed under (fix 07): a checkbox menu that drops down beside Photo and Cite. */}
-                        <span className="relative min-w-0" ref={filedRef}>
+                        {/* Filed under (fix 07): a checkbox menu that drops down under Photo and Cite.
+                            It takes its own row and its label wraps, so a long lead name stays in the pane. */}
+                        <span className="relative basis-full min-w-0" ref={filedRef}>
                             <button type="button" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}
-                                className="inline-flex min-w-0 max-w-full items-center gap-1 h-7 rounded-full bg-surface-2 px-2.5 text-meta text-text cursor-pointer focus-ring">
-                                <span className="text-text-muted shrink-0">{t('filed_under')}</span>
-                                <span className="truncate font-medium">{filedLabel(filed)}</span>
-                                <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                className="inline-flex min-w-0 max-w-full items-start gap-1 min-h-7 py-1 rounded-card bg-surface-2 px-2.5 text-meta text-text text-left cursor-pointer focus-ring">
+                                <span className="min-w-0 break-words"><span className="text-text-muted">{t('filed_under')}</span> <span className="font-medium">{filedLabel(filed)}</span></span>
+                                <ChevronDown className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
                             </button>
                             {choosing && (
                                 <fieldset className="journal-filed__menu" onKeyDown={(e) => { if (e.key === 'Escape') setChoosing(false); }}>

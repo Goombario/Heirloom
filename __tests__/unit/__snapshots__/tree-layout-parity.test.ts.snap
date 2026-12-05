@@ -210,6 +210,7 @@ exports[`horizontal orientation > descendants — transposed bar layout snapshot
     {
       "dash": undefined,
       "data": {
+        "childless": true,
         "couple": [
           1,
           4,
@@ -613,6 +614,7 @@ exports[`tree layout parity > descendants mode — multi-spouse colors, sorting,
     {
       "dash": undefined,
       "data": {
+        "childless": true,
         "couple": [
           1,
           4,

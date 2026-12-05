@@ -55,10 +55,15 @@ describe('WorkspaceJournal (#58)', () => {
 
     it('filters by entry type', () => {
         journal();
-        fireEvent.click(screen.getByRole('button', { name: /^Findings/ }));
+        const pick = (name: RegExp) => {
+            fireEvent.click(screen.getByRole('combobox', { name: 'Entry types' }));
+            fireEvent.click(screen.getByRole('option', { name }));
+        };
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+        pick(/^Findings/);
         expect(within(list()).getAllByRole('listitem')).toHaveLength(1);
         expect(list()).toHaveTextContent('St Mary register');
-        fireEvent.click(screen.getByRole('button', { name: /^Notes/ }));
+        pick(/^Notes/);
         expect(list()).toHaveTextContent('Parish books start in 1880');
         expect(list()).not.toHaveTextContent('St Mary register');
     });

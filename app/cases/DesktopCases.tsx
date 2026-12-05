@@ -172,7 +172,8 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
                 <CoverBand
                     variant="short"
                     eyebrow={treeName}
-                    title={tNav('research')}
+                    // Research is still being tested: the title says so (beta).
+                    title={<>{tNav('research')} <span className="text-md font-normal opacity-75">{t('beta')}</span></>}
                     meta={loading
                         ? <span className="skeleton inline-block h-3 w-48 rounded-[4px] opacity-40" aria-hidden="true" />
                         : rows.length !== total ? t('count_of', { filtered: rows.length, total }) : t('cases_count', { count: total })}

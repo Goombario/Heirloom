@@ -54,9 +54,13 @@ describe('Admin Storage tab (#288, #292)', () => {
 
   it('filters to people near their limit and to own limits', () => {
     wrap(<StorageTab members={members} overview={overview} failed={false} meId={1} onRetry={() => {}} onChangeLimit={() => {}} onChangeDefault={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: /Near limit/ }));
+    // The tables' Filters button: the choices, with counts, in its popover.
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storage' }));
+    fireEvent.click(screen.getByRole('option', { name: /^Near limit/ }));
     expect(screen.getAllByRole('row')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: /Own limit/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Storage' }));
+    fireEvent.click(screen.getByRole('option', { name: /^Own limit/ }));
     expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 

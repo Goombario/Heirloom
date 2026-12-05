@@ -74,7 +74,7 @@ export function MobileCases(p: MobileCasesProps) {
         : p.statusFilter === 'closed' ? t('filter_closed') : tm('open');
 
     return (
-        <PageShell topBar={<MobileListHeader title={t('title')} />} contentClassName="max-md:p-0!" busy={p.phase === 'loading'}>
+        <PageShell topBar={<MobileListHeader title={<>{t('title')} <span className="text-sm font-normal text-text-muted">{t('beta')}</span></>} />} contentClassName="max-md:p-0!" busy={p.phase === 'loading'}>
             <MobileListFilters value={p.search} onChange={p.onSearch} placeholder={tm('filter_cases')}>
                 {status('in_progress', t('filter_in_progress'), p.counts.inProgress)}
                 {status('on_hold', t('filter_on_hold'), p.counts.onHold)}

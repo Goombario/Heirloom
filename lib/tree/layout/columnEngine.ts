@@ -522,9 +522,13 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         const partnerCard = rawNodes[rawNodes.length - 1];
         partnerCards.push(partnerCard);
 
+        // Whether this marriage has a child shown here: a childless one's line and
+        // ring fade with its partner under Display › Fade partners.
+        // Upward charts' d3 children are parents, so only a downward chart can say.
+        const hasChild = orientation !== 'down' || (node.children ?? []).some((c) => c.data.otherParentId === sp.id);
         // A join for each marriage with a child shown here (#304, downward
         // trees). It sits on this marriage's lane.
-        if (orientation === 'down' && (node.children ?? []).some((c) => c.data.otherParentId === sp.id)) {
+        if (orientation === 'down' && hasChild) {
           const id = `join-${pending.size}-${joinOf.size}`;
           joinOf.set(id, { main: mainId, n: idx + 1 });
           const lane = laneOf(personData.spouses, sp);
@@ -561,7 +565,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
         // arrives, so a line running behind an earlier partner's card can't read
         // as that partner's marriage.
         if (totalSpouses > 1 && ownIdx >= 0) {
-          const mark = { n: ownIdx + 1, color: connectorColor, lane: laneOf(personData.spouses, sp) };
+          const mark = { n: ownIdx + 1, color: connectorColor, lane: laneOf(personData.spouses, sp), ...(hasChild ? {} : { childless: true }) };
           if (idx === 0) {
             // The partner beside the person: one mark in the gap between the two
             // cards, not a ring and a badge that touched (or overlapped, at Tight
@@ -581,7 +585,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           target: spouseIds[idx],
           type: 'spouse',
           style: { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' },
-          data: { spouseIndex: 0, totalSpouses: 1 },
+          data: { spouseIndex: 0, totalSpouses: 1, ...(hasChild ? {} : { childless: true }) },
           sourceHandle: 'right',
           targetHandle: 'left',
         } : {
@@ -592,7 +596,7 @@ export function computeColumnLayout(rootNode: TreeNode, opts: ColumnLayoutOption
           style: onStepLine
             ? { stroke: 'var(--color-tree-edge)', strokeWidth: 2, strokeDasharray: '5,5' }
             : { stroke: connectorColor, strokeWidth: 2 },
-          data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses, ...(totalSpouses > 1 ? { couple: [personData.id, sp.id] as [number, number] } : {}) },
+          data: { spouseIndex: ownSpouses(personData.spouses).indexOf(sp), totalSpouses, ...(totalSpouses > 1 ? { couple: [personData.id, sp.id] as [number, number] } : {}), ...(hasChild ? {} : { childless: true }) },
           sourceHandle: 'right',
           targetHandle: 'left',
         });

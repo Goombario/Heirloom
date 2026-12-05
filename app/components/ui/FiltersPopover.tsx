@@ -12,10 +12,14 @@ import { cx } from './cx';
  * toolbar then shows only the active filters, as chips. People, Families and
  * Research share it so the three lists filter the same way.
  */
-export function FiltersPopover({ count, children }: {
+export function FiltersPopover({ count, children, size = 'md', align = 'start' }: {
   /** Active filters, shown on the button. */
   count: number;
   children: React.ReactNode;
+  /** The button's control height: `sm` in a compact pane such as the case journal. */
+  size?: 'sm' | 'md';
+  /** Which edge the panel lines up with: `end` for a button near the right of a narrow pane. */
+  align?: 'start' | 'end';
 }) {
   const t = useTranslations('common');
   const [open, setOpen] = useState(false);
@@ -42,7 +46,7 @@ export function FiltersPopover({ count, children }: {
       <Button
         ref={buttonRef}
         variant="outline"
-        size="md"
+        size={size}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-haspopup="dialog"
@@ -61,7 +65,7 @@ export function FiltersPopover({ count, children }: {
           role="dialog"
           aria-label={t('filters_button')}
           // A popover, like the person finder's: the card look is its surface, not a Card.
-          className={cx('list-filters absolute left-0 top-full z-50 mt-1.5 w-[380px] max-w-[calc(100vw-32px)] p-4 grid gap-3.5 rounded-card',
+          className={cx('list-filters absolute top-full', align === 'end' ? 'right-0' : 'left-0', 'z-50 mt-1.5 w-[380px] max-w-[calc(100vw-32px)] p-4 grid gap-3.5 rounded-card',
             'border border-border bg-card shadow-[var(--shadow-lg)]')}
           onKeyDown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('[role="combobox"][aria-expanded="true"]')) { e.stopPropagation(); close(); } }}
         >

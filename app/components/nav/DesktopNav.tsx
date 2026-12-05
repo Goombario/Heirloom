@@ -12,8 +12,9 @@ import { useTree } from '@/app/contexts/TreeContext';
 import { useCachedResource } from '@/app/components/useCachedResource';
 import { getDataClient } from '@/lib/data';
 
-/** `className` places the bar: TopRail renders it inline from `lg` and on its own
- *  row between `md` and `lg`, where the labels don't fit beside the controls (#806). */
+/** `className` places the bar: TopRail renders it inline from `lg`. Below `lg` the
+ *  labels don't fit beside the controls (#806), so the menu button opens the drawer
+ *  instead of the bar taking a second row. */
 export default function DesktopNav({ className }: { className: string }) {
   const pathname = usePathname();
   const t = useTranslations('nav');

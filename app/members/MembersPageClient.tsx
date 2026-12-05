@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
 import {
-  Badge, Button, CopperPill, CoverBand, DataTable, EmptyState, FilterChip, InlineDataError, ListToolbar, MobileListHeader, PageShell,
+  Badge, Button, CopperPill, CoverBand, DataTable, EmptyState, ChoiceFilter, InlineDataError, ListToolbar, MobileListHeader, PageShell,
   SegmentedControl, TablePanel, showErrorToast, showSuccessToast, type Column,
 } from '@/app/components/ui';
 import { useTree } from '@/app/contexts/TreeContext';
@@ -378,12 +378,12 @@ export default function MembersPageClient() {
               onSearchChange={setDeskQuery}
               searchLabel={t('filter_placeholder')}
               action={<Button variant="primary" icon={<Plus className="w-4 h-4" aria-hidden="true" />} onClick={() => setInviting(true)}>{t('invite')}</Button>}
-              filters={<div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('filters_label')}>
-              <FilterChip label={t('filter_all')} count={members.length} active={status === 'all'} onClick={() => setStatus('all')} />
-              <FilterChip label={t('status_active')} count={counts.active} active={status === 'active'} onClick={() => setStatus('active')} />
-              <FilterChip label={t('status_invited')} count={counts.invited} active={status === 'invited'} onClick={() => setStatus('invited')} />
-              <FilterChip label={t('status_revoked')} count={counts.revoked} active={status === 'revoked'} onClick={() => setStatus('revoked')} />
-              </div>}
+              filters={<ChoiceFilter<StatusFilter> label={t('col_status')} value={status} all="all" onChange={setStatus} options={[
+                { value: 'all', label: t('filter_all'), count: members.length },
+                { value: 'active', label: t('status_active'), count: counts.active },
+                { value: 'invited', label: t('status_invited'), count: counts.invited },
+                { value: 'revoked', label: t('status_revoked'), count: counts.revoked },
+              ]} />}
             />
             <TablePanel page={1} pageSize={Math.max(1, shown.length)} total={shown.length} onPage={() => {}}>
               <DataTable

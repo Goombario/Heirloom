@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ActionLink, AvatarStack, Button, FilterChip, SectionHeader, SegmentedControl } from '@/app/components/ui';
+import { ActionLink, AvatarStack, Button, ChoiceFilter, SectionHeader, SegmentedControl } from '@/app/components/ui';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { initialsFromName } from '@/lib/utils/initials';
 import { useLanguage } from '@/app/components/LanguageProvider';
@@ -256,11 +256,11 @@ export function WhatHappened({ links, people = [], placeId, placeName, treeId, c
                 </p>
             ) : view === 'decade' ? (
                 <>
-                    <div className="flex flex-wrap gap-2 mt-1.5 mb-1" role="group" aria-label={t('chips_label')}>
-                        <FilterChip active={chip === 'all'} count={records.length} onClick={() => setChip('all')}>{t('chip_all')}</FilterChip>
-                        {(Object.keys(CHIP_GROUPS) as ChipGroup[]).filter((g) => counts.has(g)).map((g) => (
-                            <FilterChip key={g} active={chip === g} count={counts.get(g)} onClick={() => setChip(g)}>{t(`chip_${g}`)}</FilterChip>
-                        ))}
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5 mb-1">
+                        <ChoiceFilter<ChipGroup | 'all'> label={t('chips_label')} value={chip} all="all" onChange={setChip} options={[
+                            { value: 'all', label: t('chip_all'), count: records.length },
+                            ...(Object.keys(CHIP_GROUPS) as ChipGroup[]).filter((g) => counts.has(g)).map((g) => ({ value: g, label: t(`chip_${g}`), count: counts.get(g) })),
+                        ]} />
                     </div>
                     <p className="m-0 mt-2 text-meta text-text-muted">{t('oldest_first')}</p>
                     <div>

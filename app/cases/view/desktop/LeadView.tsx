@@ -100,9 +100,22 @@ export function LeadView({ summary, findings, facts = [], requests, comments, se
 
     return (
         <article aria-labelledby="lead-title" className="grid gap-6">
-            <header className="flex flex-wrap items-start gap-4">
-                <div className="grid gap-2 min-w-0 flex-1">
+            {/* The actions get their own row above the question, so a long question has the full width. */}
+            <header className="grid gap-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <p className="eyebrow m-0">{t('lead')}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canEdit && !settled && undecided === 0 && records.length + nothing.length > 0 && (
+                            <Button variant="outline" icon={<Check className="w-4 h-4" aria-hidden="true" />} onClick={onSettle} disabled={busy}>{t('settle_lead')}</Button>
+                        )}
+                        {canEdit && settled && (
+                            <Button variant="outline" icon={<RotateCcw className="w-4 h-4" aria-hidden="true" />} onClick={onReopen} disabled={busy}>{t('reopen_lead')}</Button>
+                        )}
+                        {!settled && actions}
+                        <RecordMenu recordName={lead.Question} items={menu} />
+                    </div>
+                </div>
+                <div className="grid gap-2 min-w-0">
                     <h2 id="lead-title" className="title m-0 serif text-text break-words">{lead.Question}</h2>
                     <div className="flex flex-wrap items-center gap-3 text-sm text-text-muted">
                         <LeadStatusChip status={status} />
@@ -126,16 +139,6 @@ export function LeadView({ summary, findings, facts = [], requests, comments, se
                             })}
                         </ul>
                     )}
-                </div>
-                <div className="flex items-center gap-2">
-                    {canEdit && !settled && undecided === 0 && records.length + nothing.length > 0 && (
-                        <Button variant="outline" icon={<Check className="w-4 h-4" aria-hidden="true" />} onClick={onSettle} disabled={busy}>{t('settle_lead')}</Button>
-                    )}
-                    {canEdit && settled && (
-                        <Button variant="outline" icon={<RotateCcw className="w-4 h-4" aria-hidden="true" />} onClick={onReopen} disabled={busy}>{t('reopen_lead')}</Button>
-                    )}
-                    {!settled && actions}
-                    <RecordMenu recordName={lead.Question} items={menu} />
                 </div>
             </header>
 

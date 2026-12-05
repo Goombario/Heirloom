@@ -42,7 +42,7 @@ const titles = () => screen.getAllByRole('row').slice(1).map((r) => within(r).ge
 describe('the Research list on desktop (#59)', () => {
     it('lists every case as a row, closed ones included, newest activity first', () => {
         renderList();
-        expect(screen.getByRole('heading', { level: 1, name: 'Research' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Research (beta)' })).toBeInTheDocument();
         expect(screen.getByText('3 cases in this tree')).toBeInTheDocument();
         expect(titles()).toEqual(['Where was Bert baptised?', 'Who were Ada’s parents?', 'Did Cora emigrate?']);
         expect(screen.queryByText('Closed recently')).not.toBeInTheDocument();

@@ -56,13 +56,24 @@ export interface PageShellProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 }
 
 /**
- * Publishes the classic scrollbar's width as `--sbw` on the root, so the
+ * Publishes as `--sbw` on the root how much wider `100vw` is than the page, so the
  * full-bleed band (`CoverBand`) stops at the scrollbar instead of running under it.
+ * It measures what `100vw` resolves to rather than taking the scrollbar's width:
+ * Chrome now leaves the root's `overflow-y: scroll` gutter out of `vw` while Firefox
+ * still counts it, and subtracting the scrollbar from a `vw` that already excluded
+ * it left the band short of both edges in Chrome.
  */
 function useScrollbarWidth() {
   useEffect(() => {
     const root = document.documentElement;
-    const measure = () => root.style.setProperty('--sbw', `${Math.max(0, window.innerWidth - root.clientWidth)}px`);
+    const measure = () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;top:0;left:0;width:100vw;height:0;visibility:hidden;pointer-events:none';
+      document.body.appendChild(probe);
+      const vw = probe.offsetWidth;
+      probe.remove();
+      root.style.setProperty('--sbw', `${Math.max(0, vw - root.clientWidth)}px`);
+    };
     measure();
     window.addEventListener('resize', measure);
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);

@@ -448,7 +448,6 @@ function SmallSheets({ p, which, onClose, onPhotos }: { p: MobileImportExportPro
             <Sheet open={which === 'help'} onClose={onClose} title={t('about_files')}>
                 <div className="-mx-4 -mt-3 pb-2">
                     <Eyebrow>{ti('help_version_title')}</Eyebrow><p className="m-0 px-4 text-sm leading-normal text-text-secondary">{ti('help_version')}</p>
-                    <Eyebrow>{ti('help_size_title')}</Eyebrow><p className="m-0 px-4 text-sm leading-normal text-text-secondary">{ti('help_size')}</p>
                     <Eyebrow>{ti('help_safety_title')}</Eyebrow><p className="m-0 px-4 text-sm leading-normal text-text-secondary">{ti('help_safety')}</p>
                     <Eyebrow>{ti('help_merge_title')}</Eyebrow><p className="m-0 px-4 text-sm leading-normal text-text-secondary">{ti('help_merge')}</p>
                     <Eyebrow>{ti('zip_structure')}</Eyebrow>{zipTree}
