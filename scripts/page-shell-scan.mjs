@@ -233,7 +233,8 @@ async function scanViewport(browser, viewport) {
 
 // #806 (T-1, T-2): at 768 every top-level destination shows its name (no
 // icon-only nav), and the People and Families tables fit without scrolling
-// sideways. The empty state has no rows to overflow, so this one stage restores
+// sideways. Below lg the destinations live in the menu drawer, not the top bar,
+// so the check opens the menu and reads the drawer's links. The empty state has no rows to overflow, so this one stage restores
 // the synthetic fixture into its own browser context first.
 const TABLET_VIEWPORT = { width: 768, height: 1024 };
 const TABLET_FIXTURE = fileURLToPath(new URL('../test-fixtures/synthetic.hlbak', import.meta.url));
@@ -273,10 +274,15 @@ async function scanTablet(browser) {
       }
       let m;
       try {
+        // The menu button opens the drawer: below lg it is the nav's only way to
+        // the destinations, so it must be there and must list them all, labelled.
+        await page.locator('nav.app-nav button[aria-controls="mobile-nav-drawer"]').click({ timeout: NAV_TIMEOUT_MS });
+        const drawer = page.locator('#mobile-nav-drawer');
+        await drawer.waitFor({ state: 'visible', timeout: NAV_TIMEOUT_MS });
         m = await page.evaluate((destinations) => {
           const table = document.querySelector('main table');
           const wrap = table.parentElement;
-          const nav = document.querySelector('nav.app-nav');
+          const nav = document.getElementById('mobile-nav-drawer');
           const shown = (el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
           const links = [...nav.querySelectorAll('a[href]')]
             .filter((a) => shown(a) && destinations.includes(new URL(a.href).pathname));
@@ -287,6 +293,8 @@ async function scanTablet(browser) {
             unlabelled: links.filter((a) => !a.innerText.trim()).map((a) => new URL(a.href).pathname),
           };
         }, TABLET_NAV_DESTINATIONS);
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden', timeout: NAV_TIMEOUT_MS });
       } catch (e) {
         problems.push(`768 ${route}: could not measure the nav and table — ${String(e.message).split('\n')[0]}`);
         continue;
