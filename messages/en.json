@@ -3940,6 +3940,7 @@
       "end_year": "End year",
       "year": "Year",
       "birth_year": "Birth year",
+      "place": "Place",
       "district": "District",
       "county": "County",
       "province": "Province"
@@ -4024,6 +4025,46 @@
         "coverage": "Every Canadian census from 1825 to 1931",
         "searches": "Census search",
         "note": "Free, no account. Copy the details into its census search"
+      },
+      "freereg": {
+        "coverage": "Parish registers of England, Wales and Scotland, partly transcribed",
+        "searches": "{kind, select, birth {Baptisms} marriage {Marriages} other {Burials}}",
+        "note": "Free volunteer index. Copy the details into its search form"
+      },
+      "probatesearch": {
+        "coverage": "England and Wales probate calendar, from 1858",
+        "searches": "Wills and probate",
+        "note": "Free to search. Copy the details into its search form"
+      },
+      "ellisisland": {
+        "coverage": "Passenger lists of arrivals at the port of New York",
+        "searches": "Passenger lists",
+        "note": "Free, no account. Copy the details into its search form"
+      },
+      "manitobavitals": {
+        "coverage": "Manitoba births over 100 years ago, marriages over 80 and deaths over 70",
+        "searches": "{kind, select, birth {Birth registrations} marriage {Marriage registrations} other {Death registrations}}",
+        "note": "Free, no account. Copy the details into its search form"
+      },
+      "bcarchives": {
+        "coverage": "British Columbia births, marriages, deaths and baptisms",
+        "searches": "{kind, select, birth {Birth registrations} marriage {Marriage registrations} other {Death registrations}}",
+        "note": "Free, no account. Copy the details into its search form"
+      },
+      "panb": {
+        "coverage": "New Brunswick vital statistics, cemetery and other name indexes",
+        "searches": "Name indexes",
+        "note": "Free, no account. Copy the details into its search form"
+      },
+      "digitalarkivet": {
+        "coverage": "Norwegian censuses, church books, emigration and probate records",
+        "searches": "Transcribed records",
+        "note": "Free, no account. Copy the details into its search form"
+      },
+      "geneteka": {
+        "coverage": "Polish parish and civil registers, indexed by volunteers",
+        "searches": "{kind, select, birth {Births} marriage {Marriages} other {Deaths}}",
+        "note": "Free volunteer index. Copy the details into its search form"
       }
     },
     "cite_from": "Add a source from {site}",

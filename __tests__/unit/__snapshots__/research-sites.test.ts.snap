@@ -11,7 +11,26 @@ exports[`site searches for fixture facts (#1026) > birth about 1868 in Kent, Eng
   "  end_year: 1873",
   "  district: Maidstone",
   "  county: Kent",
+  "freereg https://www.freereg.org.uk/search_queries/new",
+  "  type: Baptism",
+  "  surname: Hollis",
+  "  given_names: Edith",
+  "  start_year: 1863",
+  "  end_year: 1873",
+  "  county: Kent",
   "internetarchive https://archive.org/search?query=%22Edith+Hollis%22+Maidstone&sin=TXT",
+]
+`;
+
+exports[`site searches for fixture facts (#1026) > birth in 1870 in Bergen, Norway 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.birthLikeDate.from=1869&q.birthLikeDate.to=1871&q.birthLikePlace=Bergen%2C+Hordaland%2C+Norway",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Bergen&sin=TXT",
+  "digitalarkivet https://www.digitalarkivet.no/en/search/persons/advanced",
+  "  given_names: John",
+  "  surname: MacLeod",
+  "  birth_year: 1876",
+  "  year: 1870",
 ]
 `;
 
@@ -20,6 +39,21 @@ exports[`site searches for fixture facts (#1026) > birth in 1880 in Cork, Irelan
   "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.birthLikeDate.from=1879&q.birthLikeDate.to=1881&q.birthLikePlace=Cork%2C+County+Cork%2C+Ireland",
   "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Cork&sin=TXT",
   "irishgenealogy https://www.irishgenealogy.ie/search/?church-or-civil=all&firstname=John&lastname=MacLeod&location=Co.+Cork&yearStart=1879&yearEnd=1881&event-birth=1&event-baptism=1",
+]
+`;
+
+exports[`site searches for fixture facts (#1026) > birth in 1885 in Winnipeg, Manitoba 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.birthLikeDate.from=1884&q.birthLikeDate.to=1886&q.birthLikePlace=Winnipeg%2C+Manitoba%2C+Canada",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Winnipeg&sin=TXT",
+  "lac https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Result?ST=STAD&DataSource=Genealogy&DataSourceSel=Genealogy&q_type_1=q&q_1=John+MacLeod",
+  "canadiana https://www.canadiana.ca/search?q0.0=%22John+MacLeod%22",
+  "manitobavitals https://vitalstats.gov.mb.ca/Query.php",
+  "  type: Births",
+  "  surname: MacLeod",
+  "  given_names: John",
+  "  place: Winnipeg",
+  "  year: 1885",
 ]
 `;
 
@@ -92,6 +126,41 @@ exports[`site searches for fixture facts (#1026) > death in 1917 in Halifax, Nov
 ]
 `;
 
+exports[`site searches for fixture facts (#1026) > death in 1920 in Saint John, New Brunswick 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.deathLikeDate.from=1919&q.deathLikeDate.to=1921&q.deathLikePlace=Saint+John%2C+New+Brunswick%2C+Canada&q.birthLikeDate.from=1875&q.birthLikeDate.to=1877",
+  "findagrave https://www.findagrave.com/memorial/search?firstname=John&lastname=MacLeod&birthyear=1876&birthyearfilter=1&deathyear=1920&deathyearfilter=1&location=Saint+John%2C+New+Brunswick%2C+Canada",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Saint+John&sin=TXT",
+  "lac https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Result?ST=STAD&DataSource=Genealogy&DataSourceSel=Genealogy&q_type_1=q&q_1=John+MacLeod",
+  "canadiana https://www.canadiana.ca/search?q0.0=%22John+MacLeod%22",
+  "cvwm https://www.veterans.gc.ca/en/remembrance/memorials/canadian-virtual-war-memorial?field_surname=MacLeod&field_given_names=John",
+  "panb https://archives2.gnb.ca/Search/FEDS/Default.aspx?culture=en-CA",
+  "  surname: MacLeod",
+  "  given_names: John",
+  "  start_year: 1919",
+  "  end_year: 1921",
+]
+`;
+
+exports[`site searches for fixture facts (#1026) > death in 1931 in Kent, England, for probate 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=Edith+May&q.surname=Ashby&q.sex=Female&q.deathLikeDate.from=1930&q.deathLikeDate.to=1932&q.deathLikePlace=Maidstone%2C+Kent%2C+England&q.birthLikeDate.from=1863&q.birthLikeDate.to=1873&q.spouseGivenName=Walter+James&q.spouseSurname=Ashby",
+  "findagrave https://www.findagrave.com/memorial/search?firstname=Edith&middlename=May&lastname=Ashby&birthyear=1868&birthyearfilter=5&deathyear=1931&deathyearfilter=1&location=Maidstone%2C+Kent%2C+England",
+  "freebmd https://www.freebmd.org.uk/cgi/search.pl",
+  "  type: Deaths",
+  "  surname: ASHBY",
+  "  given_names: Edith",
+  "  start_year: 1930",
+  "  end_year: 1932",
+  "  district: Maidstone",
+  "  county: Kent",
+  "probatesearch https://probatesearch.service.gov.uk/",
+  "  surname: Ashby",
+  "  year: 1931",
+  "internetarchive https://archive.org/search?query=%22Edith+Ashby%22+Maidstone&sin=TXT",
+]
+`;
+
 exports[`site searches for fixture facts (#1026) > death in 1975 in Boston, USA, after Chronicling America 1`] = `
 [
   "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.deathLikeDate.from=1974&q.deathLikeDate.to=1976&q.deathLikePlace=Boston%2C+Suffolk%2C+Massachusetts%2C+USA&q.birthLikeDate.from=1875&q.birthLikeDate.to=1877",
@@ -120,6 +189,19 @@ exports[`site searches for fixture facts (#1026) > immigration in 1905 to Halifa
 ]
 `;
 
+exports[`site searches for fixture facts (#1026) > immigration in 1907 to New York, USA 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.anyDate.from=1906&q.anyDate.to=1908&q.anyPlace=New+York%2C+New+York%2C+USA&q.birthLikeDate.from=1875&q.birthLikeDate.to=1877",
+  "chroniclingamerica https://www.loc.gov/collections/chronicling-america/?dl=page&searchType=advanced&ops=PHRASE&qs=John+MacLeod&start_date=1906-01-01&end_date=1908-12-31",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+New+York&sin=TXT",
+  "ellisisland https://www.statueofliberty.org/arrival-search/",
+  "  surname: MacLeod",
+  "  given_names: John",
+  "  year: 1907",
+  "  birth_year: 1876",
+]
+`;
+
 exports[`site searches for fixture facts (#1026) > marriage in 1890 in Kent, England 1`] = `
 [
   "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=Edith+May&q.surname=Hollis&q.sex=Female&q.marriageLikeDate.from=1889&q.marriageLikeDate.to=1891&q.marriageLikePlace=Maidstone%2C+Kent%2C+England&q.spouseGivenName=Walter+James&q.spouseSurname=Ashby",
@@ -132,7 +214,43 @@ exports[`site searches for fixture facts (#1026) > marriage in 1890 in Kent, Eng
   "  end_year: 1891",
   "  district: Maidstone",
   "  county: Kent",
+  "freereg https://www.freereg.org.uk/search_queries/new",
+  "  type: Marriage",
+  "  surname: Hollis",
+  "  given_names: Edith",
+  "  start_year: 1889",
+  "  end_year: 1891",
+  "  county: Kent",
   "internetarchive https://archive.org/search?query=%22Edith+Hollis%22+Maidstone&sin=TXT",
+]
+`;
+
+exports[`site searches for fixture facts (#1026) > marriage in 1895 in Kraków, Poland 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.marriageLikeDate.from=1894&q.marriageLikeDate.to=1896&q.marriageLikePlace=Krak%C3%B3w%2C+Ma%C5%82opolskie%2C+Poland&q.spouseGivenName=Mary&q.spouseSurname=Fraser",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Krak%C3%B3w&sin=TXT",
+  "geneteka https://geneteka.genealodzy.pl/index.php?op=gt&lang=eng",
+  "  type: Marriages",
+  "  surname: MacLeod",
+  "  given_names: John",
+  "  start_year: 1894",
+  "  end_year: 1896",
+]
+`;
+
+exports[`site searches for fixture facts (#1026) > marriage in 1910 in Victoria, British Columbia 1`] = `
+[
+  "familysearch https://www.familysearch.org/en/search/record/results?q.givenName=John&q.surname=MacLeod&q.sex=Male&q.marriageLikeDate.from=1909&q.marriageLikeDate.to=1911&q.marriageLikePlace=Victoria%2C+British+Columbia%2C+Canada&q.spouseGivenName=Mary&q.spouseSurname=Fraser",
+  "internetarchive https://archive.org/search?query=%22John+MacLeod%22+Victoria&sin=TXT",
+  "lac https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Result?ST=STAD&DataSource=Genealogy&DataSourceSel=Genealogy&q_type_1=q&q_1=John+MacLeod",
+  "canadiana https://www.canadiana.ca/search?q0.0=%22John+MacLeod%22",
+  "bcarchives https://search-collections.royalbcmuseum.bc.ca/Genealogy",
+  "  type: Marriages",
+  "  surname: MacLeod",
+  "  given_names: John",
+  "  place: Victoria",
+  "  start_year: 1909",
+  "  end_year: 1911",
 ]
 `;
 

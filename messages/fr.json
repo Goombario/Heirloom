@@ -3940,6 +3940,7 @@
       "end_year": "Année de fin",
       "year": "Année",
       "birth_year": "Année de naissance",
+      "place": "Lieu",
       "district": "District",
       "county": "Comté",
       "province": "Province"
@@ -4024,6 +4025,46 @@
         "coverage": "Tous les recensements canadiens de 1825 à 1931",
         "searches": "Recherche dans les recensements",
         "note": "Gratuit, sans compte. Recopiez les détails dans sa recherche de recensements"
+      },
+      "freereg": {
+        "coverage": "Registres paroissiaux d'Angleterre, du pays de Galles et d'Écosse, transcrits en partie",
+        "searches": "{kind, select, birth {Baptêmes} marriage {Mariages} other {Sépultures}}",
+        "note": "Index bénévole gratuit. Copiez les détails dans son formulaire de recherche"
+      },
+      "probatesearch": {
+        "coverage": "Registre des homologations d'Angleterre et du pays de Galles, depuis 1858",
+        "searches": "Testaments et homologations",
+        "note": "Recherche gratuite. Copiez les détails dans son formulaire de recherche"
+      },
+      "ellisisland": {
+        "coverage": "Listes des passagers arrivés au port de New York",
+        "searches": "Listes de passagers",
+        "note": "Gratuit, sans compte. Copiez les détails dans son formulaire de recherche"
+      },
+      "manitobavitals": {
+        "coverage": "Naissances au Manitoba d'il y a plus de 100 ans, mariages de plus de 80 ans et décès de plus de 70 ans",
+        "searches": "{kind, select, birth {Enregistrements de naissances} marriage {Enregistrements de mariages} other {Enregistrements de décès}}",
+        "note": "Gratuit, sans compte. Copiez les détails dans son formulaire de recherche"
+      },
+      "bcarchives": {
+        "coverage": "Naissances, mariages, décès et baptêmes de la Colombie-Britannique",
+        "searches": "{kind, select, birth {Enregistrements de naissances} marriage {Enregistrements de mariages} other {Enregistrements de décès}}",
+        "note": "Gratuit, sans compte. Copiez les détails dans son formulaire de recherche"
+      },
+      "panb": {
+        "coverage": "Statistiques de l'état civil, cimetières et autres index de noms du Nouveau-Brunswick",
+        "searches": "Index de noms",
+        "note": "Gratuit, sans compte. Copiez les détails dans son formulaire de recherche"
+      },
+      "digitalarkivet": {
+        "coverage": "Recensements, registres paroissiaux, émigrations et successions de Norvège",
+        "searches": "Documents transcrits",
+        "note": "Gratuit, sans compte. Copiez les détails dans son formulaire de recherche"
+      },
+      "geneteka": {
+        "coverage": "Registres paroissiaux et d'état civil de Pologne, indexés par des bénévoles",
+        "searches": "{kind, select, birth {Naissances} marriage {Mariages} other {Décès}}",
+        "note": "Index bénévole gratuit. Copiez les détails dans son formulaire de recherche"
       }
     },
     "cite_from": "Ajouter une source depuis {site}",

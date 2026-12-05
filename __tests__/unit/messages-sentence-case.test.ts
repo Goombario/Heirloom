@@ -19,6 +19,7 @@ const PROPER_NOUNS = new Set([
     'Downloads',
     // Countries and institutions the record sites name (#1026)
     'England', 'Wales', 'Congress', 'Australia', 'Canadian', 'Nova', 'Scotia', 'Dutch', 'Belgian',
+    'Scotland', 'Manitoba', 'British', 'Columbia', 'Norwegian', 'Polish',
     // Example places (#1185: "like Lemberg for Lviv")
     'Lemberg', 'Lviv',
     // Months (dates in examples)
@@ -51,6 +52,9 @@ const ALLOWED_KEYS = new Set([
     // "First World War", and the name of the site's own Genealogy filter.
     'research.sites.lac.coverage',
     'research.sites.lac.note',
+    // "New York" and "New Brunswick".
+    'research.sites.ellisisland.coverage',
+    'research.sites.panb.coverage',
     // Names the Data checks page in running text (#833).
     'dataChecks.open_in_data_checks',
     // #170: Google's policy names and account menu, verbatim.

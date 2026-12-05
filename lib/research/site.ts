@@ -47,7 +47,7 @@ export interface SiteParam extends ValueSpec {
 /** A form field's label, a message key under `research.fields`. */
 export type FormFieldLabel =
     | 'type' | 'surname' | 'given_names' | 'spouse_surname' | 'start_year' | 'end_year'
-    | 'year' | 'birth_year' | 'district' | 'county' | 'province';
+    | 'year' | 'birth_year' | 'place' | 'district' | 'county' | 'province';
 
 interface FormField extends ValueSpec {
     label: FormFieldLabel;

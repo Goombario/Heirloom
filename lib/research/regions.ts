@@ -35,6 +35,8 @@ export const COUNTRIES: CountryRegion[] = [
     { regions: ['NZ'], names: ['New Zealand', 'NZ', 'Aotearoa'] },
     { regions: ['NL'], names: ['Netherlands', 'The Netherlands', 'Nederland', 'Holland'] },
     { regions: ['BE'], names: ['Belgium', 'België', 'Belgique', 'Belgien'] },
+    { regions: ['NO'], names: ['Norway', 'Norge', 'Noreg'] },
+    { regions: ['PL'], names: ['Poland', 'Polska'] },
     {
         regions: ['CA'],
         names: ['Canada'],

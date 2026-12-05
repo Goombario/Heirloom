@@ -192,6 +192,13 @@ const FIXTURES: Record<string, Fixture> = {
     'death in 1890 in Leiden, Netherlands': { kind: 'death', date: '1890', place: 'Leiden, Zuid-Holland, Netherlands' },
     'burial in 1902 in Wellington, New Zealand, under a married name': { kind: 'burial', date: '1902', place: 'Wellington, New Zealand' },
     'occupation with no date in Dublin, Ireland': { kind: 'other', date: null, place: 'Dublin, Ireland' },
+    'death in 1931 in Kent, England, for probate': { kind: 'death', date: '14 FEB 1931', place: 'Maidstone, Kent, England' },
+    'immigration in 1907 to New York, USA': { kind: 'immigration', date: '1907', place: 'New York, New York, USA', person: 'john' },
+    'birth in 1885 in Winnipeg, Manitoba': { kind: 'birth', date: '1885', place: 'Winnipeg, Manitoba, Canada', person: 'john' },
+    'marriage in 1910 in Victoria, British Columbia': { kind: 'marriage', date: '1910', place: 'Victoria, British Columbia, Canada', person: 'john' },
+    'death in 1920 in Saint John, New Brunswick': { kind: 'death', date: '1920', place: 'Saint John, New Brunswick, Canada', person: 'john' },
+    'birth in 1870 in Bergen, Norway': { kind: 'birth', date: '1870', place: 'Bergen, Hordaland, Norway', person: 'john' },
+    'marriage in 1895 in Kraków, Poland': { kind: 'marriage', date: '1895', place: 'Kraków, Małopolskie, Poland', person: 'john' },
     'name with no given name': { kind: 'name', date: null, place: null, person: 'noGiven' },
 };
 
