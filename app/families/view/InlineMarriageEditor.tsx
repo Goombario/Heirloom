@@ -53,7 +53,6 @@ interface InlineMarriageEditorProps {
 export default function InlineMarriageEditor({ familyId, treeId, marriageDate, marriagePlace, marriagePlaceId = null, kindLabel, canDelete, relevantPersonIds, withMedia = true, onMediaChanged, sourcesSlot, ageHint, onCancel, onSaved }: InlineMarriageEditorProps) {
     const t = useTranslations('editFamily');
     const te = useTranslations('eventEdit');
-    const tc = useTranslations('common');
     const { ask, prompt } = useDiscardPrompt();
     const fieldId = useId();
     const [date, setDate] = useState(marriageDate ?? '');

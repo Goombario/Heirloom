@@ -78,7 +78,6 @@ export default function WhoIsThisModal({
                 aria-modal="true"
                 aria-labelledby="who-is-this-title"
                 aria-describedby="who-is-this-subtitle"
-                // eslint-disable-next-line no-restricted-syntax -- intentional modal-dialog surface (sized/positioned), not a content Card
                 className="flex flex-col bg-card text-text rounded-panel shadow-xl overflow-hidden md:my-auto"
                 style={{ width: 'min(420px, 100%)' }}
             >
