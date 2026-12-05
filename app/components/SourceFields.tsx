@@ -42,7 +42,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     return (
         <div className="mb-[22px]">
             <div className="mb-[10px]">
-                <h2 className="section serif text-md" style={{ margin: 0 }}>{title}</h2>
+                {/* The small uppercase label the other form dialogs use (#428 F7). */}
+                <h2 className="eyebrow m-0">{title}</h2>
                 {hint && <p className="muted text-meta mt-[2px]" style={{ marginBottom: 0 }}>{hint}</p>}
             </div>
             <Card>{children}</Card>
