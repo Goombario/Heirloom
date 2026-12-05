@@ -1906,7 +1906,9 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
   padding: 24px var(--bleed) 22px;
 }
 .cover--portrait .cover-band.hero-dark { padding-left: calc(var(--bleed) + var(--cover-portrait-w) + var(--cover-gap)); }
-.cover-band--short.hero-dark { min-height: 124px; align-items: flex-end; padding-block: 26px 22px; }
+/* 131px is the eyebrow + title + meta band, so a band without an eyebrow or a meta line
+   (Options, Library) is as tall as its neighbours (#427). */
+.cover-band--short.hero-dark { min-height: 131px; align-items: flex-end; padding-block: 26px 22px; }
 .cover-band--short .cover-band__title { font-size: 34px; line-height: 1.1; }
 .cover--short { margin-bottom: 20px; }
 .cover-band__eyebrow { color: rgba(255, 255, 255, 0.78); }
