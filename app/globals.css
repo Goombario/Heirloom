@@ -3304,11 +3304,8 @@ html[data-status-symbols="on"] .tree-compact-card[data-status-on] .tree-compact-
 .tree-relate-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--color-border); background: var(--color-card-alt); font-size: 12.5px; color: var(--color-text-muted); }
 .tree-relate-hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 12px; padding: 6px 8px 6px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-card); box-shadow: 0 4px 14px rgba(28, 25, 23, 0.12); font-size: 13px; color: var(--color-text); }
 .tree-relate-hint--quiet { padding: 6px 14px; color: var(--color-text-secondary); pointer-events: none; }
-/* Form dialogs (fix 10): joined segmented controls with dividers and a full-height
-   selected segment, and the date precision folded into the date field. */
-.form-dialog [role='radiogroup'][aria-orientation='horizontal'] { gap: 0; padding: 0; overflow: hidden; border-radius: 8px; }
-.form-dialog [role='radiogroup'][aria-orientation='horizontal'] > .segment-option { border-radius: 0; border-left: 1px solid var(--color-border); padding-inline: 12px; white-space: nowrap; flex: 1 1 auto; }
-.form-dialog [role='radiogroup'][aria-orientation='horizontal'] > .segment-option:first-child { border-left: 0; }
+/* Form dialogs (fix 10): the date precision folded into the date field. Their
+   segmented controls use the shared inset look, like every page (#428 F5). */
 .form-dialog .date-field-row { flex-wrap: nowrap; gap: 0; }
 /* A range: the joined "Between [date]" half, then "and [date]", which wraps under it when the dialog is narrow. */
 .form-dialog .date-field-row.is-range { flex-wrap: wrap; gap: 6px; }
