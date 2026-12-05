@@ -207,16 +207,16 @@ function NewCaseSheet({ open, treeId, onClose, onCreated }: { open: boolean; tre
             onSave={create} saveLabel={tm('create')} saveDisabled={!title.trim() || saving}>
             <div className="grid gap-5 pt-1">
                 <div className="grid gap-1.5">
-                    <label htmlFor={`${ids}-q`} className="text-meta font-semibold text-text-secondary">{t('field_title_label')}</label>
+                    <label htmlFor={`${ids}-q`} className="text-meta font-medium text-text-secondary">{t('field_title_label')}</label>
                     <input id={`${ids}-q`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('title_edit_placeholder')} autoComplete="off"
-                        className="w-full h-[46px] rounded-[10px] border border-border bg-surface px-3 text-md text-text input-nozoom focus-ring" />
+                        className={cx(fieldClass(), 'min-h-11 input-nozoom')} />
                 </div>
                 <div className="grid gap-1.5">
-                    <label htmlFor={`${ids}-b`} className="text-meta font-semibold text-text-secondary">
+                    <label htmlFor={`${ids}-b`} className="text-meta font-medium text-text-secondary">
                         {t('field_description_label')} <span className="font-normal text-text-muted">· {tm('optional')}</span>
                     </label>
                     <textarea id={`${ids}-b`} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('desc_edit_placeholder')} rows={5}
-                        className={cx(fieldClass(), 'min-h-[110px] text-md')} />
+                        className={cx(fieldClass(), 'min-h-[110px] py-2.5 input-nozoom')} />
                 </div>
                 <p className="m-0 text-meta text-text-muted">{tm('new_case_hint')}</p>
             </div>

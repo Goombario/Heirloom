@@ -7,7 +7,7 @@ import type { RepositoryWithCount, Source } from '@/lib/data/types';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { emptySourceForm, type SourceFormState } from '@/app/components/SourceFields';
-import { MobileListChip, MobileRow, RadioRow, cx, showChangeToast } from '@/app/components/ui';
+import { MobileListChip, MobileRow, RadioRow, cx, showChangeToast, fieldClass } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
 import { Landmark, Plus, Search, Trash2 } from '@/lib/icons';
 import { foldForSearch } from '@/lib/utils/search-fold';
@@ -92,9 +92,10 @@ function Body({ open, source, initialRepository, onClose, onSaved, canDelete = f
         }
     };
 
-    const field = 'w-full min-h-11 rounded-[10px] border border-border bg-surface px-3 text-md text-text placeholder:text-text-muted input-nozoom focus-ring';
+    // The same field chrome as the Add person sheet (#428 F8).
+    const field = cx(fieldClass(), 'min-h-11 input-nozoom');
     const label = (text: string, optional = true) => (
-        <span className="text-meta font-semibold text-text-secondary">
+        <span className="text-meta font-medium text-text-secondary">
             {text}{optional && <span className="font-normal text-text-muted"> · {tm('optional')}</span>}
         </span>
     );
@@ -112,7 +113,7 @@ function Body({ open, source, initialRepository, onClose, onSaved, canDelete = f
             dirty={dirty} onSave={save} saveDisabled={busy || !form.Title.trim()} saveWhenClean={false}>
             <div className="grid gap-4 pt-1">
                 <div className="grid gap-1.5">
-                    <span id={`${ids}-type`} className="text-meta font-semibold text-text-secondary">{t('field_type')}</span>
+                    <span id={`${ids}-type`} className="text-meta font-medium text-text-secondary">{t('field_type')}</span>
                     <div role="group" aria-labelledby={`${ids}-type`} className="flex flex-wrap gap-x-1.5 gap-y-2.5">
                         {SOURCE_TYPES.map((type) => (
                             <MobileListChip key={type} active={form.Type === type}
