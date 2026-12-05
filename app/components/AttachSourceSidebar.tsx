@@ -483,7 +483,7 @@ export default function AttachSourceSidebar({
     function CertaintyChip({ q }: { q?: string | null }) {
         if (!q || !isQuayValue(q)) return null;
         return (
-            <Badge tone={quayTone(q)} className="text-[9px] py-[1px] px-1.5">
+            <Badge tone={quayTone(q)} className="text-xs py-[1px] px-1.5">
                 {t(QUAY_LABEL_KEY[q])}
             </Badge>
         );
@@ -537,7 +537,7 @@ export default function AttachSourceSidebar({
                 }}
             >
                 <div className="flex items-center gap-1.5 mb-0.5">
-                    <Badge className="text-[10px]">{sourceTypeLabel(s.Type ?? 'Document')}</Badge>
+                    <Badge className="text-xs">{sourceTypeLabel(s.Type ?? 'Document')}</Badge>
                     <span className="font-medium text-sm truncate" style={{ color: 'var(--text)' }}>
                         {s.Title ?? t('untitled_source')}
                     </span>
@@ -576,7 +576,7 @@ export default function AttachSourceSidebar({
                         >
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 mb-1">
-                                    <Badge className="text-[9px]">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
+                                    <Badge className="text-xs">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
                                     <span className="text-sm font-medium truncate" style={{ color: 'var(--text)' }}>
                                         {c.sourceTitle ?? t('untitled_source')}
                                     </span>
@@ -621,7 +621,7 @@ export default function AttachSourceSidebar({
                 <div className="flex-1 overflow-auto p-4">
                     <div className="rounded-[12px] py-[13px] px-3.5 mb-[18px]" style={{ border: '1px solid var(--border)', background: 'var(--card-alt)' }}>
                         <div className="mb-[7px]">
-                            <Badge className="text-[10px]">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
+                            <Badge className="text-xs">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
                         </div>
                         <div className="serif text-md font-semibold mb-1" style={{ lineHeight: 1.2 }}>{c.sourceTitle ?? t('untitled_source')}</div>
                         <div className="muted text-meta mb-2.5">{c.sourceRepo || t('no_repository')}</div>
@@ -736,7 +736,7 @@ export default function AttachSourceSidebar({
                                         key={f}
                                         onClick={() => setTypeFilter(f)}
                                         className={cx(
-                                            'inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-medium whitespace-nowrap cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3 pointer-coarse:text-sm',
+                                            'inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-xs font-medium whitespace-nowrap cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3 pointer-coarse:text-sm',
                                             typeFilter === f
                                                 ? 'bg-info-bg text-info-text'
                                                 : 'bg-transparent border border-border text-text-secondary',
@@ -779,7 +779,7 @@ export default function AttachSourceSidebar({
                         </div>
                         {selected && (
                             <div className="py-3 px-3.5 shrink-0" style={{ borderTop: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                                <div className="muted uppercase text-[10px] tracking-[0.06em] font-semibold mb-[9px]">
+                                <div className="muted uppercase text-xs tracking-[0.06em] font-semibold mb-[9px]">
                                     {t('new_citation_for', { title: selected.Title ?? t('untitled_source') })}
                                 </div>
                                 <label htmlFor={`${fieldId}-page`} className="muted" style={{ ...labelStyle, marginTop: 0 }}>{t('citation_detail')}</label>
@@ -812,7 +812,7 @@ export default function AttachSourceSidebar({
                             automaticRepository={citeSite?.site.repository.name}
                         />
                         <div>
-                            <label htmlFor={`${fieldId}-page`} className="muted uppercase block text-[10px] tracking-[0.06em] mb-1">{t('citation_detail')}</label>
+                            <label htmlFor={`${fieldId}-page`} className="muted uppercase block text-xs tracking-[0.06em] mb-1">{t('citation_detail')}</label>
                             <input id={`${fieldId}-page`} type="text" value={page} onChange={e => setPage(e.target.value)} className={fieldClass('sm')} placeholder={t('ph_page_optional')} />
                             {evidenceFields}
                         </div>
@@ -860,7 +860,7 @@ export default function AttachSourceSidebar({
                 {/* Header */}
                 <div className="pt-4 px-4 pb-3 shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
                     <div className="flex justify-between items-start mb-1">
-                        <div id="attach-source-title" className="text-[15px] font-semibold" style={{ color: 'var(--text)' }}>{isEditing ? t('edit_citation') : canCite ? t('attach_title') : tr('tab')}</div>
+                        <div id="attach-source-title" className="text-md font-semibold" style={{ color: 'var(--text)' }}>{isEditing ? t('edit_citation') : canCite ? t('attach_title') : tr('tab')}</div>
                         <button onClick={handleClose} aria-label={t('cancel')} title={t('cancel')} className="text-lg py-0 px-0.5 pointer-coarse:grid pointer-coarse:place-items-center pointer-coarse:w-11 pointer-coarse:h-11 pointer-coarse:-my-3 pointer-coarse:-mr-3" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1 }}>×</button>
                     </div>
                     <div className="muted text-meta">

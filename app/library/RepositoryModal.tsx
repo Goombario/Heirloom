@@ -27,7 +27,7 @@ interface RepositoryModalProps {
 }
 
 /** The small caps label over each field and the sources list. */
-const FIELD_LABEL = 'muted text-[10px] uppercase tracking-[0.06em]';
+const FIELD_LABEL = 'muted text-xs uppercase tracking-[0.06em]';
 
 type RepoSource = { Id: number; Title: string | null };
 type Contacts = { Website: string; Phone: string; Email: string };

@@ -85,7 +85,7 @@ function PrimaryStar({ active, onClick, label, disabled }: { active: boolean; on
             variant="ghost"
             onClick={onClick}
             disabled={disabled}
-            className="relative tap-44 border-transparent text-[15px] leading-[1] p-0.5 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:min-h-11"
+            className="relative tap-44 border-transparent text-md leading-[1] p-0.5 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:min-h-11"
             style={{ color: active ? 'var(--color-link)' : 'var(--text-muted)' }}
             title={label}
             aria-label={label}

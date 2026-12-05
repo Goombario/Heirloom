@@ -163,7 +163,7 @@ export default function TreesSection() {
                 </>
               ) : (
                 <>
-                  <p className="serif text-[15px] font-semibold text-text truncate">{treeName(tree.Name)}</p>
+                  <p className="serif text-md font-semibold text-text truncate">{treeName(tree.Name)}</p>
                   <p className="text-xs text-text-muted">{t('trees_created', { date: formatCreated(tree.CreatedAt) })}</p>
                 </>
               )}

@@ -8,7 +8,7 @@ import { cx } from './cx';
 // NB: `mono` (the layered DS class), NOT the Tailwind `font-mono` utility — in
 // this app `font-mono` resolves to the empty `--font-mono` alias and falls back
 // to Inter; `.mono` references `--font-jetbrains-mono` directly. The explicit
-// `text-[10px]` overrides `.mono`'s 0.875em, matching the old `.cite` (10px).
+// `text-xs` (11px, on the type scale since #428 F14) overrides `.mono`'s 0.875em.
 // `cite-chip` is a hook for the phone person page's larger hit area (globals.css).
 const CITE_BASE =
   'cite-chip inline-flex items-center justify-center h-[18px] rounded-[4px] mono text-xs ' +

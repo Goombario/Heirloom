@@ -199,7 +199,7 @@ export default function PhotosGrid({
             {sizeLabel && !failedIds.has(m.Id) && (
               <span
                 aria-hidden="true"
-                className="absolute right-2 top-2 rounded-full bg-[color:var(--color-media-scrim)] px-2 py-1 tabular-nums text-[10px] font-semibold text-on-media shadow-sm"
+                className="absolute right-2 top-2 rounded-full bg-[color:var(--color-media-scrim)] px-2 py-1 tabular-nums text-xs font-semibold text-on-media shadow-sm"
               >
                 {sizeLabel}
               </span>

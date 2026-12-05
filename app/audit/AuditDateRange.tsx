@@ -81,7 +81,7 @@ export function AuditDateRange({ from, to, onChange, entryDates, labels }: Audit
               modifiers={{ hasEntries: (date) => !!entryDates?.has(toISO(date)) }}
               modifiersClassNames={{ hasEntries: 'rdp-has-entries' }}
             />
-            <div className="mt-1 text-[10.5px]" style={{ color: 'var(--text-muted)', textAlign: 'center' }}>{labels.hint}</div>
+            <div className="mt-1 text-xs" style={{ color: 'var(--text-muted)', textAlign: 'center' }}>{labels.hint}</div>
             <div className="mt-2 border-t border-t-[color:var(--border-light)] pt-2" style={{ display: 'flex', justifyContent: 'space-between' }}>
               <button
                 type="button"
