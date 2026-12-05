@@ -22,8 +22,8 @@ import { aboutInfo } from '@/lib/about';
 /**
  * Mobile navigation — a full-height left slide-over drawer (Vaul `direction="left"`),
  * replacing the bottom tab bar. Consolidates the tree switcher, all destinations,
- * utilities, Options and the account row into one sheet. Renders nothing on desktop
- * (Vaul portals escape `md:hidden`, so we gate on `useIsMobile()` like `ui/Sheet`).
+ * utilities, Options and the account row into one sheet. Phones and tablets (below lg)
+ * only: Vaul portals escape `lg:hidden`, so we gate on `useIsMobile('lg')`.
  */
 export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBackup }: {
   open: boolean;
@@ -44,7 +44,8 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
   const pathname = usePathname();
   const { data: session } = useSession();
   const isDesktop = useDesktopMode();
-  const isMobile = useIsMobile();
+  // Below lg: from md to lg the drawer is the tablet's menu too, so the nav keeps one row.
+  const isMobile = useIsMobile('lg');
   const { overdue, lastBackup } = useBackupOverdue();
   const backupOverdue = overdue === true;
   const lastBackupLabel = lastBackup

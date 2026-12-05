@@ -55,3 +55,4 @@ export { FormDialog } from './FormDialog';
 export { FormBlock, FieldColumns, FieldColumn, RecordBlock, WarningLine } from './FormParts';
 export { ListToolbar, TablePanel } from './ListRecipe';
 export { ClearAllFilters, FilterRow, FiltersPopover } from './FiltersPopover';
+export { ChoiceFilter } from './ChoiceFilter';

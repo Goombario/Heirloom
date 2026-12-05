@@ -106,7 +106,8 @@ export interface Spouse {
 /** One numbered marriage of a person with two or more partners (#368): `n` in
  *  marriage order, the lane's colour, and the lane's offset from the card's middle
  *  (across the line, as SpouseEdge draws it). */
-interface MarriageMark { n: number; color: string; lane: number; gap?: number }
+/** `childless`: no child of this marriage is shown, so Fade partners fades the mark with the partner. */
+interface MarriageMark { n: number; color: string; lane: number; gap?: number; childless?: boolean }
 
 /**
  * Tagged union for Focus view mode. Stage A is fallback (focus has no parents),
@@ -247,6 +248,8 @@ export type FlowNodeData = {
   /** A couple is hovered or open (#368): its marriage number; the person's
    *  other rings dim. */
   activeMark?: number;
+  /** Display › Fade partners is on: a childless marriage's ring fades with its partner. */
+  mutePartners?: boolean;
   /** Colourblind mode is on: marriage marks take their lane's branch shape. */
   colorblindMode?: boolean;
   /** A later card for a person drawn in full elsewhere in this layout: the id of

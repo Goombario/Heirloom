@@ -1,6 +1,6 @@
 import {
   Users, Heart, Network, BookOpen, MapPin, FolderSearch, Settings, Home,
-  LinkIcon, Package, ClipboardList, CalendarDays,
+  Package, ClipboardList, CalendarDays,
 } from '@/lib/icons';
 import type { LucideIcon } from '@/lib/icons';
 
@@ -42,7 +42,6 @@ export const DESKTOP_DESTINATIONS: NavItem[] = [
 
 /** The Tools menu's one-line hints (#59), by the item's label key. */
 export const UTILITY_HINTS: Record<string, string> = {
-  relationship_trace: 'hint_relationship',
   import_export: 'hint_import_export',
   audit_log: 'hint_audit',
   data_checks: 'hint_data_checks',
@@ -51,7 +50,6 @@ export const UTILITY_HINTS: Record<string, string> = {
 export const OPTIONS_ITEM: NavItem = { href: '/options', labelKey: 'options_nav', icon: Settings };
 
 export const UTILITY_ITEMS: NavItem[] = [
-  { href: '/relationship',  labelKey: 'relationship_trace', icon: LinkIcon },
   { href: '/import-export', labelKey: 'import_export',      icon: Package },
   { href: '/audit',         labelKey: 'audit_log',          icon: ClipboardList },
   { href: '/data-checks',   labelKey: 'data_checks',        icon: CalendarDays },

@@ -35,12 +35,17 @@ describe('EvidenceView (#58)', () => {
 
     it('filters by lead and by decision', () => {
         view();
-        fireEvent.click(screen.getByRole('button', { name: 'Nothing found' }));
+        const show = (name: string) => {
+            fireEvent.click(screen.getByRole('combobox', { name: 'Show' }));
+            fireEvent.click(screen.getByRole('option', { name }));
+        };
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+        show('Nothing found');
         expect(rows()).toHaveLength(1);
-        fireEvent.click(screen.getByRole('button', { name: 'Accepted' }));
+        show('Accepted');
         expect(rows()).toHaveLength(1);
         expect(rows()[0]).toHaveTextContent('St Mary parish register');
-        fireEvent.click(screen.getByRole('button', { name: 'All' }));
+        show('All');
         fireEvent.click(screen.getByRole('combobox', { name: 'Lead' }));
         fireEvent.click(screen.getByRole('option', { name: 'Find the census' }));
         expect(rows()).toHaveLength(1);

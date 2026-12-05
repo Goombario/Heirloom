@@ -33,7 +33,7 @@ Do every route, in its filled state and its empty state where it has one:
 | Places | `/places`, `/places/view?id=` |
 | Library | `/library` (each tab), `/library/view?id=`, `/library/new`, `/library/repository?id=`, `/library/faces` |
 | Research | `/cases`, `/cases/view?id=`, `/cases/new` |
-| Tree | `/tree` (each layout), `/relationship` |
+| Tree | `/tree` (each layout) |
 | Tools | `/data-checks`, `/import-export`, `/audit`, `/members`, `/options`, `/about` |
 | Sign-in (hosted) | `/auth/signin`, `/auth/error` |
 

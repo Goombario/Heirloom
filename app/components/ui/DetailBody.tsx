@@ -51,6 +51,22 @@ export function DetailBody({ index, rail, divided = false, sheet = false, ruled 
 }
 
 /**
+ * Scrolls to a section without a history entry of its own. A plain `#id` link
+ * pushes an entry the Next router has no state for, so Back from the next page
+ * landed on it: the browser changed the URL and scrolled, and the router stayed on
+ * the page it was leaving. Replacing the current entry keeps the router's state, and
+ * the hash, so Back returns to this page at this section.
+ */
+function jumpTo(ev: React.MouseEvent<HTMLAnchorElement>, id: string, root: HTMLElement | null) {
+  if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+  const target = Array.from(root?.querySelectorAll<HTMLElement>('[id]') ?? []).find((el) => el.id === id);
+  if (!target) return;
+  ev.preventDefault();
+  window.history.replaceState(window.history.state, '', `#${id}`);
+  target.scrollIntoView({ block: 'start' });
+}
+
+/**
  * The sticky "On this page" list. The entry whose section is nearest the top of
  * the viewport is marked `aria-current`. The sections must sit inside the main column.
  */
@@ -85,6 +101,7 @@ function SectionIndex({ entries, mainRef }: { entries: SectionIndexEntry[]; main
             <a
               href={`#${e.id}`}
               aria-current={current === e.id ? 'location' : undefined}
+              onClick={(ev) => jumpTo(ev, e.id, mainRef.current)}
               className={cx('section-index__link block rounded-md px-2.5 py-1.5 text-sm no-underline focus-ring transition-colors', e.empty && 'is-empty')}
             >
               {e.label}

@@ -29,7 +29,7 @@ describe('shortcuts registry (#32)', () => {
   it('has the locked letter map, each letter once', () => {
     expect(GO_SHORTCUTS.map((s) => `${s.letter}:${s.href}`)).toEqual([
       'h:/', 'p:/people', 'f:/families', 't:/tree', 'm:/places', 'l:/library', 'r:/cases',
-      'c:/relationship', 'i:/import-export', 'd:/data-checks', 'a:/audit', 'o:/options',
+      'i:/import-export', 'd:/data-checks', 'a:/audit', 'o:/options',
     ]);
     expect(new Set(GO_SHORTCUTS.map((s) => s.letter)).size).toBe(GO_SHORTCUTS.length);
     expect(CREATE_SHORTCUTS.map((s) => s.letter)).toEqual(['p', 'f', 's']);

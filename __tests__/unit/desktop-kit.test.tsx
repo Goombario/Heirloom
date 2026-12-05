@@ -111,4 +111,22 @@ describe('DetailBody (#55)', () => {
     expect(screen.getByRole('link', { name: 'Life events' })).toHaveAttribute('href', '#s1');
     expect(screen.getByRole('complementary')).toHaveTextContent('Rail');
   });
+
+  it('jumps to a section without a history entry of its own, so Back leaves the page', () => {
+    wrap(
+      <DetailBody index={[{ id: 's1', label: 'Life events' }]}>
+        <section id="s1">Main</section>
+      </DetailBody>,
+    );
+    const scrolled = vi.fn();
+    document.getElementById('s1')!.scrollIntoView = scrolled;
+    const before = window.history.length;
+    const state = { __NA: true };
+    window.history.replaceState(state, '', '/people/view?id=1');
+    fireEvent.click(screen.getByRole('link', { name: 'Life events' }));
+    expect(scrolled).toHaveBeenCalled();
+    expect(window.history.length).toBe(before);
+    expect(window.location.hash).toBe('#s1');
+    expect(window.history.state).toEqual(state);
+  });
 });

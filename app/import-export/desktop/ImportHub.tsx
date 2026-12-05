@@ -130,7 +130,7 @@ export function ImportHub({ p, recoveryRef, canImport, canReplace, onJob }: {
                     </Button>
                 </div>
                 <dl id="import-help" hidden={!helpOpen} className="m-0 grid gap-x-8 gap-y-3 border-t border-border-light px-5 py-4 md:grid-cols-2 text-sm">
-                    {([['help_version_title', 'help_version'], ['help_backup_title', 'help_backup'], ['help_size_title', 'help_size'], ['help_merge_title', 'help_merge']] as const).map(([title, body]) => (
+                    {([['help_version_title', 'help_version'], ['help_backup_title', 'help_backup'], ['help_merge_title', 'help_merge']] as const).map(([title, body]) => (
                         <div key={title}>
                             <dt className="font-medium text-text">{t(title)}</dt>
                             <dd className="m-0 mt-1 text-text-secondary leading-normal">{t(body)}</dd>

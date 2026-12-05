@@ -24,7 +24,7 @@ const RULES = ['color-contrast', 'label-content-name-mismatch', 'image-redundant
 
 const ROUTES = [
   '/', '/people', '/people/new', '/families', '/library', '/places',
-  '/cases', '/relationship', '/import-export', '/options', '/audit', '/data-checks', '/about', '/privacy',
+  '/cases', '/import-export', '/options', '/audit', '/data-checks', '/about', '/privacy',
   // Dev-only harness (404s in production builds) — renders the inline
   // edit-mode components (hero identity editor incl. its dark-island
   // wrapper, names panel, relationship list + add panel) with static

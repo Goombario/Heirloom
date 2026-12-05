@@ -19,7 +19,6 @@ export const GO_SHORTCUTS: readonly GoShortcut[] = [
     { letter: 'm', href: '/places', labelKey: 'places' },
     { letter: 'l', href: '/library', labelKey: 'library' },
     { letter: 'r', href: '/cases', labelKey: 'research' },
-    { letter: 'c', href: '/relationship', labelKey: 'relationship_trace' },
     { letter: 'i', href: '/import-export', labelKey: 'import_export' },
     { letter: 'd', href: '/data-checks', labelKey: 'data_checks' },
     { letter: 'a', href: '/audit', labelKey: 'audit_log' },

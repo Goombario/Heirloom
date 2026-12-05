@@ -453,6 +453,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         ...(node.data.marriageBadge ? { onCoupleHover: setHoverCouple } : {}),
         // The compact card's ring takes a line style per sex in colourblind mode (#379).
         ...(node.data.marriageBadge || node.data.marriageRings || node.type === 'personCompact' ? { colorblindMode } : {}),
+        ...(muted && node.data.marriageRings ? { mutePartners: true } : {}),
         isSidebarSelected: selectedId != null && node.data.person.id === selectedId,
         onPersonClick,
         onPersonDoubleClick,
@@ -479,6 +480,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
       const r = roles?.edge.get(edge.id);
       if (r === 'on') return { ...withMode, zIndex: 1, style: { ...withMode.style, stroke: 'var(--color-primary)', strokeWidth: 3, strokeDasharray: undefined } };
       if (r === 'dim') return { ...withMode, className: 'tree-edge--dim' };
+      // Fade partners: a childless marriage's line fades with the partner card.
+      if (muted && edge.type === 'spouse' && (edge.data as { childless?: boolean } | undefined)?.childless) return { ...withMode, className: 'tree-edge--muted' };
       return withMode;
     });
     setEdges(edgesWithMode);
@@ -513,7 +516,8 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
     return edges.map((e) => {
       const c = (e.data as { couple?: [number, number] } | undefined)?.couple;
       if (!c || c[0] !== a) return e;
-      if (c[1] === b) return { ...e, zIndex: 1, style: { ...e.style, strokeWidth: 3.5 } };
+      // The hovered couple's line shows at full strength, even a faded partner's (Fade partners).
+      if (c[1] === b) return { ...e, className: undefined, zIndex: 1, style: { ...e.style, strokeWidth: 3.5 } };
       return { ...e, className: 'tree-edge--dim' };
     });
   }, [edges, couple]);

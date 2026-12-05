@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import MediaImg from '@/app/components/MediaImg';
-import { FilterChip, SelectField, SectionHeader, cx } from '@/app/components/ui';
+import { ClearAllFilters, FilterChip, FilterRow, FiltersPopover, SelectField, SectionHeader, cx } from '@/app/components/ui';
 import type { CaseFinding, CaseLead, Media } from '@/lib/db/schema';
 import { claimRelations } from './claims';
 
 type Only = 'all' | 'accepted' | 'undecided' | 'nothing';
+const ONLY: Only[] = ['all', 'accepted', 'undecided', 'nothing'];
 
 interface EvidenceRow {
     key: string;
@@ -75,6 +76,8 @@ export function EvidenceView({ findings, leads, treeId, onOpenRecord, onOpenMedi
     const format = useFormatter();
     const [lead, setLead] = useState<string>('all');
     const [only, setOnly] = useState<Only>('all');
+    const tCommon = useTranslations('common');
+    const pickedLead = lead === 'all' ? null : leads.find((l) => String(l.Id) === lead)?.Question ?? null;
     const rows = useMemo(() => evidenceRows(findings), [findings]);
     const leadName = (id: number) => leads.find((l) => l.Id === id)?.Question ?? '';
 
@@ -101,14 +104,27 @@ export function EvidenceView({ findings, leads, treeId, onOpenRecord, onOpenMedi
                 <p className="m-0 text-sm text-text-muted">{t('evidence_intro')}</p>
             </header>
 
+            {/* The Filters button the tables use: the lead and what to show, with the active ones as chips. */}
             <div className="flex flex-wrap items-center gap-2">
-                <SelectField size="sm" width="w-56" aria-label={t('evidence_lead_filter')} value={lead} onChange={setLead}
-                    options={[{ value: 'all', label: t('evidence_every_lead') }, ...leads.map((l) => ({ value: String(l.Id), label: l.Question }))]} />
-                <div role="group" aria-label={t('evidence_show')} className="flex flex-wrap gap-1.5">
-                    {(['all', 'accepted', 'undecided', 'nothing'] as Only[]).map((k) => (
-                        <FilterChip key={k} active={only === k} onClick={() => setOnly(k)}>{t(`evidence_only_${k}`)}</FilterChip>
-                    ))}
-                </div>
+                <FiltersPopover count={(lead !== 'all' ? 1 : 0) + (only !== 'all' ? 1 : 0)}>
+                    <FilterRow label={t('evidence_lead_filter')}>
+                        <SelectField size="sm" aria-label={t('evidence_lead_filter')} value={lead} onChange={setLead}
+                            options={[{ value: 'all', label: t('evidence_every_lead') }, ...leads.map((l) => ({ value: String(l.Id), label: l.Question }))]} />
+                    </FilterRow>
+                    <FilterRow label={t('evidence_show')}>
+                        <SelectField<Only> size="sm" aria-label={t('evidence_show')} value={only} onChange={setOnly}
+                            options={ONLY.map((k) => ({ value: k, label: t(`evidence_only_${k}`) }))} />
+                    </FilterRow>
+                </FiltersPopover>
+                {pickedLead && (
+                    <FilterChip label={<span className="block max-w-64 truncate" title={pickedLead}>{pickedLead}</span>} active dismissible
+                        dismissLabel={tCommon('clear_filter_named', { name: pickedLead })} onClick={() => setLead('all')} onDismiss={() => setLead('all')} />
+                )}
+                {only !== 'all' && (
+                    <FilterChip label={t(`evidence_only_${only}`)} active dismissible dismissLabel={tCommon('clear_filter_named', { name: t(`evidence_only_${only}`) })}
+                        onClick={() => setOnly('all')} onDismiss={() => setOnly('all')} />
+                )}
+                {lead !== 'all' && only !== 'all' && <ClearAllFilters onClick={() => { setLead('all'); setOnly('all'); }} />}
             </div>
 
             {rows.length === 0 ? (
