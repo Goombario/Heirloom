@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, MobileListHeader, PageShell } from '@/app/components/ui';
+import { Card, CoverBand, MobileListHeader, PageShell } from '@/app/components/ui';
 import GuardedLink from '@/app/components/GuardedLink';
 import { useDesktopMode } from '@/app/hooks/useDesktopMode';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
@@ -64,12 +64,13 @@ export default function PrivacyPage() {
 
   return (
     <PageShell
-      title={t('title')}
-      subtitle={subtitle}
-      titleClassName="max-md:hidden"
       topBar={<MobileListHeader title={t('title')} />}
       contentClassName="max-md:p-0!"
     >
+      {/* The same band as the list and Tools pages; the phone keeps its own top bar. */}
+      <div className="max-md:hidden mb-6">
+        <CoverBand variant="short" eyebrow={<span aria-hidden="true">{'\u00a0'}</span>} title={t('title')} meta={subtitle} />
+      </div>
       <div className="max-w-[640px] flex flex-col gap-4 max-md:gap-0 max-md:pt-[18px]">
         <GuardedLink href="/about" className="max-md:hidden -mt-1 inline-flex w-fit items-center gap-1 text-sm text-link hover:underline focus-ring rounded">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />{tAbout('title')}
