@@ -720,7 +720,6 @@
     "sort_col_updated": "mis à jour",
     "search_placeholder_full": "Rechercher par nom, surnom ou lieu…",
     "count_of": "{filtered} sur {total}",
-    "count_total": "{total} au total",
     "no_surnames": "Aucun nom de famille pour l'instant.",
     "no_people_yet": "Aucune personne pour l'instant.",
     "no_matches": "Aucun résultat.",
@@ -778,7 +777,8 @@
     "filter_parents": "Parents",
     "filter_children": "Enfants",
     "filter_photo": "Photo",
-    "filter_living_row": "Vivant"
+    "filter_living_row": "Vivant",
+    "count_people": "{count, plural, one {# personne} other {# personnes}}"
   },
   "families": {
     "toggle_details": "Afficher les détails de {name}",
@@ -5209,7 +5209,7 @@
   },
   "mobileDataChecks": {
     "filter_name": "Filtrer par nom",
-    "entries": "{count, plural, one {# entrée} other {# entrées}}",
+    "entries": "{count, plural, one {# date} other {# dates}}",
     "impossible_first": "Impossibles d’abord",
     "entry_of": "Entrée {current} sur {total}",
     "reopen_hint": "La remet dans À vérifier.",

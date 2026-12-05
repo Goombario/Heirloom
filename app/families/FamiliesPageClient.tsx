@@ -522,7 +522,7 @@ export default function FamiliesPageClient({
                             rows={pagedFamilies}
                             count={filtered.length !== totalPartnerships
                                 ? t('count_of', { filtered: filtered.length, total: totalPartnerships })
-                                : tPeople('count_total', { total: totalPartnerships })}
+                                : t('count', { count: totalPartnerships })}
                             treeId={activeTreeId}
                             column={sortKey}
                             ascending={sortDir === 'asc'}

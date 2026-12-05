@@ -720,7 +720,6 @@
     "sort_col_updated": "обновлено",
     "search_placeholder_full": "Поиск по имени, прозвищу или месту…",
     "count_of": "{filtered} из {total}",
-    "count_total": "всего {total}",
     "no_surnames": "Пока нет фамилий.",
     "no_people_yet": "Пока нет людей.",
     "no_matches": "Нет совпадений.",
@@ -778,7 +777,8 @@
     "filter_parents": "Родители",
     "filter_children": "Дети",
     "filter_photo": "Фото",
-    "filter_living_row": "Жив"
+    "filter_living_row": "Жив",
+    "count_people": "{count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
   },
   "families": {
     "toggle_details": "Показать сведения о {name}",
@@ -5209,7 +5209,7 @@
   },
   "mobileDataChecks": {
     "filter_name": "Фильтр по имени",
-    "entries": "{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}",
+    "entries": "{count, plural, one {# дата} few {# даты} many {# дат} other {# даты}}",
     "impossible_first": "Сначала невозможные",
     "entry_of": "Запись {current} из {total}",
     "reopen_hint": "Вернёт в «Проверить».",
