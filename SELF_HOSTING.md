@@ -168,8 +168,8 @@ A production server with no members and no bootstrap address lets nobody in.
 ### Three ways to get the server
 
 - **The release image** (simplest): every release publishes `ghcr.io/goombario/heirloom`,
-  tagged with its version (`1.3.0`), its minor line (`1.3`) and `latest`. Test builds are
-  tagged `1.3.0-rc.1` and never become `latest`. Nothing to build, and no fork.
+  tagged with its version (`1.4.0`), its minor line (`1.4`) and `latest`. Test builds are
+  tagged `1.4.0-rc.1` and never become `latest`. Nothing to build, and no fork.
 - **A fork you build yourself**: for changes of your own. Railway or Docker builds it from the
   `Dockerfile`. Point `SOURCE_URL` at your fork so the About page links your code.
 - **The [Railway template](https://railway.com/deploy/heirloom)**: one click on Railway. It runs
@@ -190,11 +190,11 @@ for you, including a generated `AUTH_SECRET` and `NEXTAUTH_URL` from the service
 After the first deploy, add that domain to each sign-in provider (for Google its origin and
 `https://<domain>/api/auth/callback/google`), then sign in with the bootstrap address.
 
-- **New releases:** the template pins the image to the current release line (`1.3`), so a
+- **New releases:** the template pins the image to the current release line (`1.4`), so a
   redeploy takes that line's fixes. To have them applied without redeploying by hand, turn on
   automatic image updates in the Heirloom service's settings, with a maintenance window. Railway's
   template update feature does not cover image-based services. To move to the
-  next line, back up first, then change the tag (for example to `1.4`) under the service's Source.
+  next line, back up first, then change the tag (for example to `1.5`) under the service's Source.
 - **Your own copy:** to run changes of your own, fork this repository and switch the Heirloom
   service's source from the image to your fork. Postgres and the `/data` volume stay as they are.
 
@@ -202,8 +202,8 @@ After the first deploy, add that domain to each sign-in provider (for Google its
 
 1. Create a Railway project and add the **PostgreSQL** service. Railway provides its
    `DATABASE_URL`; reference it from the app service as `${{Postgres.DATABASE_URL}}`.
-2. Add the app service. Either **Docker Image** with `ghcr.io/goombario/heirloom:1.3`
-   (Railway can update it as new `1.3.x` images appear, under the service's settings), or
+2. Add the app service. Either **Docker Image** with `ghcr.io/goombario/heirloom:1.4`
+   (Railway can update it as new `1.4.x` images appear, under the service's settings), or
    **GitHub Repo** with your fork, which Railway builds with the `Dockerfile`. A public repository
    you don't have contributor access to can't auto-deploy on Railway, so use the image rather
    than pointing at the upstream repository.
@@ -261,7 +261,7 @@ unprivileged user.
 - **Tools → Import/export** exports the tree as GEDCOM with its media, which any genealogy
   program can read. It is a good second copy, not a replacement for a database backup.
 - To upgrade, pull the new image (or the new code) and redeploy. Pinning a minor line such as
-  `1.3` takes its fixes without jumping to the next release on its own. Schema upgrades run on
+  `1.4` takes its fixes without jumping to the next release on its own. Schema upgrades run on
   start and are not reversed by rolling back the code.
 
 #### The backup before a schema upgrade
