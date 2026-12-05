@@ -302,7 +302,8 @@ Sources and citations round-trip through GEDCOM export/import (hybrid: standard 
   document icon when pdf.js can't read it. The viewer frames the browser's own PDF viewer on
   desktop (`DocumentStage`) and shows the first page with Open PDF on a phone; the rail lists
   what the document is linked to (`GET /api/media/[id]/links`, `getMediaLinkOwners`). The
-  static build's `_headers` and the Tauri CSP allow `frame-src blob:` for the local file URL.
+  static build's `_headers` and the Tauri CSP allow `frame-src blob:` for the local file URL,
+  and `connect-src blob:` so a tree image or PDF export can inline local photos (#439).
 - **Duplicate guard (#592):** `Media."ContentHash"` holds SHA-256 of the ORIGINAL uploaded
   bytes — never the compressed copy, since both upload paths re-encode and a sharp/libvips
   upgrade would silently change a post-compression hash. Nullable and non-UNIQUE on purpose:

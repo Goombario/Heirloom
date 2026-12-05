@@ -75,6 +75,9 @@ function mapOrigins(): string[] {
 //   - worker-src blob: + img-src blob:/data: + map origins: MapLibre GL (web
 //     workers, tile canvases) and its tiles/glyphs/sprites.
 //   - connect-src: same map origins + Photon geocoder (client autocomplete).
+//     No blob: here: hosted photos are same-origin /api/media URLs, so a tree
+//     export's html-to-image fetch() is covered by 'self'. The static build and
+//     the Tauri CSP add connect-src blob: for their local blob: photo URLs (#439).
 //   - accounts.google.com (script/frame/connect) + www.googleapis.com (connect):
 //     Google Identity Services + Drive REST for the optional Drive backup feature
 //     (only loaded when NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID is set).
