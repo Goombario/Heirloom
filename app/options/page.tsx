@@ -241,7 +241,8 @@ export default function OptionsPage() {
     return (
         <PageShell>
                 {/* Desktop (#59): the short navy band, then the settings in white panels. */}
-                <CoverBand variant="short" title={t('title')} className="mb-6" />
+                {/* An empty, hidden eyebrow line keeps the title level with the other pages' titles (#427). */}
+                <CoverBand variant="short" eyebrow={<span aria-hidden="true">{'\u00a0'}</span>} title={t('title')} className="mb-6" />
                 <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-8 items-start">
                     {/* Sidebar nav */}
                     <Card role="navigation" pad={false} className="p-6 lg:sticky lg:top-4">
