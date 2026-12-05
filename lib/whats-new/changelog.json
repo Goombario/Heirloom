@@ -41,6 +41,11 @@
         "en": "Sign in with a Microsoft account or your organization's own login, where the site has them set up.",
         "fr": "Connectez-vous avec un compte Microsoft ou l'identifiant de votre organisation, si le site les propose.",
         "ru": "Входите с учётной записью Microsoft или через вход вашей организации, если сайт их поддерживает."
+      },
+      {
+        "en": "Search records finds more free sites: FreeREG parish registers, UK wills, Ellis Island arrivals, Manitoba, British Columbia and New Brunswick indexes, Norway's Digitalarkivet and Poland's Geneteka.",
+        "fr": "Rechercher des actes propose plus de sites gratuits : les registres paroissiaux de FreeREG, les testaments britanniques, les arrivées à Ellis Island, les index du Manitoba, de la Colombie-Britannique et du Nouveau-Brunswick, le Digitalarkivet norvégien et le Geneteka polonais.",
+        "ru": "Поиск записей предлагает больше бесплатных сайтов: приходские книги FreeREG, британские завещания, прибытия на Эллис-Айленд, указатели Манитобы, Британской Колумбии и Нью-Брансуика, норвежский Digitalarkivet и польский Geneteka."
       }
     ]
   },
