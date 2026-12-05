@@ -4703,7 +4703,6 @@
     "saved_as": "Enregistré comme {reason, select, Divorce {divorce} Annulment {annulation} other {séparation}} dans la chronologie de la famille.",
     "death_from_page": "Terminée par le décès de {name} en {year}. La date vient de la page de {name} : modifiez-la là-bas.",
     "death_none": "Aucun partenaire n’a encore de décès enregistré. Ajoutez-le sur sa page et la famille prendra fin à cette date.",
-    "pick_how": "Choisissez comment elle a pris fin.",
     "children_count": "Enfants · {count}",
     "add_children": "Ajouter des enfants",
     "add_more_children": "Ajouter d’autres enfants",

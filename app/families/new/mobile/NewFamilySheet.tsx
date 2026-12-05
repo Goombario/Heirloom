@@ -373,13 +373,11 @@ function Form({ open, onClose, onCreated }: NewFamilySheetProps) {
                                     treeId={treeId} className={cx(fieldClass(), 'min-h-11')} placeholder={te('place_placeholder')} />)}
                             <p className="m-0 text-meta text-text-muted">{t('saved_as', { reason: howNow })}</p>
                         </>
-                    ) : (
+                    ) : howNow === 'death' ? (
                         <p className="m-0 text-meta text-text-muted">
-                            {howNow === 'death'
-                                ? (dead ? t('death_from_page', { name: shortOf(dead), year: deadYear }) : t('death_none'))
-                                : t('pick_how')}
+                            {dead ? t('death_from_page', { name: shortOf(dead), year: deadYear }) : t('death_none')}
                         </p>
-                    )}
+                    ) : null}
                 </Group>
             )}
         </>

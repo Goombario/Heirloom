@@ -4703,7 +4703,6 @@
     "saved_as": "Saved as a {reason, select, Divorce {divorce} Annulment {annulment} other {separation}} on the family’s timeline.",
     "death_from_page": "Ended with {name}’s death in {year}. The date comes from {name}’s page, so change it there.",
     "death_none": "Neither partner has a death recorded yet. Add it on their page and the family ends then.",
-    "pick_how": "Pick how it ended.",
     "children_count": "Children · {count}",
     "add_children": "Add children",
     "add_more_children": "Add more children",
