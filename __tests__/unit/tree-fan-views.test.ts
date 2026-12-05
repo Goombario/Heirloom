@@ -8,7 +8,7 @@ import {
 import type { FanPersonFacts } from '@/lib/data/types';
 
 const person = (over: Partial<FanPersonFacts> = {}): FanPersonFacts => ({
-  id: 1, country: null, birthPlace: null, totalFacts: 0, sourcedFacts: 0, photos: 0, notes: 0, noParents: false, openCases: [], ...over,
+  id: 1, country: null, birthPlace: null, totalFacts: 0, sourcedFacts: 0, photos: 0, notes: 0, openCases: [], ...over,
 });
 
 describe('birthCountry', () => {
@@ -106,8 +106,8 @@ describe('research helps', () => {
     expect(checks.get(1)?.entries).toHaveLength(1);
   });
   it('orders the categories by seriousness, and the bucket takes the first', () => {
-    const f = person({ id: 1, openCases: [{ id: 9, title: 'Who were her parents?' }], noParents: true });
-    expect(researchKinds(f, checks.get(1))).toEqual(['problem', 'case', 'parents']);
+    const f = person({ id: 1, openCases: [{ id: 9, title: 'Who were her parents?' }] });
+    expect(researchKinds(f, checks.get(1))).toEqual(['problem', 'case']);
     expect(fanBucket('research', f, { countries: [], checks: checks.get(1) })).toEqual({ view: 'research', key: 'problem' });
     expect(researchKinds(person({ id: 2 }), checks.get(2))).toEqual(['look']);
     expect(fanBucket('research', person(), { countries: [] })).toEqual({ view: 'research', key: 'none' });
@@ -118,7 +118,7 @@ describe('keyBuckets', () => {
   it('lists the strongest step first and a plain row last', () => {
     expect(keyBuckets('sourcing', []).map(bucketId)).toEqual(['sourcing:3', 'sourcing:2', 'sourcing:1', 'sourcing:0']);
     expect(keyBuckets('country', ['Canada', 'Sweden']).map(bucketId)).toEqual(['country:0', 'country:1', 'country:other', 'country:none']);
-    expect(keyBuckets('research', []).map(bucketId)).toEqual(['research:problem', 'research:look', 'research:case', 'research:parents', 'research:none']);
+    expect(keyBuckets('research', []).map(bucketId)).toEqual(['research:problem', 'research:look', 'research:case', 'research:none']);
   });
 });
 

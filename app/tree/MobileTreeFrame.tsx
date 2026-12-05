@@ -20,7 +20,8 @@ type Search = ReturnType<typeof useTreeSearch>;
 export function MobileTreeFrame({
     mode, ready, modeOptions, onModeChange, currentPersonInfo, canExport, onExport, onPrint, isExporting, selectedRootId, search, display,
 }: {
-    mode: TreeMode;
+    /** '' when the chart follows no direction (the switch shows no choice). */
+    mode: TreeMode | '';
     ready: boolean;
     modeOptions: { v: string; l: string; disabled: boolean; title?: string }[];
     onModeChange: (m: TreeMode) => void;

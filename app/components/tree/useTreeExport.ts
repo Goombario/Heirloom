@@ -125,6 +125,8 @@ export function useTreeExport() {
               'react-flow__panel'
             ];
             if (node instanceof HTMLElement) {
+              // The zoom buttons (shared with the charts) are not a React Flow panel.
+              if (node.hasAttribute('data-fan-controls')) return false;
               return !exclusions.some(className => node.classList?.contains(className));
             }
             return true;

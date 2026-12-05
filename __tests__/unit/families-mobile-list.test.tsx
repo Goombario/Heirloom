@@ -126,9 +126,11 @@ describe('phone families rows (#1064)', () => {
     expect(screen.getByText('div_no_surname')).toBeInTheDocument();
   });
 
-  it('shows died young only under the Children sort', () => {
+  it('shows the child count without a died-young note under the Children sort', () => {
     rows({ column: 'children' });
-    expect(screen.getByRole('link', { name: /Anders & Greta/ })).toHaveTextContent('list_children_died_young:child_count:4|1');
+    const link = screen.getByRole('link', { name: /Anders & Greta/ });
+    expect(link).toHaveTextContent('child_count:4');
+    expect(link).not.toHaveTextContent('died_young');
   });
 
   it('divides by decade under Ended, with still-active ones together', () => {

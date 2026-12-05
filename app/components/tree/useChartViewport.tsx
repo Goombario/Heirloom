@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus } from '@/lib/icons';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -120,24 +119,4 @@ export function useChartViewport(bounds: ChartBounds, fitVersion: number) {
   };
 
   return { wrapRef, view, setView, fit, zoomAt, onPointerDown, moved };
-}
-
-/** The corner buttons: zoom in, zoom out, fit. Left out of an exported picture. */
-export function ChartZoomControls({ labels, zoomAt, fit }: { labels: { in: string; out: string; fit: string }; zoomAt: (f: number) => void; fit: () => void }) {
-  return (
-    <div data-fan-controls="" className="hidden md:flex absolute right-3 bottom-3 flex-col rounded-lg border border-border bg-card overflow-hidden shadow-sm" onPointerDown={(e) => e.stopPropagation()}>
-      <ZoomButton label={labels.in} onClick={() => zoomAt(1.25)}><Plus className="w-4 h-4" aria-hidden="true" /></ZoomButton>
-      <ZoomButton label={labels.out} onClick={() => zoomAt(0.8)}><Minus className="w-4 h-4" aria-hidden="true" /></ZoomButton>
-      <ZoomButton label={labels.fit} onClick={fit}><Maximize2 className="w-3.5 h-3.5" aria-hidden="true" /></ZoomButton>
-    </div>
-  );
-}
-
-function ZoomButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-label={label} title={label} onClick={onClick}
-      className="grid place-items-center w-8 h-8 text-text cursor-pointer hover:bg-hover-surface focus-ring-inset [&+button]:border-t [&+button]:border-border">
-      {children}
-    </button>
-  );
 }

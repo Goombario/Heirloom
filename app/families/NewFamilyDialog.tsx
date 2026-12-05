@@ -242,9 +242,8 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (familyI
         />
       );
     }
-    // Only the next free slot opens a finder; the second waits for the first.
-    if (i === 1 && partners.length === 0) return <div aria-hidden="true" />;
-    const title = partners.length ? tn('add_other_partner') : tf('add_partner_row');
+    // Both slots show from the start, so a family reads as two people; a pick fills the first free one.
+    const title = i === 1 ? tn('add_other_partner') : tf('add_partner_row');
     return (
       <PersonFinder
         title={title}
@@ -254,7 +253,7 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (familyI
         onPick={(p) => addPartner({ kind: 'existing', person: p })}
         onCreate={(typed) => addPartner(draft(typed, ''))}
         align={i === 1 ? 'end' : 'start'}
-        trigger={(tp2) => <EmptySlot {...tp2} title={title} hint={partners.length ? t('partner_hint_other', { name: shortOf(faces[0]) }) : t('partner_hint')} />}
+        trigger={(tp2) => <EmptySlot {...tp2} title={title} hint={i === 1 && partners.length ? t('partner_hint_other', { name: shortOf(faces[0]) }) : t('partner_hint')} />}
       />
     );
   };
@@ -319,7 +318,7 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (familyI
                   placeId={placeId} onPlaceIdChange={setPlaceId} label={te('field_place')}
                   treeId={treeId} className={fieldClass('sm')} placeholder={te('place_placeholder')} />)}
             </FieldColumn>
-            <FieldColumn title={tn('ended')} inactive={!ended} inactiveReason={t('ended_inactive')}
+            <FieldColumn title={tn('ended')} inactive={!ended} inactiveReason={t('ended_inactive')} activates
               action={isReason(howNow) ? citeLink('end', tp(`reason_${howNow}`)) : undefined}>
               <div role="group" aria-label={tp('how_it_ended')} className="flex flex-wrap gap-1.5">
                 {HOWS.map((v) => (

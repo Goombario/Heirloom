@@ -105,14 +105,16 @@ describe('TreeControlBar', () => {
         expect(screen.queryByRole('menu')).toBeNull();
     });
 
-    it('disables Descendants and Focus with a reason while the fan is on', () => {
+    it('disables every direction with a reason while the fan is on', () => {
         renderBar({ mode: 'ancestors', display: { ...display, chart: 'fan', onChartChange: vi.fn() } });
         const descendants = screen.getByRole('radio', { name: new RegExp(en.treeView.root_view) }) as HTMLButtonElement;
         const focus = screen.getByRole('radio', { name: new RegExp(en.treeView.focus_view) }) as HTMLButtonElement;
         expect(descendants.disabled).toBe(true);
         expect(focus.disabled).toBe(true);
         expect(descendants.getAttribute('title')).toBe(en.treeView.fan_ancestors_only);
-        // Ancestors stays usable even for a person with no recorded ancestors.
-        expect((screen.getByRole('radio', { name: new RegExp(en.treeView.leaf_view) }) as HTMLButtonElement).disabled).toBe(false);
+        // Ancestors is off and unselected too: the fan follows no direction choice.
+        const ancestors = screen.getByRole('radio', { name: new RegExp(en.treeView.leaf_view) }) as HTMLButtonElement;
+        expect(ancestors.disabled).toBe(true);
+        expect(ancestors.getAttribute('aria-checked')).toBe('false');
     });
 });

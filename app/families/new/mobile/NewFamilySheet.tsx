@@ -311,10 +311,11 @@ function Form({ open, onClose, onCreated }: NewFamilySheetProps) {
                         </div>
                     );
                 })}
-                {partners.length < 2 && (
-                    <MobileRow divided={partners.length > 0} icon={<Plus />} end="chevron"
-                        label={partners.length ? t('add_other_partner') : tf('add_partner_row')} onClick={() => setSub({ kind: 'partner' })} />
-                )}
+                {/* A row for each free slot, so a family reads as two people from the start. */}
+                {[0, 1].filter((i) => i >= partners.length).map((i) => (
+                    <MobileRow key={i} divided={i > 0} icon={<Plus />} end="chevron"
+                        label={i === 1 ? t('add_other_partner') : tf('add_partner_row')} onClick={() => setSub({ kind: 'partner' })} />
+                ))}
             </div>
             {sharedNow && (
                 <div role="status" className="rounded-[14px] bg-[color:var(--warning-bg)] px-3.5 pt-3 pb-1">

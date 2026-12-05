@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Button, CopperPill, CoverBand, DataTable, EmptyState, ListToolbar, MobileListHeader, PageShell, TablePanel, type Column } from '@/app/components/ui';
+import { Button, CopperPill, CoverBand, DataTable, EmptyState, ListToolbar, MobileListHeader, PageShell, TABLE_CELL_TEXT, TableEmptyCell, TablePanel, TablePlaceCell, type Column } from '@/app/components/ui';
 import { useTree } from '@/app/contexts/TreeContext';
 import { Plus } from '@/lib/icons';
 import { getInitials } from '@/lib/utils/initials';
@@ -149,9 +149,9 @@ function partnerAvatar(
  *  Tags are for states; an ended partnership is a fact about it. */
 function endedText(year: string, text: string): React.ReactNode {
     return (
-        <span className="text-meta">
-            {year && <><span className="date-mono date-muted">{year}</span><span className="text-text-muted"> · </span></>}
-            <span className="text-text-muted">{text}</span>
+        <span className={TABLE_CELL_TEXT}>
+            {year && <><span className="date-mono date-muted">{year}</span> · </>}
+            {text}
         </span>
     );
 }
@@ -170,7 +170,7 @@ export function endedLabel(family: FamilyWithSpouseNames, t: Translator): React.
         return endedText(String(earlier), t('ended_death_of', { name: whichName ?? t('death_of_partner') }));
     }
     // No end yet — assume active
-    return <span className="text-meta text-text-secondary">{t('active_pill')}</span>;
+    return <span className={TABLE_CELL_TEXT}>{t('active_pill')}</span>;
 }
 
 const ITEMS_PER_PAGE = 50;
@@ -346,7 +346,7 @@ export default function FamiliesPageClient({
                             {partnerAvatar(f.wifeName, f.partner2Sex, f.wifeMediaId, f.wifeFocalX, f.wifeFocalY, f.wifeFocalRadius, activeTreeId, true)}
                         </div>
                         {/* The couple on one line, "Johan Lindqvist & Anna Holm", as on the locked list board. */}
-                        <span className="serif text-base font-semibold text-text min-w-0">
+                        <span className="text-base font-semibold text-text min-w-0">
                             {nameLines.length === 0 ? t('partnership_fallback', { id: f.Id }) : nameLines.map((name, i) => (
                                 <span key={name + String(i)}>{i > 0 && <span className="font-sans font-normal text-text-muted"> &amp; </span>}{name}</span>
                             ))}
@@ -365,7 +365,7 @@ export default function FamiliesPageClient({
             headerClassName: 'hidden lg:table-cell',
             className: 'hidden lg:table-cell',
             // Plain text, not a pill — the page carries too much colour otherwise.
-            render: (f) => <span className="text-sm">{ftypeLabel(f.Type, t)}</span>,
+            render: (f) => <span className={TABLE_CELL_TEXT}>{ftypeLabel(f.Type, t)}</span>,
         },
         {
             key: 'began',
@@ -387,20 +387,9 @@ export default function FamiliesPageClient({
             header: t('col_children'),
             align: 'right',
             sortable: true,
-            render: (f) => f.childCount > 0 ? (
-                // Below lg the "(1 died young)" note takes its own line rather than
-                // widen the column at 768 (#806).
-                <span className="text-sm tabular-nums lg:whitespace-nowrap">
-                    {f.childCount}
-                    {f.youngDeathCount > 0 && (
-                        <span className="muted block lg:inline lg:ml-1.5 text-meta">
-                            {t('died_young', { count: f.youngDeathCount })}
-                        </span>
-                    )}
-                </span>
-            ) : (
-                <span className="muted">—</span>
-            ),
+            render: (f) => f.childCount > 0
+                ? <span className={`${TABLE_CELL_TEXT} tabular-nums`}>{f.childCount}</span>
+                : <TableEmptyCell />,
         },
         {
             key: 'place',
@@ -409,12 +398,8 @@ export default function FamiliesPageClient({
             // Hidden below lg rather than squeezed: at 768 it pushed partner names
             // to one word per line and cut the last column (#806, T-2).
             headerClassName: 'hidden lg:table-cell',
-            className: 'muted hidden lg:table-cell',
-            render: (f) => (
-                <span className="inline-block align-middle text-sm max-w-[200px] truncate">
-                    {f.MarriagePlace || '—'}
-                </span>
-            ),
+            className: 'hidden lg:table-cell',
+            render: (f) => <TablePlaceCell name={f.MarriagePlace} placeId={f.MarriagePlaceId} />,
         },
         {
             key: 'sources',
@@ -425,11 +410,11 @@ export default function FamiliesPageClient({
             render: (f) => {
                 const total = f.TotalFacts ?? 0;
                 const sourced = f.SourcedFacts ?? 0;
-                if (total === 0) return <span className="muted text-xs">—</span>;
+                if (total === 0) return <TableEmptyCell />;
                 // "X of Y" as text; the header already says what it counts. Evidence
                 // amber once every fact is sourced (audit §13 addendum, 2026-09-23).
                 return (
-                    <span className={`text-xs whitespace-nowrap tabular-nums ${sourced >= total ? 'text-evidence' : 'text-text-muted'}`}>
+                    <span className={`${sourced >= total ? 'text-sm font-normal text-evidence' : TABLE_CELL_TEXT} whitespace-nowrap tabular-nums`}>
                         {t('sources_of', { sourced, total })}
                     </span>
                 );

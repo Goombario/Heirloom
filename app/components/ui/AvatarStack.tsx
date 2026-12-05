@@ -14,6 +14,10 @@ export interface AvatarStackPerson {
    *  id and resolved by `useMediaUrl` (http URL vs PGlite blob), which a plain
    *  `src` cannot express in the static build. */
   mediaId?: number | null;
+  /** The photo's focal crop (percent), as the person's own avatar uses it. */
+  focalX?: number | null;
+  focalY?: number | null;
+  focalRadius?: number | null;
 }
 
 export interface AvatarStackProps {
@@ -73,7 +77,7 @@ export function AvatarStack({ people, size = 32, max = 4, treeId = null, classNa
           {p.mediaId != null ? (
             // PersonAvatar owns the mediaId → URL resolution (and the focal crop),
             // so a stack fed ids renders real photos in both build flavours.
-            <PersonAvatar mediaId={p.mediaId} treeId={treeId} name={p.name} sex={p.sex ?? null} size={size} />
+            <PersonAvatar mediaId={p.mediaId} focalX={p.focalX ?? undefined} focalY={p.focalY ?? undefined} focalRadius={p.focalRadius ?? undefined} treeId={treeId} name={p.name} sex={p.sex ?? null} size={size} />
           ) : (
             <Avatar name={p.name} sex={p.sex ?? null} src={p.src ?? null} size={size} />
           )}

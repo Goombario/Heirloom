@@ -30,7 +30,7 @@ const SOURCES = [
   source(3, '1901 Census', { RepositoryName: 'Archives Canada', CallNumber: 'District 118', citationCount: 0 }),
 ];
 
-const titles = () => screen.getAllByRole('row').slice(1).map((row) => row.querySelector('.serif')?.textContent);
+const titles = () => screen.getAllByRole('row').slice(1).map((row) => row.querySelector('button .font-semibold')?.textContent);
 
 describe('SourcesTable (#1153)', () => {
   it('sorts by title to start, and every column but Cited by sorts', () => {

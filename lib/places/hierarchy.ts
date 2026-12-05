@@ -141,12 +141,16 @@ export function groupByRoot(
  * Collapse fact-less pass-through jurisdictions when browsing: a non-root node with
  * `ownCount === 0` (nobody recorded there) that only exists to hold children is skipped —
  * its children are promoted to its parent. So `United States → New York(0 facts) → Brooklyn`
- * browses as `United States → Brooklyn`. Roots and leaves are always kept; roll-up counts
- * are unchanged (the sums already include the collapsed node's descendants).
+ * browses as `United States → Brooklyn`. Roots and leaves with records are kept; roll-up
+ * counts are unchanged (the sums already include the collapsed node's descendants).
+ *
+ * A place with no records at or under it (`rolledCount === 0`: a gazetteer entry nothing
+ * cites, or a place left behind by a deletion) is left out of the browse altogether.
  */
 export function collapseEmptyIntermediaries(roots: PlaceTreeNode[]): PlaceTreeNode[] {
+  const hasRecords = (node: PlaceTreeNode) => node.rolledCount > 0;
   const visit = (node: PlaceTreeNode): PlaceTreeNode => {
-    const children = node.children.flatMap((child) => {
+    const children = node.children.filter(hasRecords).flatMap((child) => {
       const c = visit(child);
       return c.ownCount === 0 && c.children.length > 0 ? c.children : [c];
     });
@@ -158,5 +162,5 @@ export function collapseEmptyIntermediaries(roots: PlaceTreeNode[]): PlaceTreeNo
     children.sort(bySort);
     return { ...node, children };
   };
-  return roots.map(visit).sort(bySort);
+  return roots.filter(hasRecords).map(visit).sort(bySort);
 }

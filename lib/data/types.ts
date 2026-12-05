@@ -523,8 +523,6 @@ export interface FanPersonFacts {
   sourcedFacts: number;
   photos: number;
   notes: number;
-  /** No family lists the person as a child. */
-  noParents: boolean;
   /** The open (not closed) cases about the person, most recently updated first. */
   openCases: Array<{ id: number; title: string }>;
 }

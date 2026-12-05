@@ -41,7 +41,7 @@ afterEach(() => vi.unstubAllGlobals());
  * restored. Mirrors the DriveBackupSection restore-marker test.
  */
 describe('FileBackupSection — restore records a backup marker', () => {
-  it('writes FILE_BACKUP_KEY as the restored file\'s lastModified on success', async () => {
+  it('writes FILE_BACKUP_KEY as of now on success, however old the file', async () => {
     const { container } = render(<FileBackupSection />);
 
     const lastModified = Date.parse('2026-06-15T00:00:00.000Z');
@@ -56,9 +56,8 @@ describe('FileBackupSection — restore records a backup marker', () => {
     // The datadir rebuilt for the confirmation is the one restored; no second rebuild.
     await waitFor(() => expect(connection.loadDatabase).toHaveBeenCalledWith(DATADIR));
     expect(connection.inspectBackupLogical).toHaveBeenCalledTimes(1);
-    await waitFor(() =>
-      expect(localStorage.getItem('heirloom_last_backup')).toBe('2026-06-15T00:00:00.000Z'),
-    );
+    await waitFor(() => expect(localStorage.getItem('heirloom_last_backup')).toBeTruthy());
+    expect(Date.now() - Date.parse(localStorage.getItem('heirloom_last_backup')!)).toBeLessThan(60_000);
   });
 
   it('does NOT record a marker when restore fails', async () => {

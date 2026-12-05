@@ -121,6 +121,8 @@ export interface TreeDisplayProps {
     onHourglassDownChange: (v: number) => void;
     /** The pedigree's generations (counting the start person), box words and numbers (#410). */
     pedigreeGenerations: number;
+    /** The Generations slider's top for this start person: as far back as their line is known (at most 7). */
+    pedigreeMaxGenerations?: number;
     onPedigreeGenerationsChange: (v: number) => void;
     pedigreeBoxes: PedigreeBoxes;
     /** Absent on a phone, where the boxes always show names and years. */
@@ -152,7 +154,7 @@ export function TreeDisplayControls({
     underName, onUnderNameChange, spacing, onSpacingChange, arrangement, onArrangementChange, showGaps, onShowGapsChange, stepFamilies, onStepFamiliesChange, stepChildren, onStepChildrenChange, mutePartners, onMutePartnersChange, view,
     chart, onChartChange, fanShape, onFanShapeChange, fanGenerations, onFanGenerationsChange, fanColour, onFanColourChange, fanYears, onFanYearsChange,
     fanSweep, onFanSweepChange, hourglassUp, onHourglassUpChange, hourglassDown, onHourglassDownChange,
-    pedigreeGenerations, onPedigreeGenerationsChange, pedigreeBoxes, onPedigreeBoxesChange, pedigreeNumbers, onPedigreeNumbersChange,
+    pedigreeGenerations, pedigreeMaxGenerations = PEDIGREE_MAX_GENERATIONS, onPedigreeGenerationsChange, pedigreeBoxes, onPedigreeBoxesChange, pedigreeNumbers, onPedigreeNumbersChange,
 }: TreeDisplayProps) {
     const t = useTranslations('treeView');
     const tNames = useTranslations('personDetail');
@@ -196,7 +198,7 @@ export function TreeDisplayControls({
         return (
             <>
                 {chartSwitch}
-                <RangeRow label={t('fan_generations')} value={pedigreeGenerations} min={PEDIGREE_MIN_GENERATIONS} max={PEDIGREE_MAX_GENERATIONS} onChange={onPedigreeGenerationsChange} />
+                <RangeRow label={t('fan_generations')} value={Math.min(pedigreeGenerations, pedigreeMaxGenerations)} min={PEDIGREE_MIN_GENERATIONS} max={pedigreeMaxGenerations} onChange={onPedigreeGenerationsChange} />
                 {onPedigreeBoxesChange && (
                     <div>
                         <div className="eyebrow mb-2">{t('pedigree_boxes')}</div>
@@ -435,7 +437,7 @@ const FAN_MINI: Record<FanColour, string[]> = {
     sourcing: ['var(--card)', 'var(--fan-sourcing-1)', 'var(--fan-sourcing-2)', 'var(--fan-sourcing-3)'],
     photos: ['var(--card)', 'var(--fan-count-1)', 'var(--fan-count-2)', 'var(--fan-count-3)'],
     notes: ['var(--card)', 'var(--fan-count-1)', 'var(--fan-count-2)', 'var(--fan-count-3)'],
-    research: ['var(--fan-research-problem)', 'var(--fan-research-look)', 'var(--fan-research-case)', 'var(--fan-research-parents)'],
+    research: ['var(--fan-research-problem)', 'var(--fan-research-look)', 'var(--fan-research-case)'],
 };
 
 /**

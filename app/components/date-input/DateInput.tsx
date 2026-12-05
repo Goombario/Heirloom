@@ -478,7 +478,9 @@ export default function DateInput({ value, onChange, className = fieldClass(), p
             options={DATE_KINDS.map((k) => ({ value: k, label: t(KIND_KEY[k]) }))}
         />
     );
-    const boxWidth = 'flex-1 min-w-[7rem]';
+    // A range's boxes keep room for a whole date ("14 Mar 1868"), so the row
+    // wraps rather than cut one short.
+    const boxWidth = range && !stacked && !touch ? 'flex-1 min-w-[8.5rem]' : 'flex-1 min-w-[7rem]';
     const firstBox = (
         <input
             id={id}
@@ -515,7 +517,7 @@ export default function DateInput({ value, onChange, className = fieldClass(), p
     // About sits at the row's end, like "On 1850, about"; it wraps under the box
     // when a narrow panel runs out of room (ADR 0048, layout A).
     const about = kind === 'ON' && (
-        <label className={cx('inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-base text-text', touch ? 'min-h-11 pl-1' : 'min-h-9')}>
+        <label className={cx('inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-base text-text', touch ? 'min-h-11 pl-2' : 'min-h-9 pl-2')}>
             <input
                 type="checkbox"
                 checked={isApproximate(parts.qualifier)}
@@ -548,12 +550,24 @@ export default function DateInput({ value, onChange, className = fieldClass(), p
                     </div>
                     {range && <div className="flex items-center gap-2 w-full">{connector}{secondBox}</div>}
                 </div>
+            ) : range ? (
+                // A range keeps "Between [date]" and "and [date]" together as two
+                // halves; the second drops to its own line when both won't fit in full.
+                <div className="date-field-row is-range flex flex-wrap items-center gap-1.5 w-full">
+                    <div className="date-field-row__main flex flex-1 items-center gap-1.5">
+                        {kindMenu}
+                        {firstBox}
+                    </div>
+                    <div className="date-field-row__second flex flex-1 items-center gap-1.5">
+                        {connector}
+                        {secondBox}
+                    </div>
+                </div>
             ) : (
                 <div className="date-field-row flex flex-wrap items-center gap-1.5 w-full">
                     {kindMenu}
                     {firstBox}
                     {about}
-                    {range && <>{connector}{secondBox}</>}
                 </div>
             )}
             {pendingAlert(true)}

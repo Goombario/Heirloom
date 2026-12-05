@@ -12,6 +12,7 @@
  * under it; descendants' own partners are left to the person panel.
  */
 import type { Spouse, TreeNode } from '@/app/components/tree/types';
+import { fitText, splitName } from './fan';
 
 export const HOURGLASS_UP_MIN = 2;
 export const HOURGLASS_UP_MAX = 7;
@@ -26,6 +27,10 @@ export const HG_CARD_W = 132;
 export const HG_CARD_H = 46;
 /** An adopted child's card has a third line for the word. */
 export const HG_CARD_H_LINK = 58;
+/** The card's name: its size, line pitch and the room across the card. */
+export const HG_NAME_SIZE = 12;
+export const HG_NAME_LH = 14;
+const HG_NAME_ROOM = HG_CARD_W - 14;
 export const HG_PILL_H = 26;
 const SIBLING_GAP = 14;
 const GROUP_GAP = 36;
@@ -33,8 +38,8 @@ const GROUP_GAP = 36;
 const FIRST_GAP = 22;
 /** From a pill's foot to the cards under it. */
 const PILL_TO_CARDS = 30;
-/** One generation of cards to the next. */
-const ROW_PITCH = HG_CARD_H_LINK + 40;
+/** One generation of cards to the next: room for the tallest card (adopted, two name lines). */
+const ROW_PITCH = HG_CARD_H_LINK + HG_NAME_LH + 40;
 /** The bus a family's drops leave from, this far above the cards. */
 const BUS = 14;
 
@@ -49,6 +54,8 @@ export interface HourglassCard {
   generation: number;
   /** Adopted by the person above: a dashed drop and the word on the card. */
   adopted: boolean;
+  /** The name as drawn: one line when it fits, else two (each cut to fit); the card grows a line for the second. */
+  nameLines: string[];
 }
 
 interface HourglassPill {
@@ -80,6 +87,12 @@ export function isDirectChild(child: TreeNode): boolean {
 /** A pill's width for its words: a rough measure, wide enough for the text the chart fits into it. */
 export function pillWidth(text: string): number {
   return Math.min(240, Math.max(96, Math.round(text.length * 6.1) + 26));
+}
+
+/** A card's name: whole on one line when it fits, else split over two at a space. */
+function hourglassNameLines(name: string): string[] {
+  if (fitText(name, HG_NAME_ROOM, HG_NAME_SIZE) === name) return [name];
+  return splitName(name, 2).map((line) => fitText(line, HG_NAME_ROOM, HG_NAME_SIZE));
 }
 
 const byBirth = (a: TreeNode, b: TreeNode) => (a.birthYear ?? Infinity) - (b.birthYear ?? Infinity);
@@ -154,9 +167,10 @@ export function layoutHourglass(
     const w = width(node, gen);
     const x = left + w / 2;
     const adopted = node.childLink === 'Adoption';
-    const h = adopted ? HG_CARD_H_LINK : HG_CARD_H;
+    const nameLines = hourglassNameLines(node.name);
+    const h = (adopted ? HG_CARD_H_LINK : HG_CARD_H) + (nameLines.length - 1) * HG_NAME_LH;
     const y = rowY(gen);
-    cards.push({ person: node, x, y, w: HG_CARD_W, h, generation: gen, adopted });
+    cards.push({ person: node, x, y, w: HG_CARD_W, h, generation: gen, adopted, nameLines });
     const kids = gen < down ? keptChildren(node) : [];
     if (kids.length === 0) return x;
     let at = left + (w - (kids.reduce((s, k) => s + width(k, gen + 1), 0) + SIBLING_GAP * (kids.length - 1))) / 2;

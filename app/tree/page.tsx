@@ -20,7 +20,8 @@ import { useIsMobile } from '@/app/hooks/useIsMobile';
 import type { TreeDisplayProps } from './TreeDisplayControls';
 import { TreeOverlays } from './TreeOverlays';
 import type { TreeRootFace } from './TreeControlBar';
-import { findDrawnPerson } from './tree-page-helpers';
+import { findDrawnPerson, keepModeFor } from './tree-page-helpers';
+import type { TreeChart } from './useTreeDisplayPrefs';
 import type { PersonMenuRequest } from '@/app/components/tree/usePersonMenuGestures';
 import { TreePersonMenu, type TreePersonMenuActions } from './TreePersonMenu';
 import { READABLE_ZOOM } from '@/lib/tree/fitView';
@@ -37,7 +38,7 @@ import { useExtraTree } from './useExtraTree';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
 import { usePedigreeFacts } from './usePedigreeFacts';
 import type { PedigreeChartHandle } from '@/app/components/tree/PedigreeChart';
-import { PEDIGREE_DEFAULT_GENERATIONS, PEDIGREE_DEFAULT_GENERATIONS_PHONE } from '@/lib/tree/pedigree';
+import { PEDIGREE_DEFAULT_GENERATIONS, PEDIGREE_DEFAULT_GENERATIONS_PHONE, pedigreeGenerationLimit } from '@/lib/tree/pedigree';
 import { TreePrintDialog, type TreePrintView } from './TreePrintDialog';
 import { useFanFacts } from './useFanFacts';
 import { FanPanelNote } from './FanPanelNote';
@@ -74,7 +75,7 @@ function TreePageContent() {
   const pedigree = chart === 'pedigree';
   // Every chart but the tree: centred on one person, ancestors loaded, double-click re-centres.
   const centred = chart !== 'tree';
-  const data = useTreeData({ lockMode: chart !== 'tree' ? 'ancestors' : undefined });
+  const data = useTreeData({ chart, onUrlChart: setChart });
   const {
     treeData, loading, error, retry, mode, selectedRootId, selectedPersonId, isSavingTree,
     isExporting, fitViewVersion, containerRef, selectPerson, setSelectedPersonId,
@@ -180,7 +181,10 @@ function TreePageContent() {
   const hourglassUp = storedHourglassUp ?? HOURGLASS_UP_DEFAULT;
   const hourglassDown = storedHourglassDown ?? (isMobile ? HOURGLASS_DOWN_DEFAULT_PHONE : HOURGLASS_DOWN_DEFAULT);
   const descendants = useExtraTree(hourglass, selectedRootId, activeTreeId, 'descendants', factsVersion);
-  const pedigreeGenerations = storedPedigreeGenerations ?? (isMobile ? PEDIGREE_DEFAULT_GENERATIONS_PHONE : PEDIGREE_DEFAULT_GENERATIONS);
+  // The slider stops where the start person's known line does (at most 7), and the chart with it;
+  // the stored choice is kept for a person with a longer line.
+  const pedigreeLimit = useMemo(() => (pedigree && mode === 'ancestors' && treeData ? pedigreeGenerationLimit(treeData.tree, { gaps: canAddParent && showGaps }) : undefined), [pedigree, mode, treeData, canAddParent, showGaps]);
+  const pedigreeGenerations = Math.min(storedPedigreeGenerations ?? (isMobile ? PEDIGREE_DEFAULT_GENERATIONS_PHONE : PEDIGREE_DEFAULT_GENERATIONS), pedigreeLimit ?? Infinity);
   const pedigreeFacts = usePedigreeFacts(pedigree && pedigreeBoxes === 'full' && !isMobile, activeTreeId, factsVersion);
   const pedigreeRef = useRef<PedigreeChartHandle>(null);
   const hourglassBelow = useMemo(() => (hourglass && descendants ? layoutHourglass(descendants, {
@@ -248,6 +252,16 @@ function TreePageContent() {
   }, [selectedRootId, centred]);
 
   const currentPersonInfo = treeData?.allPeople?.find(p => p.id === selectedRootId);
+  // A chart switch is a history step, so Back returns to the chart before. Going to
+  // the card tree, the person keeps the chart's Ancestors only when they have parents:
+  // the start of a line has no ancestors view to show (bestModeFor picks theirs).
+  const changeChart = (next: TreeChart) => {
+    if (next === chart) return;
+    setChart(next);
+    if (selectedRootId == null) return;
+    const nextMode = next === 'tree' ? keepModeFor(mode, currentPersonInfo) : 'ancestors';
+    navigateTree(selectedRootId, nextMode, next);
+  };
   const allPeople = treeData?.allPeople;
   const nameOf = useCallback((id: number) => allPeople?.find((p) => p.id === id)?.name ?? '', [allPeople]);
   const drawn = useMemo(() => drawnPeople(displayFocusTrees ?? displayTree ?? treeData?.tree), [displayFocusTrees, displayTree, treeData]);
@@ -299,7 +313,7 @@ function TreePageContent() {
     onMutePartnersChange: setMutePartners,
     view: mode,
     chart,
-    onChartChange: setChart,
+    onChartChange: changeChart,
     fanShape,
     onFanShapeChange: setFanShape,
     fanGenerations,
@@ -315,6 +329,7 @@ function TreePageContent() {
     hourglassDown,
     onHourglassDownChange: (v) => { setHourglassDown(v); setFanFitVersion((n) => n + 1); },
     pedigreeGenerations,
+    pedigreeMaxGenerations: pedigreeLimit,
     onPedigreeGenerationsChange: (v) => { setPedigreeGenerations(v); setFanFitVersion((n) => n + 1); },
     pedigreeBoxes,
     onPedigreeBoxesChange: isMobile ? undefined : (v) => { setPedigreeBoxes(v); setFanFitVersion((n) => n + 1); },

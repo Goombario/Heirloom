@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { escapeHtml } from '@/lib/validation';
 import { useTheme } from '@/app/components/ThemeProvider';
 import { getMapStyleUrl, addMapCredit, configureMapLibreWorker } from '@/lib/geo/map-style';
 import { pinSvgHtml } from './map-pin';
+import { ZoomButtons } from './ZoomButtons';
 import { diffMarkers, highlightNamesOne, highlightTransition, keysForIds } from './markerRegistry';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -73,8 +75,6 @@ interface LocationMapProps {
    *  the map left open by `fitInsets`, zooming in or out to fit them. Each new `n` frames
    *  once; other pins may fall outside. One point is centred at street-level zoom. */
   frameTarget?: { n: number; points: readonly { lat: number; lng: number }[] } | null;
-  /** Where a full map's zoom buttons sit. Explore moves them right: its card floats left. */
-  controlsCorner?: 'top-left' | 'top-right';
 }
 
 /** Room kept around framed pins. A full map's pin stands 40px tall above its point, so
@@ -251,7 +251,6 @@ export default function LocationMap({
   insets,
   refitOnResize = false,
   fitInsets,
-  controlsCorner = 'top-left',
   focusId = null,
   frameTarget = null,
 }: LocationMapProps) {
@@ -271,8 +270,6 @@ export default function LocationMap({
   const insetsRef = useRef(insets);
   const refitRef = useRef(refitOnResize);
   refitRef.current = refitOnResize;
-  // Read once, when the map is built, like the insets.
-  const controlsCornerRef = useRef(controlsCorner);
   const fitInsetsRef = useRef(fitInsets);
   fitInsetsRef.current = fitInsets;
   const fitInsetsKey = fitInsets ? `${fitInsets.top},${fitInsets.right},${fitInsets.bottom},${fitInsets.left}` : '';
@@ -325,6 +322,8 @@ export default function LocationMap({
   // after the basemap's first full render, otherwise the pin DOM paints over a blank
   // canvas before the tiles arrive (a distracting pin-then-background flash).
   const [map, setMap] = useState<MapInstance | null>(null);
+  /** A full map's zoom buttons' slot: a MapLibre control in the bottom-left corner (the credit line has the right). */
+  const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null);
   const glRef = useRef<MapLibre | null>(null);
   const registryRef = useRef<Map<string, RegistryEntry>>(new Map());
   /** identityKey the view was last framed for — re-frame only when the set of PLACES
@@ -369,7 +368,11 @@ export default function LocationMap({
         // Pins stop their own clicks, so this is only ever the map itself.
         map.on('click', () => backgroundClickRef.current?.());
         if (variant === 'full') {
-          map.addControl(new maplibregl.NavigationControl({ showCompass: false }), controlsCornerRef.current);
+          // The app's own zoom buttons (the tree's), drawn by React into a control slot.
+          const slot = document.createElement('div');
+          slot.className = 'maplibregl-ctrl';
+          map.addControl({ onAdd: () => slot, onRemove: () => slot.remove() }, 'bottom-left');
+          setZoomSlot(slot);
         } else if (gestures) {
           // Pans and zooms like the full map, but stays north-up and keeps the wheel for the page.
           map.scrollZoom.disable();
@@ -411,6 +414,7 @@ export default function LocationMap({
     return () => {
       cancelled = true;
       setMap(null);
+      setZoomSlot(null);
       registry.clear();
       framedKeyRef.current = null;
       highlightKeysRef.current = new Set();
@@ -656,11 +660,37 @@ export default function LocationMap({
     );
   }
 
+  // Fit frames every pin, as the map opened.
+  const fitPins = () => {
+    const gl = glRef.current;
+    const pins = markersRef.current.filter((m) => !m.ghost);
+    if (!map || !gl || pins.length === 0) return;
+    if (pins.length === 1) { map.easeTo({ center: [pins[0].lng, pins[0].lat], zoom: 11, duration: 400 }); return; }
+    const bounds = new gl.LngLatBounds();
+    pins.forEach((m) => bounds.extend([m.lng, m.lat]));
+    map.fitBounds(bounds, { padding: fitPadding(variant, elRef.current, fitMarginRef.current), maxZoom: 14, duration: 400 });
+  };
+
   return (
-    <div
-      ref={elRef}
-      className={`${className ?? ''} overflow-hidden rounded-[8px]`}
-      style={{ height: h }}
-    />
+    <>
+      <div
+        ref={elRef}
+        className={`${className ?? ''} overflow-hidden rounded-[8px]`}
+        style={{ height: h }}
+      />
+      {zoomSlot && map && createPortal(
+        // Beside whatever floats over the map's left edge (the Explore card), not under it.
+        <div style={{ marginLeft: fitInsets?.left ?? 0 }}>
+          <ZoomButtons
+            className="flex"
+            labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }}
+            onZoomIn={() => map.zoomIn({ duration: 200 })}
+            onZoomOut={() => map.zoomOut({ duration: 200 })}
+            onFit={fitPins}
+          />
+        </div>,
+        zoomSlot,
+      )}
+    </>
   );
 }

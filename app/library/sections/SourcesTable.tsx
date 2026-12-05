@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AvatarStack, DataTable, type Column } from '@/app/components/ui';
+import { AvatarStack, DataTable, TABLE_CELL_TEXT, TableEmptyCell, type Column } from '@/app/components/ui';
 import { compareText } from '@/lib/collation';
 import { displayFullName } from '@/lib/utils/names';
 import { SourceTypeIcon, sourceTypeLabel } from '@/app/library/sourceTypes';
@@ -90,7 +90,7 @@ export default function SourcesTable({
               <SourceTypeIcon sourceType={s.Type} size={16} strokeWidth={1.5} />
             </span>
             <span className="min-w-0">
-              <span className="serif block text-base font-semibold leading-snug text-text">{titleOf(s)}</span>
+              <span className="block text-base font-semibold leading-snug text-text">{titleOf(s)}</span>
               {sub && <span className="block text-meta text-text-muted">{sub}</span>}
             </span>
           </button>
@@ -102,15 +102,14 @@ export default function SourcesTable({
       header: t('col_type'),
       sortable: true,
       headerClassName: 'hidden lg:table-cell',
-      className: 'hidden lg:table-cell whitespace-nowrap text-sm text-text-muted',
-      render: (s) => typeOf(s),
+      className: 'hidden lg:table-cell whitespace-nowrap',
+      render: (s) => <span className={TABLE_CELL_TEXT}>{typeOf(s)}</span>,
     },
     ...(hideRepository ? [] : [{
       key: 'repository',
       header: t('col_repository'),
       sortable: true,
-      className: 'text-sm text-text-secondary',
-      render: (s: SourceWithCitationCount) => s.RepositoryName || <span className="text-text-muted">—</span>,
+      render: (s: SourceWithCitationCount) => s.RepositoryName ? <span className={TABLE_CELL_TEXT}>{s.RepositoryName}</span> : <TableEmptyCell />,
     }]),
     {
       key: 'citedBy',
@@ -133,9 +132,9 @@ export default function SourcesTable({
       header: t('col_citations'),
       sortable: true,
       align: 'right',
-      className: 'text-sm tabular-nums text-text-secondary',
+      className: 'tabular-nums',
       render: (s) => s.citationCount > 0 ? (
-        <span title={t('citation_count', { count: s.citationCount })}>{s.citationCount}</span>
+        <span className={TABLE_CELL_TEXT} title={t('citation_count', { count: s.citationCount })}>{s.citationCount}</span>
       ) : <UncitedMark />,
     },
   ];

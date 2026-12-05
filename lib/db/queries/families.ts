@@ -135,7 +135,7 @@ export async function getAllFamiliesWithSpouses(treeId: number): Promise<FamilyW
         )
         SELECT
             r."Id", r."UserId", r."Partner1Id", r."Partner2Id", r."HusbandId", r."WifeId",
-            r."MarriageDate", r."MarriagePlace", r."Type", r."UpdatedAt",
+            r."MarriageDate", r."MarriagePlace", r."MarriagePlaceId", r."Type", r."UpdatedAt",
             -- Ended status is derived from an explicit end-event (divorce/annulment/
             -- separation). Death-endings stay derived from partner DeathDate on the client.
             ee."endDate" AS "EndedDate",

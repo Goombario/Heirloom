@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { livingStatus } from '@/lib/living';
 import { compareText } from '@/lib/collation';
-import { Button, CopperPill, CoverBand, DataTable, EmptyState, ListToolbar, MobileListHeader, PageShell, TablePanel, type Column } from '@/app/components/ui';
+import { Button, CopperPill, CoverBand, DataTable, EmptyState, ListToolbar, MobileListHeader, PageShell, TABLE_CELL_TEXT, TableEmptyCell, TablePanel, TablePlaceCell, type Column } from '@/app/components/ui';
 import { ListFilter, Plus } from '@/lib/icons';
 import type { PersonWithParentFamily } from '@/lib/db/queries/people';
 import { formatDateForDisplay, timestampMs } from '@/lib/date-utils';
@@ -341,19 +341,6 @@ export default function PeoplePageClient({
         return Array.from(set.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     }, [people]);
 
-    function familyRole(p: PersonWithParentFamily): string {
-        const isPartner = (p.PartnershipCount ?? 0) > 0;
-        const isParent = (p.ChildrenCount ?? 0) > 0;
-        const isChild = !!(p.FatherFirstName || p.MotherFirstName);
-        if (isPartner && isParent) {
-            return p.Sex === 'F' ? t('role_spouse_mother') : p.Sex === 'M' ? t('role_spouse_father') : t('role_spouse_parent');
-        }
-        if (isPartner) return t('role_spouse');
-        if (isParent) return p.Sex === 'F' ? t('role_mother') : p.Sex === 'M' ? t('role_father') : t('role_parent');
-        if (isChild) return t('role_child');
-        return '—';
-    }
-
     const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
     const currentPeople = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
@@ -485,7 +472,7 @@ export default function PeoplePageClient({
                             focalRadius={person.FocalRadius}
                         />
                         <div>
-                            <Link href={`/people/view?id=${person.Id}`} className="serif text-base font-semibold text-text no-underline hover:underline">
+                            <Link href={`/people/view?id=${person.Id}`} className="text-base font-semibold text-text no-underline hover:underline">
                                 {fullName}
                             </Link>
                             {/* The parents as the name's sub-line, when known; rows centre
@@ -514,28 +501,17 @@ export default function PeoplePageClient({
             className: 'whitespace-nowrap',
             render: (person) => person.DeathDate
                 ? <span className="date-mono text-sm">{formatDateForDisplay(person.DeathDate, language, dateWords)}</span>
-                : livingStatus(person) === 'living' ? <span className="text-sm text-text-muted">{t('living')}</span> : <span className="date-mono text-sm"><span className="muted">—</span></span>,
+                : livingStatus(person) === 'living' ? <span className={TABLE_CELL_TEXT}>{t('living')}</span> : <span className="date-mono text-sm"><span className="muted">—</span></span>,
         },
         {
             key: 'place',
             header: t('col_birthplace'),
             sortable: true,
-            // Birthplace and Family role hide below lg rather than squeeze the
-            // name column to one word per line (#806, T-2).
+            // Birthplace hides below lg rather than squeeze the name column to
+            // one word per line (#806, T-2). The place links to its page.
             headerClassName: 'hidden lg:table-cell',
             className: 'hidden lg:table-cell',
-            render: (person) => (
-                <span className="inline-block align-middle text-meta max-w-[200px] truncate" style={{ color: 'var(--text-2)' }}>
-                    {person.BirthPlace || <span className="muted">—</span>}
-                </span>
-            ),
-        },
-        {
-            key: 'family_role',
-            header: t('col_family_role'),
-            headerClassName: 'hidden lg:table-cell',
-            className: 'muted hidden lg:table-cell',
-            render: (person) => <span className="text-meta whitespace-nowrap">{familyRole(person)}</span>,
+            render: (person) => <TablePlaceCell name={person.BirthPlace} placeId={person.BirthPlaceId} />,
         },
         {
             key: 'sources',
@@ -545,11 +521,11 @@ export default function PeoplePageClient({
             render: (person) => {
                 const total = person.TotalFacts ?? 0;
                 const sourced = person.SourcedFacts ?? 0;
-                if (total === 0) return <span className="muted text-xs">—</span>;
+                if (total === 0) return <TableEmptyCell />;
                 // "X of Y" as text; the header already says what it counts. Evidence
                 // amber once every fact is sourced (audit §13 addendum, 2026-09-23).
                 return (
-                    <span className={`text-xs whitespace-nowrap tabular-nums ${sourced >= total ? 'text-evidence' : 'text-text-muted'}`}>
+                    <span className={`${sourced >= total ? 'text-sm font-normal text-evidence' : TABLE_CELL_TEXT} whitespace-nowrap tabular-nums`}>
                         {t('sources_of', { sourced, total })}
                     </span>
                 );

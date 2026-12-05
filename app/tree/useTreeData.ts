@@ -17,8 +17,22 @@ import { useDocumentScrollLock } from '@/app/hooks/useDocumentScrollLock';
 import { useTranslations } from 'next-intl';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
+import { TREE_CHARTS, type TreeChart } from './useTreeDisplayPrefs';
 
-export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
+/** The chart a URL names, or null when it names none (older links). */
+function parseTreeChart(value: string | null): TreeChart | null {
+    return (TREE_CHARTS as readonly string[]).includes(value ?? '') ? value as TreeChart : null;
+}
+
+/** Every chart but the card tree draws ancestors only (#376, #409, #410). */
+const lockFor = (chart: TreeChart): TreeMode | undefined => (chart === 'tree' ? undefined : 'ancestors');
+
+/**
+ * The tree page's data. `chart` is in the URL beside the root and the view, so
+ * Back returns to the chart as well as the person (a chart's own load is pinned
+ * to ancestors); a URL naming a chart hands it to `onUrlChart`.
+ */
+export function useTreeData({ chart, onUrlChart }: { chart: TreeChart; onUrlChart: (chart: TreeChart) => void }) {
     const { activeTreeId, currentUserId } = useTree();
     const tCommon = useTranslations('common');
     const { redirectIfUnauthorized } = useErrorToast();
@@ -62,8 +76,10 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
 
     // A chart that draws one direction only (the fan chart, #376) pins every load
     // to it, whatever the URL, the saved view or the server's suggestion says.
-    const lockRef = useRef(lockMode);
-    lockRef.current = lockMode;
+    const chartRef = useRef(chart);
+    chartRef.current = chart;
+    const onUrlChartRef = useRef(onUrlChart);
+    onUrlChartRef.current = onUrlChart;
 
     const lastLoadKeyRef = useRef<string | null>(null);
     const loadGenerationRef = useRef(0);
@@ -71,7 +87,8 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
     const loadTree = useCallback(async (rootId?: number, viewMode?: TreeMode, options?: { silent?: boolean }) => {
         const generation = ++loadGenerationRef.current;
         const silent = options?.silent ?? false;
-        if (lockRef.current) viewMode = lockRef.current;
+        const lock = lockFor(chartRef.current);
+        if (lock) viewMode = lock;
         const modeParam = viewMode || mode;
 
         const cacheKey = (rootId != null && viewMode !== undefined)
@@ -179,6 +196,13 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
         if (currentUserId !== null) {
             const urlRootId = searchParams.get('rootId');
             const urlMode = parseTreeMode(searchParams.get('mode'));
+            // The URL's chart wins over the saved one (a link, or Back to an entry on another
+            // chart); it is set before loading, so the load is pinned right.
+            const urlChart = parseTreeChart(searchParams.get('chart'));
+            if (urlChart) {
+                chartRef.current = urlChart;
+                onUrlChartRef.current(urlChart);
+            }
             const requestedKey = (urlRootId && urlMode) ? `${activeTreeId}:${urlRootId}:${urlMode}` : null;
             if (requestedKey && requestedKey === lastLoadKeyRef.current) return;
             if (urlRootId) {
@@ -199,29 +223,40 @@ export function useTreeData({ lockMode }: { lockMode?: TreeMode } = {}) {
     const titleRoot = treeData?.roots.find(r => r.id === treeData.currentRootId);
     useDocumentTitle(treeData ? (titleRoot?.name ?? tNav('tree')) : null);
 
-    // Reflect the resolved root + view mode in the URL.
+    // Reflect the resolved root, view mode and chart in the URL.
     useEffect(() => {
         const rootId = treeData?.currentRootId;
         if (rootId == null) return;
         const params = new URLSearchParams(window.location.search);
-        if (params.get('rootId') !== String(rootId) || params.get('mode') !== mode) {
+        if (params.get('rootId') !== String(rootId) || params.get('mode') !== mode || params.get('chart') !== chart) {
             params.set('rootId', String(rootId));
             params.set('mode', mode);
+            params.set('chart', chart);
             window.history.replaceState(null, '', `/tree?${params.toString()}`);
         }
-    }, [treeData, mode]);
+    }, [treeData, mode, chart]);
 
     /**
      * Re-root / change direction without router.push. In the prod build, router.push to the same
      * /tree pathname with only a query change is a no-op when /tree was the hard-load entry, so we
      * load directly and sync the URL via the history API. lastLoadKeyRef is set synchronously so
      * the searchParams effect (Next feeds pushState into useSearchParams) no-ops.
+     *
+     * The state passed is null, not `window.history.state`: Next's patched pushState
+     * passes a state that already carries its `__NA` mark straight through without
+     * moving its own URL, so useSearchParams kept the previous entry's search and
+     * the first Back (to that same search) changed nothing.
+     *
+     * `nextChart` switches chart in the same history step (the caller sets it too).
      */
     const navigateTree = useCallback(
-        (rootId: number, viewMode: TreeMode) => {
-            lastLoadKeyRef.current = `${activeTreeId}:${rootId}:${viewMode}`;
-            window.history.pushState(window.history.state, '', `/tree?rootId=${rootId}&mode=${viewMode}`);
-            loadTree(rootId, viewMode);
+        (rootId: number, viewMode: TreeMode, nextChart?: TreeChart) => {
+            if (nextChart) chartRef.current = nextChart;
+            const lock = lockFor(chartRef.current);
+            const resolved = lock ?? viewMode;
+            lastLoadKeyRef.current = `${activeTreeId}:${rootId}:${resolved}`;
+            window.history.pushState(null, '', `/tree?rootId=${rootId}&mode=${resolved}&chart=${chartRef.current}`);
+            loadTree(rootId, resolved);
         },
         [activeTreeId, loadTree],
     );

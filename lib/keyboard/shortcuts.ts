@@ -71,7 +71,8 @@ export function cheatsheet(mac: boolean, desktop = false): CheatGroup[] {
             id: 'anywhere', titleKey: 'group_anywhere',
             rows: [
                 { id: 'cheatsheet', labelKey: 'show_shortcuts', labelNs: 'shortcuts', keys: [K('?'), OR, K(mod), PLUS, K('/')] },
-                { id: 'search', labelKey: 'search', labelNs: 'shortcuts', keys: [K(mod), PLUS, K('K'), OR, K('/')] },
+                { id: 'search', labelKey: 'search', labelNs: 'shortcuts', keys: [K(mod), PLUS, K('K')] },
+                { id: 'page-search', labelKey: 'page_search', labelNs: 'shortcuts', keys: [K('/')], letters: true },
                 { id: 'escape', labelKey: 'close', labelNs: 'shortcuts', keys: [K('Esc')] },
                 ...(desktop ? [{ id: 'text-size', labelKey: 'text_size', labelNs: 'shortcuts' as const, keys: [K(mod), PLUS, K('='), K('−'), K('0')] }] : []),
             ],

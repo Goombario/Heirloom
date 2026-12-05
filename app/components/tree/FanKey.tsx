@@ -139,6 +139,5 @@ export function FanSymbol({ kind }: { kind: FanResearchKind }) {
     case 'problem': return <text x="0" y="0.6" textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight={700} fill="var(--text)">!</text>;
     case 'look': return <text x="0" y="0.6" textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight={700} fill="var(--text)">?</text>;
     case 'case': return <g {...stroke}><circle cx="-1" cy="-1" r="3" /><path d="M1.2 1.2 3.6 3.6" /></g>;
-    case 'parents': return <path d="M-3.5 0H3.5M0 -3.5V3.5" {...stroke} strokeWidth={1.6} />;
   }
 }

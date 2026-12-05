@@ -85,13 +85,14 @@ export function findDrawnPerson(roots: unknown[], id: number): DrawnPersonFace |
 
 /**
  * Which directions a chart can't follow, and the translation key that says why
- * (#376, #409, #410). The fan and the pedigree draw ancestors only; the hourglass
- * always shows both ways, so the switch is off for all three directions.
+ * (#376, #409, #410). The fan and the pedigree draw ancestors only and the
+ * hourglass always shows both ways, so for all three the switch is off and shows
+ * no choice: a lit Ancestors read as a setting the chart had taken from it.
  */
 export function chartDirectionRule(chart: 'tree' | 'fan' | 'hourglass' | 'pedigree'): { blocked: readonly TreeMode[]; reason: 'fan_ancestors_only' | 'pedigree_ancestors_only' | 'hourglass_both_ways' | null } {
   switch (chart) {
-    case 'fan': return { blocked: ['descendants', 'focus'], reason: 'fan_ancestors_only' };
-    case 'pedigree': return { blocked: ['descendants', 'focus'], reason: 'pedigree_ancestors_only' };
+    case 'fan': return { blocked: ['descendants', 'ancestors', 'focus'], reason: 'fan_ancestors_only' };
+    case 'pedigree': return { blocked: ['descendants', 'ancestors', 'focus'], reason: 'pedigree_ancestors_only' };
     case 'hourglass': return { blocked: ['descendants', 'ancestors', 'focus'], reason: 'hourglass_both_ways' };
     default: return { blocked: [], reason: null };
   }

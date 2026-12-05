@@ -248,7 +248,8 @@ export function EventTypeField({ id, value, onChange, groups, used, labelOf, des
                 data-value={value}
                 value={open ? query : shown}
                 placeholder={open && shown ? shown : tm('search_types')}
-                onFocus={openList}
+                // Focus alone doesn't open the list (a new event's editor focuses this field):
+                // a click, typing, or an arrow key does.
                 onClick={openList}
                 onChange={(e) => { if (!open) openList(); setQuery(e.target.value); setActive(e.target.value.trim() ? 0 : -1); }}
                 onKeyDown={onKeyDown}

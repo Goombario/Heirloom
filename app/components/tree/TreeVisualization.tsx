@@ -5,12 +5,12 @@ import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGe
 import {
   ReactFlow,
   Background,
-  Controls,
   MiniMap,
   Panel,
   useNodesState,
   useEdgesState,
   useStore,
+  useReactFlow,
   ReactFlowProvider,
   type Node,
 } from '@xyflow/react';
@@ -32,7 +32,29 @@ import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnder
 import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT, cardSize } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
+import { ZoomButtons } from '@/app/components/ZoomButtons';
+import { useTranslations } from 'next-intl';
 import { quietReactFlowStrictModeWarning } from './quietReactFlowStrictModeWarning';
+
+/**
+ * Zoom in, out and fit: the same buttons as the fan, hourglass and pedigree, bottom
+ * left, clear of the minimap, the credit line and the person panel on the right.
+ */
+function TreeZoomControls() {
+  const t = useTranslations('treeView');
+  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  return (
+    <Panel position="bottom-left" className="!m-3">
+      <ZoomButtons
+        className="hidden md:flex"
+        labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }}
+        onZoomIn={() => { void zoomIn({ duration: 200 }); }}
+        onZoomOut={() => { void zoomOut({ duration: 200 }); }}
+        onFit={() => { void fitView({ duration: 300 }); }}
+      />
+    </Panel>
+  );
+}
 
 /**
  * Live zoom-level badge rendered inside the React Flow canvas.
@@ -613,7 +635,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         <ZoomIndicator />
 
         {/* Zoom controls */}
-        <Controls showInteractive={false} className="hidden md:block" />
+        <TreeZoomControls />
 
         {/* Minimap for navigation — hidden on mobile via Tailwind, and hidden entirely
             on very large trees where it renders blank while still covering cards (#193 #3).

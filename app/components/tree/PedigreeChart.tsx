@@ -3,13 +3,14 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { fitText } from '@/lib/tree/fan';
-import { layoutPedigree, type PedigreeBox, type PedigreeBoxes, type PedigreeLayout } from '@/lib/tree/pedigree';
+import { fitPedigreeBox, layoutPedigree, PED_FACT_GAP, PED_LINE_STEP, PED_NAME_TOP, type PedigreeBox, type PedigreeBoxes, type PedigreeLayout } from '@/lib/tree/pedigree';
 import { formatDateForDisplay } from '@/lib/date-utils';
 import { useLanguage } from '@/app/components/LanguageProvider';
 import { useDateQualifierWords } from '@/app/components/date-input/aliases';
 import { marriageKey, type PedigreeFactsLookup } from '@/app/tree/usePedigreeFacts';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
-import { ChartZoomControls, useChartViewport } from './useChartViewport';
+import { useChartViewport } from './useChartViewport';
+import { ZoomButtons } from '@/app/components/ZoomButtons';
 import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGestures';
 import type { GapTarget, TreeLifespan, TreeNode } from './types';
 
@@ -100,9 +101,10 @@ export function PedigreeDrawing({ layout, text, numbers, more, selectedId = null
         <path key={i} d={e.d} fill="none" stroke="var(--color-tree-edge)" strokeWidth={1.4} strokeDasharray={e.dashed ? '5 4' : undefined}
           vectorEffect="non-scaling-stroke" pointerEvents="none" />
       ))}
-      {layout.boxes.map((b) => {
-        if (!b.person) {
+      {layout.boxes.map((laid) => {
+        if (!laid.person) {
           if (hideGaps) return null;
+          const b = laid;
           const cx = b.x + b.w / 2;
           const cy = b.y + b.h / 2;
           return (
@@ -119,11 +121,17 @@ export function PedigreeDrawing({ layout, text, numbers, more, selectedId = null
             </g>
           );
         }
-        const partner = b.n % 2 === 0 ? byN.get(b.n + 1)?.person ?? null : null;
-        const words = text(b, partner);
+        const partner = laid.n % 2 === 0 ? byN.get(laid.n + 1)?.person ?? null : null;
+        const words = text(laid, partner);
         // A phone's narrow box takes a smaller name.
-        const nameSize = b.w < 150 ? 11 : NAME_SIZE;
-        const room = b.w - 2 * PAD - (numbers ? (b.n > 9 ? 16 : 10) : 0);
+        const nameSize = laid.w < 150 ? 11 : NAME_SIZE;
+        const room = laid.w - 2 * PAD - (numbers ? (laid.n > 9 ? 16 : 10) : 0);
+        // A long name or fact goes on two lines where the box has room to grow (about its centre, so the lines still meet it).
+        const fit = fitPedigreeBox(laid, words, { nameSize, nameRoom: room, lineSize: LINE_SIZE, lineRoom: laid.w - 2 * PAD });
+        const person = laid.person;
+        const b = { ...laid, person, y: fit.y, h: fit.h };
+        const factTop = b.y + PED_NAME_TOP + PED_LINE_STEP * (fit.name.length - 1) + PED_FACT_GAP;
+        const factLines = fit.lines.flat();
         const selected = b.person.id === selectedId;
         return (
           <g key={b.n} className={b.person.repeat ? 'opacity-60' : undefined}>
@@ -144,12 +152,14 @@ export function PedigreeDrawing({ layout, text, numbers, more, selectedId = null
                 onBlur: () => onBoxHover?.(null),
               } : {})}
             />
-            <text x={b.x + PAD} y={b.y + 18} fontSize={nameSize} fontWeight={600} fill="var(--text)" pointerEvents="none">
-              {fitText(words.name, room, nameSize)}
-            </text>
-            {words.lines.map((line, i) => (
-              <text key={i} x={b.x + PAD} y={b.y + 34 + 14 * i} fontSize={LINE_SIZE} fill="var(--text-muted)" pointerEvents="none">
-                {fitText(line, b.w - 2 * PAD, LINE_SIZE)}
+            {fit.name.map((line, i) => (
+              <text key={`n${i}`} x={b.x + PAD} y={b.y + PED_NAME_TOP + PED_LINE_STEP * i} fontSize={nameSize} fontWeight={600} fill="var(--text)" pointerEvents="none">
+                {line}
+              </text>
+            ))}
+            {factLines.map((line, i) => (
+              <text key={i} x={b.x + PAD} y={factTop + PED_LINE_STEP * i} fontSize={LINE_SIZE} fill="var(--text-muted)" pointerEvents="none">
+                {line}
               </text>
             ))}
             {words.link && (
@@ -311,7 +321,7 @@ const PedigreeChart = forwardRef<PedigreeChartHandle, {
         </div>
       )}
 
-      <ChartZoomControls labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }} zoomAt={zoomAt} fit={fit} />
+      <ZoomButtons labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }} onZoomIn={() => zoomAt(1.25)} onZoomOut={() => zoomAt(0.8)} onFit={fit} />
     </div>
   );
 });

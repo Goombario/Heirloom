@@ -120,14 +120,15 @@ export function useFileBackup() {
 
   async function confirmRestore() {
     if (!pending) return;
-    const { file, datadir } = pending;
+    const { datadir } = pending;
     setRestoreStatus('restoring');
     try {
       await loadDatabase(datadir);
-      // Record that a backup exists as of the restored file's date — markers live
-      // in localStorage, not the DB dump, so a restore into a fresh browser would
-      // otherwise show "no backup yet" and fire the stale-backup nudge.
-      localStorage.setItem(FILE_BACKUP_KEY, new Date(file.lastModified).toISOString());
+      // The data now matches the restored file exactly, so that file is a current
+      // backup: record it as of now. Markers live in localStorage, not the DB dump,
+      // and the file's own date could be weeks old — either way a restore would
+      // otherwise fire the "no backup yet" / stale-backup nudge straight away.
+      localStorage.setItem(FILE_BACKUP_KEY, new Date().toISOString());
       notifyBackup();
       setRestoreStatus('idle');
       alert(t('restore_success'));

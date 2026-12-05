@@ -2044,7 +2044,7 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
 .family-record-row:hover { background: var(--color-family-row-hover); }
 
 /* #131 option C: the main column is a cream sheet between the section list and the
-   rail (person, family and place pages opt in with DetailBody `sheet`; Home doesn't).
+   rail (person, family, place and home pages opt in with DetailBody `sheet`).
    Text keeps its place: the sheet reaches half a gutter to the left, with a hairline,
    and runs right up to the rail's divider; its padding matches the negative margins.
    Below 768px there is no rail beside it, so the column stays on the parchment. */
@@ -2053,7 +2053,9 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
   .detail-body--sheet.detail-body--divided { padding-top: 0; }
   .detail-body--sheet > .detail-body__main {
     background: var(--color-column);
-    box-shadow: inset 1px 0 var(--color-border);
+    /* Hairlines on the left and along the bottom, so the sheet ends on an edge
+       rather than fading into the parchment below it. */
+    box-shadow: inset 1px 0 var(--color-border), inset 0 -1px var(--color-border);
     margin-left: calc(-1 * var(--sheet-l));
     margin-right: calc(-1 * var(--sheet-r));
     padding: var(--sheet-top) var(--sheet-r) 48px var(--sheet-l);
@@ -2067,6 +2069,11 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
 }
 @media (min-width: 1180px) {
   .detail-body--sheet.detail-body--index { --sheet-l: 28px; }
+}
+/* Home: the sheet's edge lines up with the pick-up card above it, not half a gutter
+   past it, and its text is inset like the card's. */
+@media (min-width: 768px) {
+  .desktop-home .detail-body--sheet > .detail-body__main { margin-left: 0; padding-left: 24px; }
 }
 
 /* Filled tile, ink icon (fix 13): the icon carries the contrast (11.6:1 light), so
@@ -3300,8 +3307,11 @@ html[data-status-symbols="on"] .tree-compact-card[data-status-on] .tree-compact-
 .form-dialog [role='radiogroup'][aria-orientation='horizontal'] > .segment-option { border-radius: 0; border-left: 1px solid var(--color-border); padding-inline: 12px; white-space: nowrap; flex: 1 1 auto; }
 .form-dialog [role='radiogroup'][aria-orientation='horizontal'] > .segment-option:first-child { border-left: 0; }
 .form-dialog .date-field-row { flex-wrap: nowrap; gap: 0; }
+/* A range: the joined "Between [date]" half, then "and [date]", which wraps under it when the dialog is narrow. */
+.form-dialog .date-field-row.is-range { flex-wrap: wrap; gap: 6px; }
+.form-dialog .date-field-row__main { gap: 0; }
 .form-dialog .date-field-row > :first-child button, .form-dialog .date-field-row > :first-child [role='combobox'] { border-top-right-radius: 0; border-bottom-right-radius: 0; background: var(--color-surface-2); }
-.form-dialog .date-field-row > input { margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.form-dialog .date-field-row > input, .form-dialog .date-field-row__main > input { margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 
 /* S1 on the place page: the map cover runs edge to edge too (board PlaceMapCover),
    its name and actions on the page column. */
@@ -3541,7 +3551,7 @@ button.rail-unknown:hover { background: var(--color-hover-surface); }
    drawn dashed on the parchment, the sort glyph only on the sorted column (and
    on hover or focus), and the numbered pager. */
 .list-toolbar__kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 500 11px var(--font-mono); line-height: 16px; padding: 0 5px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--text-muted); pointer-events: none; }
-.list-toolbar__search:focus-within .list-toolbar__kbd { display: none; }
+.list-toolbar__search:focus-within .list-toolbar__kbd, .slash-search:focus-within .list-toolbar__kbd { display: none; }
 .data-table__sort-idle { opacity: 0; transition: opacity .12s; }
 th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table__sort-idle { opacity: .45; }
 .pager__num { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; font: 500 13px var(--font-sans); color: var(--text-secondary); font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -3580,7 +3590,7 @@ th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table_
   --fan-sourcing-1: #FEF3C7; --fan-sourcing-2: #FCD9A8; --fan-sourcing-3: #F3C27F;
   --fan-count-1: #E3E8EF; --fan-count-2: #C5D0DE; --fan-count-3: #A9B8CC;
   --fan-research-problem: #F6CFCB; --fan-research-look: #E3D6F4;
-  --fan-research-case: #CFDDEE; --fan-research-parents: #CDE8DF;
+  --fan-research-case: #CFDDEE;
 }
 html.dark {
   --fan-country-0: #5A2C2A; --fan-country-1: #263B5E; --fan-country-2: #2D4A2C;
@@ -3588,5 +3598,5 @@ html.dark {
   --fan-sourcing-1: #3A2A0E; --fan-sourcing-2: #5A3E10; --fan-sourcing-3: #7A5410;
   --fan-count-1: #2C3542; --fan-count-2: #364A64; --fan-count-3: #4A6388;
   --fan-research-problem: #5E2622; --fan-research-look: #42315E;
-  --fan-research-case: #2A3D58; --fan-research-parents: #1F4A42;
+  --fan-research-case: #2A3D58;
 }

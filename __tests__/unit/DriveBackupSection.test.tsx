@@ -117,11 +117,10 @@ describe('DriveBackupSection — connected', () => {
 
     await waitFor(() => expect(conn.loadDatabase).toHaveBeenCalledWith(INSPECTED));
     expect(backup.inspectDriveBackup).toHaveBeenCalledTimes(1);
-    // A successful restore records a backup marker (the restored file's date) so a
-    // fresh browser doesn't show "no backup yet" / fire the stale nudge (§7 fix).
-    await waitFor(() =>
-      expect(localStorage.getItem('heirloom_last_drive_backup')).toBe('2026-06-30T00:00:00Z'),
-    );
+    // A successful restore records a backup as of now (the data matches the file),
+    // so neither "no backup yet" nor the stale nudge fires, however old the file.
+    await waitFor(() => expect(localStorage.getItem('heirloom_last_drive_backup')).toBeTruthy());
+    expect(Date.now() - Date.parse(localStorage.getItem('heirloom_last_drive_backup')!)).toBeLessThan(60_000);
   });
 
   it('does NOT write a backup marker when the restore fails', async () => {

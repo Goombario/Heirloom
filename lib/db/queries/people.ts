@@ -168,7 +168,7 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
          ),
          ${SOURCING_CTES}
          SELECT p."Id", p."UserId", p."FirstName", p."LastName", p."Sex", p."GedcomId",
-            p."BirthDate", p."DeathDate", ${personPlaces('p')}, p."IsDeceased", p."UpdatedAt",
+            p."BirthDate", p."DeathDate", ${personPlaces('p')}, p."BirthPlaceId", p."IsDeceased", p."UpdatedAt",
             ${effectiveFirstName('p')} AS "EffectiveFirstName",
             ${primaryNickname('p')} AS "Nickname",
             (SELECT string_agg(nv."Name", ' ') FROM "NameVariant" nv WHERE nv."PersonId" = p."Id") AS "AllNames",
@@ -741,8 +741,6 @@ export interface FanFactsRow {
     Photos: number;
     /** Notes linked to the person, the biography included. */
     Notes: number;
-    /** True when no family lists the person as a child. */
-    NoParents: boolean;
 }
 
 /**
@@ -776,8 +774,7 @@ export async function getFanFacts(treeId: number): Promise<FanFactsRow[]> {
          SELECT p."Id", ${factPlaceTextSql(birth, 'p')} AS "BirthPlace", p."BirthPlaceId",
             ${SOURCING_COLUMNS},
             COALESCE(pa.photos, 0) AS "Photos",
-            COALESCE(na.notes, 0) AS "Notes",
-            NOT EXISTS (SELECT 1 FROM "FamilyPerson" fp WHERE fp."ChildrenId" = p."Id") AS "NoParents"
+            COALESCE(na.notes, 0) AS "Notes"
          FROM "People" p
          LEFT JOIN citation_agg ca ON ca.person_id = p."Id"
          LEFT JOIN event_agg ea ON ea.person_id = p."Id"

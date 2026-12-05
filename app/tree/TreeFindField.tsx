@@ -1,21 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Badge, fieldClass } from '@/app/components/ui';
 import { Search as SearchIcon } from '@/lib/icons';
 import type { useTreeSearch } from './useTreeSearch';
-import { isSearchSlash, readLetterShortcuts } from '@/lib/keyboard/shortcuts';
+import { useSlashFocus } from '@/app/hooks/useSlashFocus';
 
 type Search = ReturnType<typeof useTreeSearch>;
-
-/** True when a key press belongs to a field or a dialog, so `/` must leave it alone. */
-function typingIn(target: EventTarget | null): boolean {
-    const el = target as HTMLElement | null;
-    if (!el || typeof el.closest !== 'function') return false;
-    return el.closest('[role="dialog"]') != null || el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
-}
 
 /**
  * The tree's Find field and its dropdown of people. Picking someone moves the tree
@@ -29,7 +22,6 @@ export function TreeFindField({ search, ready, selectedRootId, variant }: {
     variant: 'bar' | 'header';
 }) {
     const t = useTranslations('treeView');
-    const inputRef = useRef<HTMLInputElement>(null);
     const {
         searchQuery, setSearchQuery, showDropdown, setShowDropdown, searchRef, dropdownRef,
         filteredPeople, allFilteredPeople, visibleCount, hasMore, handleDropdownScroll, handlePersonSelect,
@@ -43,17 +35,7 @@ export function TreeFindField({ search, ready, selectedRootId, variant }: {
         if (r) setPos({ top: r.bottom + 4, left: r.left });
     };
 
-    useEffect(() => {
-        if (!isBar) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (!isSearchSlash(e) || e.defaultPrevented || typingIn(e.target) || !readLetterShortcuts()) return;
-            e.preventDefault();
-            inputRef.current?.focus();
-        };
-        // Capture phase, so this runs before the global search's own `/` (#59).
-        document.addEventListener('keydown', onKey, true);
-        return () => document.removeEventListener('keydown', onKey, true);
-    }, [isBar]);
+    const inputRef = useSlashFocus<HTMLInputElement>(isBar);
 
     const label = isBar ? t('find_in_tree') : t('find_person');
 
@@ -111,7 +93,7 @@ export function TreeFindField({ search, ready, selectedRootId, variant }: {
         <div ref={searchRef} className={isBar ? 'relative w-[260px] shrink-0' : 'relative flex-1 md:flex-initial'} style={{ minWidth: 0 }}>
             <div className="flex items-center gap-1.5">
                 {!isBar && <label className="muted hidden lg:inline text-meta" style={{ flexShrink: 0 }}>{t('find_person')}</label>}
-                <div className={isBar ? 'relative w-full' : 'contents'}>
+                <div className={isBar ? 'slash-search relative w-full' : 'contents'}>
                     {isBar && <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" aria-hidden="true" />}
                     <input
                         ref={inputRef}
@@ -127,9 +109,11 @@ export function TreeFindField({ search, ready, selectedRootId, variant }: {
                         // answers "no people found" for a tree that has people.
                         disabled={!ready}
                         className={fieldClass('sm', isBar
-                            ? 'w-full pl-8 disabled:opacity-50 disabled:cursor-not-allowed'
+                            ? 'w-full pl-8 pr-8 disabled:opacity-50 disabled:cursor-not-allowed'
                             : 'w-full md:w-[300px] min-w-[100px] disabled:opacity-50 disabled:cursor-not-allowed')}
                     />
+                    {/* The `/` hint; it hides while the field has focus or text. */}
+                    {isBar && !searchQuery && <kbd aria-hidden="true" className="list-toolbar__kbd">/</kbd>}
                 </div>
             </div>
             {ready && showDropdown && (searchQuery || filteredPeople.length > 0) && (isBar
