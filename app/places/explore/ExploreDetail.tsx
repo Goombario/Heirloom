@@ -147,11 +147,8 @@ export function ExploreDetail({ placeName, placeId, treeId, onPickPlace, onColla
   const placesOpen = allPlaces === placeName;
   const people = personGroups.slice(0, peopleOpen ? MAX_PREVIEW_PEOPLE : FIRST_ROWS);
   const places = placesOpen ? within : within.slice(0, FIRST_ROWS);
-  const summary = [
-    detail ? t('people_linked', { count: linkedPeopleCount }) : null,
-    detail ? t('records_total', { count: totalCount }) : null,
-    years ? (years.first === years.last ? sortYearLabel(years.first) : `${sortYearLabel(years.first)}–${sortYearLabel(years.last)}`) : null,
-  ].filter(Boolean).join(' · ');
+  // The people and record counts head their own sections below, so this line only carries the years.
+  const summary = years ? (years.first === years.last ? sortYearLabel(years.first) : `${sortYearLabel(years.first)}–${sortYearLabel(years.last)}`) : '';
 
   return (
     <div className="flex flex-col">
