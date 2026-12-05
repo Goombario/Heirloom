@@ -227,10 +227,10 @@ export default function DataChecksView() {
     return (
         <PageShell busy={result == null && !error}>
             {/* The Tools pages' short band (#59), then the toolbar: the To check / Confirmed
-                switch with counts, the search, then the Show select. */}
+                switch with counts (the only place the open count shows), the search, then the Show select. */}
             <div className="mb-4">
                 <CoverBand variant="short" eyebrow={tNav('tools')} title={t('title')}
-                    meta={result == null ? t('subtitle') : <>{t('subtitle')} · <span className="tabular-nums">{tNav('data_checks_count', { count: openTotal })}</span></>} />
+                    meta={t('subtitle')} />
             </div>
             <div className={cx('flex flex-wrap items-center gap-2.5 mb-4', shown && 'hidden md:flex')}>
                 <SegmentedControl
