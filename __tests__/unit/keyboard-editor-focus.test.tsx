@@ -135,17 +135,16 @@ describe('Hero editor Escape (#798, KB-3)', () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
-    it('asks before Escape discards changes', () => {
+    it('asks before Escape discards changes', async () => {
         const onCancel = vi.fn();
-        // happy-dom has no window.confirm; stub the one the guard calls.
-        const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-        vi.stubGlobal('confirm', confirm);
         wrap(<Hero dirty onCancel={onCancel} />);
         const field = screen.getByRole('textbox', { name: 'first name' });
+        // The app's own discard dialog, not the browser's confirm (#428 F10).
         escape(field);
-        expect(confirm).toHaveBeenCalledTimes(1);
+        fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
         expect(onCancel).not.toHaveBeenCalled();
         escape(field);
+        fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });

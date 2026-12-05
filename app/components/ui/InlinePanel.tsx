@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef } from 'react';
-import { useTranslations } from 'next-intl';
 import { escapeToCancel, useFocusFirstField } from '@/app/hooks/useEditorFocusReturn';
 import { useUnsavedChangesGuard } from '@/app/components/UnsavedChangesProvider';
 import { hasUncommittedDate } from '@/app/components/date-input/DateInput';
+import { useDiscardPrompt } from '@/app/components/useDiscardPrompt';
 import { EditorActions } from './HeroEditorPanel';
 import { cx } from './cx';
 
@@ -39,19 +39,22 @@ export interface InlinePanelProps {
 export function InlinePanel({
   label, children, onSave, onCancel, saving, saveLabel, saveDisabled, dirty = false, onDelete, deleteLabel, className,
 }: InlinePanelProps) {
-  const tc = useTranslations('common');
-  const { guardNavigation } = useUnsavedChangesGuard(dirty);
+  useUnsavedChangesGuard(dirty);
+  const { ask, prompt } = useDiscardPrompt();
   const ref = useRef<HTMLDivElement>(null);
   useFocusFirstField(ref);
   const onKeyDown = escapeToCancel((panel) => {
     if (saving) return;
-    if (dirty) { if (guardNavigation()) onCancel(); return; }
-    if (!hasUncommittedDate(panel) || window.confirm(tc('unsaved_changes_confirm'))) onCancel();
+    if (dirty || hasUncommittedDate(panel)) ask(onCancel);
+    else onCancel();
   });
   return (
+    <>
     <div ref={ref} role="group" aria-label={label} className={cx('inline-panel flex flex-col gap-3', className)} onKeyDown={onKeyDown}>
       {children}
       <EditorActions size="sm" onSave={onSave} onCancel={onCancel} saving={saving} saveLabel={saveLabel} saveDisabled={saveDisabled} onDelete={onDelete} deleteLabel={deleteLabel} />
     </div>
+    {prompt}
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { escapeToCancel, useFocusFirstField } from '@/app/hooks/useEditorFocusRe
 import { useTranslations } from 'next-intl';
 import DateInput from '@/app/components/DateInput';
 import { hasUncommittedDate } from '@/app/components/date-input/DateInput';
+import { useDiscardPrompt } from '@/app/components/useDiscardPrompt';
 import { factPlaceEntry, factPlaceKey } from '@/lib/places/place-key';
 import LocationField from '@/app/components/LocationField';
 import { getDataClient } from '@/lib/data';
@@ -53,6 +54,7 @@ export default function InlineMarriageEditor({ familyId, treeId, marriageDate, m
     const t = useTranslations('editFamily');
     const te = useTranslations('eventEdit');
     const tc = useTranslations('common');
+    const { ask, prompt } = useDiscardPrompt();
     const fieldId = useId();
     const [date, setDate] = useState(marriageDate ?? '');
     const [place, setPlace] = useState(marriagePlace ?? '');
@@ -116,7 +118,8 @@ export default function InlineMarriageEditor({ familyId, treeId, marriageDate, m
     const onKeyDown = escapeToCancel((panel) => {
         if (saving) return;
         const dirty = date !== (marriageDate ?? '') || place !== (marriagePlace ?? '') || placeId !== marriagePlaceId || hasUncommittedDate(panel);
-        if (!dirty || window.confirm(tc('unsaved_changes_confirm'))) onCancel();
+        if (dirty) ask(onCancel);
+        else onCancel();
     });
 
     // The collections pattern's inline panel (#760), the same one InlineEventEditor uses.
@@ -126,6 +129,7 @@ export default function InlineMarriageEditor({ familyId, treeId, marriageDate, m
     const fieldLabel = 'block text-meta font-medium mb-1 text-[color:var(--text-2)]';
     const kindName = kindLabel.toLocaleLowerCase();
     return (
+        <>
         <div ref={panelRef} className="inline-panel event-panel grid gap-3.5" role="group" aria-label={t('editing_start', { kind: kindLabel })} onKeyDown={onKeyDown}>
             <h3 className="m-0 text-base font-semibold text-text">{te('edit_named', { type: kindName })}</h3>
             <div className="grid gap-x-4 gap-y-3 grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
@@ -167,5 +171,7 @@ export default function InlineMarriageEditor({ familyId, treeId, marriageDate, m
             )}
             <EditorActions size="sm" onSave={handleSave} onCancel={onCancel} saving={saving} />
         </div>
+        {prompt}
+        </>
     );
 }
