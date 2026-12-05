@@ -76,8 +76,6 @@ describe('HeroIdentityEditor vital dates (#795)', () => {
 describe('HeroIdentityEditor Escape (#798, KB-3)', () => {
     it('asks before Escape discards an edited name', async () => {
         const { UnsavedChangesProvider } = await import('@/app/components/UnsavedChangesProvider');
-        const confirm = vi.fn().mockReturnValue(false);
-        vi.stubGlobal('confirm', confirm);
         const onCancel = vi.fn();
         render(
             <UnsavedChangesProvider>
@@ -87,9 +85,9 @@ describe('HeroIdentityEditor Escape (#798, KB-3)', () => {
         const first = screen.getByDisplayValue('Ada');
         fireEvent.change(first, { target: { value: 'Adax' } });
         fireEvent.keyDown(first, { key: 'Escape' });
-        expect(confirm).toHaveBeenCalledTimes(1);
+        // The app's own discard dialog (#428 F10), not the browser's confirm.
+        expect(await screen.findByRole('button', { name: /discard_changes|Discard changes/ })).toBeInTheDocument();
         expect(onCancel).not.toHaveBeenCalled();
-        vi.unstubAllGlobals();
     });
 });
 

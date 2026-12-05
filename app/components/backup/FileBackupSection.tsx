@@ -8,6 +8,7 @@ import { useFileBackup } from './useFileBackup';
 import { Button, CopperPill } from '@/app/components/ui';
 import { Download, Loader2 } from '@/lib/icons';
 import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
+import { useIsMobile } from '@/app/hooks/useIsMobile';
 
 /**
  * "This device" backup section: download a full snapshot file, restore from a
@@ -17,6 +18,7 @@ import { useIsDesktopApp } from '@/app/hooks/useIsDesktopApp';
 export default function FileBackupSection() {
   const t = useTranslations('options');
   const desktop = useIsDesktopApp();
+  const isMobile = useIsMobile();
   const {
     persistState, persistDenied, requestPersist: handleRequestPersist,
     backup, backupBusy, backupError,
@@ -30,14 +32,17 @@ export default function FileBackupSection() {
       <p className="text-sm text-text-muted mb-3">{t('backup_desc')}</p>
 
       <div className="flex flex-wrap gap-3 mb-3">
-        <Button variant="primary" className="max-md:hidden" onClick={() => { void backup(); }} disabled={backupBusy}>
-          {backupBusy ? t('backup_saving') : t('backup_button')}
-        </Button>
-        {/* On a phone, the same pill Import / export uses for this action (#428 F9). */}
-        <CopperPill className="md:hidden" icon={backupBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-          onClick={() => { void backup(); }} disabled={backupBusy} aria-busy={backupBusy}>
-          {backupBusy ? t('backup_saving') : t('backup_button')}
-        </CopperPill>
+        {isMobile ? (
+          // On a phone, the same pill Import / export uses for this action (#428 F9).
+          <CopperPill icon={backupBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+            onClick={() => { void backup(); }} disabled={backupBusy} aria-busy={backupBusy}>
+            {backupBusy ? t('backup_saving') : t('backup_button')}
+          </CopperPill>
+        ) : (
+          <Button variant="primary" onClick={() => { void backup(); }} disabled={backupBusy}>
+            {backupBusy ? t('backup_saving') : t('backup_button')}
+          </Button>
+        )}
       </div>
       {backupError && <p className="text-sm text-error mb-3" role="alert">{backupError}</p>}
 

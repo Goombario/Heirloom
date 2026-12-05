@@ -48,7 +48,7 @@ describe('New family on desktop (#52)', () => {
   it('stages a found partner and a new one, ends with the death, and saves', async () => {
     const onCreated = vi.fn();
     wrap(<NewFamilyDialog open onClose={vi.fn()} onCreated={onCreated} />);
-    const dlg = screen.getByRole('dialog', { name: 'New family' });
+    const dlg = screen.getByRole('dialog', { name: 'Add family' });
     const save = within(dlg).getByRole('button', { name: 'Save and open' });
     expect(save).toBeDisabled();
 
@@ -75,14 +75,14 @@ describe('New family on desktop (#52)', () => {
 
   it('shows both partner slots before anyone is picked', () => {
     wrap(<NewFamilyDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
-    const dlg = screen.getByRole('dialog', { name: 'New family' });
+    const dlg = screen.getByRole('dialog', { name: 'Add family' });
     expect(within(dlg).getByRole('button', { name: /Add a partner/ })).toBeInTheDocument();
     expect(within(dlg).getByRole('button', { name: /Add the other partner/ })).toBeInTheDocument();
   });
 
   it('turns Status to Ended when an end reason is picked while Active', () => {
     wrap(<NewFamilyDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
-    const dlg = screen.getByRole('dialog', { name: 'New family' });
+    const dlg = screen.getByRole('dialog', { name: 'Add family' });
     const status = within(dlg).getByRole('radiogroup', { name: en.newFamilyPhone.status });
     expect(within(status).getByRole('radio', { name: en.newFamilyPhone.active })).toBeChecked();
     const reasons = within(dlg).getByRole('group', { name: en.familyPhone.how_it_ended });
