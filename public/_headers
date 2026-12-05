@@ -8,8 +8,10 @@
 # accounts.google.com + www.googleapis.com are for the optional Google Drive
 # backup feature (Google Identity Services + Drive REST); only used when
 # NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID is set.
+# connect-src blob: lets a tree image or PDF export inline photos: the local
+# build shows them as blob: URLs, and html-to-image fetch()es each one (#439).
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: https://accounts.google.com; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://accounts.google.com https://www.googleapis.com
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: https://accounts.google.com; connect-src 'self' blob: https://tiles.openfreemap.org https://photon.komoot.io https://accounts.google.com https://www.googleapis.com
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

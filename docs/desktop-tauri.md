@@ -138,11 +138,12 @@ Run it on each platform you release for.
 4. **CSP check** (a CSP is now set in `tauri.conf.json` → `app.security.csp`; it has
    NOT yet been exercised in a real WebView2 window): open the WebView devtools and
    watch the console for `Refused to …` CSP errors while you create a person, open
-   the tree, and open a place map. A release build has no devtools (there is no `--devtools` flag), so
+   the tree, export it as an image with a photo on it, and open a place map. A release build has no devtools (there is no `--devtools` flag), so
    on Linux use the devtools build above; on Windows, build with
    `npx tauri build --features tauri/devtools` and don't ship that installer.
    PGlite needs `'wasm-unsafe-eval'` and Tauri IPC needs
-   `ipc:`/`http://ipc.localhost` in `connect-src` — both are in the policy; if the
+   `ipc:`/`http://ipc.localhost` in `connect-src`, and a tree export needs `blob:` there
+   to inline local photos (#439) — all are in the policy; if the
    webview still blocks something, fix the specific directive rather than removing
    the CSP.
 5. **Minimum size check:** drag the window to its smallest size; it must keep the
