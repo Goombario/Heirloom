@@ -204,7 +204,7 @@ export function ExploreView({ roots, treeId, search, onClearSearch, breadcrumbSl
         </Card>
       )}
       {selected && !collapsed && (
-        // The map's zoom buttons sit bottom right, so the card has the left edge to itself.
+        // The map's zoom buttons sit bottom left; with the card open they move out beside it.
         <Card pad={false} role="region" aria-label={t('explore_card_label')}
           className="explore-card absolute left-4 z-[2] flex flex-col overflow-hidden"
           // As tall as its content, up to the map's height less a margin each end;

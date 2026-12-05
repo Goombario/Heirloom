@@ -190,15 +190,15 @@ export default function DriveBackupSection() {
 
   async function handleRestoreConfirm() {
     if (!pending) return;
-    const { file, datadir } = pending;
+    const { datadir } = pending;
     setRestoreStatus('restoring');
     try {
       await loadDatabase(datadir);
-      // Record that a Drive backup exists as of the restored file's date. Backup
-      // markers live in localStorage, NOT in the DB dump — so without this a
-      // restore into a fresh browser (or Incognito) shows "no backup yet" and
-      // fires the stale-backup nudge even though we just restored from Drive.
-      localStorage.setItem(LAST_DRIVE_BACKUP_KEY, file.modifiedTime);
+      // The data now matches the restored Drive file exactly, so record a backup as
+      // of now. Backup markers live in localStorage, NOT in the DB dump, and the
+      // file's own date could be weeks old — either way a restore would otherwise
+      // show "no backup yet" or fire the stale-backup nudge straight away.
+      localStorage.setItem(LAST_DRIVE_BACKUP_KEY, new Date().toISOString());
       notifyBackup();
       setRestoreStatus('idle');
       alert(t('restore_success'));

@@ -5,11 +5,11 @@ import { Maximize2, Minus, Plus } from '@/lib/icons';
 /**
  * Zoom in, zoom out and fit, in one bordered column. The one set for every zoomable
  * view: the card tree, the fan, hourglass and pedigree, and the full maps, so they
- * look and sit alike (bottom right). `className` places it; the default floats it in
- * the bottom-right corner of a positioned parent, from md up. Marked
+ * look and sit alike (bottom left). `className` places it; the default floats it in
+ * the bottom-left corner of a positioned parent, from md up. Marked
  * `data-fan-controls` so no picture export draws it.
  */
-export function ZoomButtons({ labels, onZoomIn, onZoomOut, onFit, className = 'hidden md:flex absolute right-3 bottom-3 z-10' }: {
+export function ZoomButtons({ labels, onZoomIn, onZoomOut, onFit, className = 'hidden md:flex absolute left-3 bottom-3 z-10' }: {
   labels: { in: string; out: string; fit: string };
   onZoomIn: () => void;
   onZoomOut: () => void;

@@ -22,6 +22,7 @@ import { buildPlaceTree } from '@/lib/places/hierarchy';
 import type { PlaceGazetteerNode, PlaceSummary } from '@/lib/data/types';
 import { useDocumentTitle } from '@/app/hooks/useDocumentTitle';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
+import { useSlashFocus } from '@/app/hooks/useSlashFocus';
 
 export default function PlacesPage() {
     const t = useTranslations('places');
@@ -35,6 +36,8 @@ export default function PlacesPage() {
     const [error, setError] = useState<string | null>(null);
     const [errorTreeKey, setErrorTreeKey] = useState<string | null>(null);
     const [search, setSearch] = useState('');
+    // `/` focuses the filter, as on People.
+    const searchRef = useSlashFocus<HTMLInputElement>();
     // Explore portals its breadcrumb into the bar, beside the filter.
     const [crumbSlot, setCrumbSlot] = useState<HTMLDivElement | null>(null);
     // Explore is the only view (#56 dropped Cards and List): a full-page workspace on
@@ -112,16 +115,22 @@ export default function PlacesPage() {
             <div className="dark-island shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 bg-[color:var(--color-hero-bg)]">
                 <h1 className="sr-only">{t('title')}</h1>
                 <div className="flex items-center gap-2">
-                    <Input
-                        type="search"
-                        size="sm"
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                        placeholder={t('search_placeholder')}
-                        aria-label={t('search_placeholder')}
-                        icon={<Search size={16} aria-hidden="true" />}
-                        wrapClassName="w-64"
-                    />
+                    <div className="slash-search relative w-64">
+                        <Input
+                            ref={searchRef}
+                            type="search"
+                            size="sm"
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder={t('search_placeholder')}
+                            aria-label={t('search_placeholder')}
+                            aria-keyshortcuts="/"
+                            icon={<Search size={16} aria-hidden="true" />}
+                            className="pr-8"
+                        />
+                        {/* The `/` hint; it hides while the box has focus or text. */}
+                        {!search && <kbd aria-hidden="true" className="list-toolbar__kbd">/</kbd>}
+                    </div>
                     {/* The key to the geocode-state marks (#266). */}
                     <PinLegend className="shrink-0" />
                 </div>

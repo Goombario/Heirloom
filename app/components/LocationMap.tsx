@@ -322,7 +322,7 @@ export default function LocationMap({
   // after the basemap's first full render, otherwise the pin DOM paints over a blank
   // canvas before the tiles arrive (a distracting pin-then-background flash).
   const [map, setMap] = useState<MapInstance | null>(null);
-  /** A full map's zoom buttons' slot: a MapLibre control in the bottom-right corner, over the credit line. */
+  /** A full map's zoom buttons' slot: a MapLibre control in the bottom-left corner (the credit line has the right). */
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null);
   const glRef = useRef<MapLibre | null>(null);
   const registryRef = useRef<Map<string, RegistryEntry>>(new Map());
@@ -371,7 +371,7 @@ export default function LocationMap({
           // The app's own zoom buttons (the tree's), drawn by React into a control slot.
           const slot = document.createElement('div');
           slot.className = 'maplibregl-ctrl';
-          map.addControl({ onAdd: () => slot, onRemove: () => slot.remove() }, 'bottom-right');
+          map.addControl({ onAdd: () => slot, onRemove: () => slot.remove() }, 'bottom-left');
           setZoomSlot(slot);
         } else if (gestures) {
           // Pans and zooms like the full map, but stays north-up and keeps the wheel for the page.
@@ -679,13 +679,16 @@ export default function LocationMap({
         style={{ height: h }}
       />
       {zoomSlot && map && createPortal(
-        <ZoomButtons
-          className="flex"
-          labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }}
-          onZoomIn={() => map.zoomIn({ duration: 200 })}
-          onZoomOut={() => map.zoomOut({ duration: 200 })}
-          onFit={fitPins}
-        />,
+        // Beside whatever floats over the map's left edge (the Explore card), not under it.
+        <div style={{ marginLeft: fitInsets?.left ?? 0 }}>
+          <ZoomButtons
+            className="flex"
+            labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }}
+            onZoomIn={() => map.zoomIn({ duration: 200 })}
+            onZoomOut={() => map.zoomOut({ duration: 200 })}
+            onFit={fitPins}
+          />
+        </div>,
         zoomSlot,
       )}
     </>

@@ -9,6 +9,7 @@ export { RowActions, RowAction } from './RowActions';
 export { AddRow, EmptySlot, SuggestionRow } from './AddRow';
 export { Card } from './Card';
 export { DataTable } from './DataTable';
+export { TABLE_CELL_TEXT, TableEmptyCell, TablePlaceCell } from './tableCells';
 export { Pagination } from './Pagination';
 export { GlassButton, MobileRow, CopperPill, SwitchRow } from './MobileControls';
 export { MobileListHeader, MobileListFilters, MobileListChip, MobileListToggleChip, MobileListMeta, MobileListDivider, MobileListPager, SortSheet, ChoiceSheet, RadioRow } from './MobileListKit';

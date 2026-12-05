@@ -168,7 +168,7 @@ export async function getAllPeople(treeId: number): Promise<PersonWithParentFami
          ),
          ${SOURCING_CTES}
          SELECT p."Id", p."UserId", p."FirstName", p."LastName", p."Sex", p."GedcomId",
-            p."BirthDate", p."DeathDate", ${personPlaces('p')}, p."IsDeceased", p."UpdatedAt",
+            p."BirthDate", p."DeathDate", ${personPlaces('p')}, p."BirthPlaceId", p."IsDeceased", p."UpdatedAt",
             ${effectiveFirstName('p')} AS "EffectiveFirstName",
             ${primaryNickname('p')} AS "Nickname",
             (SELECT string_agg(nv."Name", ' ') FROM "NameVariant" nv WHERE nv."PersonId" = p."Id") AS "AllNames",

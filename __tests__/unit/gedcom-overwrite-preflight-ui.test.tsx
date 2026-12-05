@@ -69,4 +69,17 @@ describe('ZIP overwrite safety preview', () => {
     await screen.findByText('error_generic');
     expect(state.importGedcom).not.toHaveBeenCalled();
   });
+
+  it('records the restored file as this tree\'s latest backup, so no backup prompt follows', async () => {
+    localStorage.removeItem('heirloom.lastBackup.9');
+    state.importGedcom.mockResolvedValue({ peopleCount: 0, familiesCount: 0, mediaItems: [], skipped: [] });
+    render(<ImportExportPage />);
+    await act(async () => {});
+    const input = document.querySelector('input[type="file"][accept=".ged,.gdz,.zip"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['zip'], 'archive.zip', { type: 'application/zip' })] } });
+    fireEvent.click(screen.getByRole('button', { name: 'check_file' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'replace_tree' }));
+    await waitFor(() => expect(state.importGedcom).toHaveBeenCalled());
+    await waitFor(() => expect(Number(localStorage.getItem('heirloom.lastBackup.9'))).toBeGreaterThan(0));
+  });
 });

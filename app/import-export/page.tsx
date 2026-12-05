@@ -25,6 +25,7 @@ import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { showChangeToast } from '@/app/components/ui';
 import { MobileImportExport, type MobileImportExportProps } from './MobileImportExport';
 import { DesktopImportExport } from './desktop/DesktopImportExport';
+import { useLastBackup } from './desktop/lastBackup';
 
 type GedcomImportResult = ImportResultSummary;
 
@@ -100,6 +101,9 @@ export default function ImportExportPage() {
     // treeId the API resolves the DEFAULT tree, so a user working in tree B
     // would overwrite-wipe (or export) tree A without any warning.
     const { activeTreeId, activePermission } = useTree();
+    // A restore leaves the tree exactly as the file has it, so that file is a
+    // current backup: no backup prompt straight after one.
+    const [, markBackup] = useLastBackup(activeTreeId);
     const activeTreeIdRef = useRef<number | null>(activeTreeId);
     activeTreeIdRef.current = activeTreeId;
     // Closed by a tree switch: it described the previous tree.
@@ -352,6 +356,7 @@ export default function ImportExportPage() {
 
             setRecoverySeed({ treeId: activeTreeId, items: data.mediaItems, archive: isZip ? file : null });
             setResult({ ...data, zipWarnings, treeName });
+            if (mode === 'overwrite') markBackup();
             setFile(null);
             setMode(null);
             setDryRunPreview(null); // success → hand off from the preview panel to the result panel

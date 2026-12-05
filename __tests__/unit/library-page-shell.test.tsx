@@ -60,7 +60,7 @@ function source(id: number, title: string, overrides: Record<string, unknown> = 
   };
 }
 
-const rowTitles = () => screen.getAllByRole('row').slice(1).map((row) => row.querySelector('.serif')?.textContent);
+const rowTitles = () => screen.getAllByRole('row').slice(1).map((row) => row.querySelector('button .font-semibold')?.textContent);
 
 beforeEach(() => {
   harness.mobile = false;

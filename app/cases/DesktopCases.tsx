@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { AvatarStack, Badge, Button, ClearAllFilters, CoverBand, DataTable, EmptyState, FilterChip, FilterRow, FiltersPopover, InlineDataError, ListToolbar, SelectField, TablePanel, type Column } from '@/app/components/ui';
+import { AvatarStack, Badge, Button, ClearAllFilters, CoverBand, DataTable, EmptyState, FilterChip, FilterRow, FiltersPopover, InlineDataError, ListToolbar, SelectField, TABLE_CELL_TEXT, TableEmptyCell, TablePanel, type Column } from '@/app/components/ui';
 import { SkeletonList } from '@/app/components/SkeletonLoader';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
@@ -95,9 +95,9 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
                 const tags = c.Tags ?? [];
                 return (
                     <div className="grid gap-1 py-0.5 min-w-0">
-                        <Link href={`/cases/view?id=${c.Id}`} className="serif text-base font-semibold text-text no-underline hover:underline">{c.Title}</Link>
+                        <Link href={`/cases/view?id=${c.Id}`} className="text-base font-semibold text-text no-underline hover:underline">{c.Title}</Link>
                         {note && (
-                            <span className="serif text-sm italic text-text-muted truncate max-w-[520px]">
+                            <span className="text-sm text-text-muted truncate max-w-[520px]">
                                 {/* A reopened case's old conclusion is just its last word, not its answer. */}
                                 {c.Status === 'closed' && note.Kind === 'conclusion' ? t('card_conclusion', { text: note.Body }) : <>&ldquo;{note.Body}&rdquo;</>}
                             </span>
@@ -119,8 +119,8 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
             className: 'whitespace-nowrap',
             render: (c) => (
                 <span className="grid gap-0.5">
-                    <CaseStatus status={c.Status} />
-                    {c.Status === 'closed' && c.Outcome && <span className="pl-3 text-xs text-text-muted">{tResearch(`outcome_${c.Outcome}`)}</span>}
+                    <CaseStatus status={c.Status} inTable />
+                    {c.Status === 'closed' && c.Outcome && <span className={`pl-3 ${TABLE_CELL_TEXT}`}>{tResearch(`outcome_${c.Outcome}`)}</span>}
                 </span>
             ),
         },
@@ -129,7 +129,7 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
             header: t('col_people'),
             sortable: true,
             className: 'whitespace-nowrap',
-            render: (c) => c.people.length === 0 ? <span className="text-text-muted">—</span> : (
+            render: (c) => c.people.length === 0 ? <TableEmptyCell /> : (
                 <span className="inline-flex items-center gap-2">
                     <AvatarStack
                         size={24}
@@ -137,7 +137,7 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
                         treeId={treeId}
                         people={c.people.map((p) => ({ id: p.Id, name: displayFullName(p) || tResearch('unnamed'), sex: p.Sex, mediaId: p.PrimaryMediaId ?? null }))}
                     />
-                    <span className="text-sm text-text-muted tabular-nums">{c.people.length}</span>
+                    <span className={`${TABLE_CELL_TEXT} tabular-nums`}>{c.people.length}</span>
                 </span>
             ),
         },
@@ -146,9 +146,9 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
             header: t('col_leads'),
             sortable: true,
             width: 150,
-            render: (c) => !c.leads || c.leads.total === 0 ? <span className="text-text-muted">—</span> : (
+            render: (c) => !c.leads || c.leads.total === 0 ? <TableEmptyCell /> : (
                 <span className="grid gap-1">
-                    <span className="text-sm whitespace-nowrap tabular-nums">{t('leads_settled', { settled: c.leads.settled, total: c.leads.total })}</span>
+                    <span className={`${TABLE_CELL_TEXT} whitespace-nowrap tabular-nums`}>{t('leads_settled', { settled: c.leads.settled, total: c.leads.total })}</span>
                     <span aria-hidden="true" className="h-1 w-24 rounded-full bg-border-light">
                         <span className="block h-full rounded-full bg-text-muted" style={{ width: `${(c.leads.settled / c.leads.total) * 100}%` }} />
                     </span>
@@ -161,7 +161,7 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
             sortable: true,
             align: 'right',
             className: 'whitespace-nowrap',
-            render: (c) => <span className="text-sm text-text-muted">{activityTime(c.UpdatedAt)}</span>,
+            render: (c) => <span className={TABLE_CELL_TEXT}>{activityTime(c.UpdatedAt)}</span>,
         },
     ];
 

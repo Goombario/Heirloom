@@ -20,7 +20,6 @@ import { getInitials, initialsFromName } from '@/lib/utils/initials';
 import { Search } from '@/lib/icons';
 import { personKin, type PersonKin } from '@/lib/utils/person-kin';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
-import { isSearchSlash, isTypingTarget, readLetterShortcuts } from '@/lib/keyboard/shortcuts';
 import { MobileGlobalSearch } from '@/app/components/search/MobileGlobalSearch';
 
 const LISTBOX_ID = 'global-search-listbox';
@@ -126,20 +125,14 @@ export default function GlobalSearch() {
     // behind "Show all" (#1128); the desktop modal keeps its five and three.
     const isMobile = useIsMobile();
 
-    // Open modal with Ctrl+K or /
+    // Open modal with Ctrl+K
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
             if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key === 'k')) {
                 e.preventDefault();
                 setIsOpen(true);
             }
-            // A list page's own search (ListToolbar, the tree's Find) takes `/` first, in
-            // the capture phase, and marks it handled.
-            // `/` is a letter shortcut (#32): the physical key, and off when Options turns them off.
-            if (isSearchSlash(e) && !e.defaultPrevented && !isTypingTarget(e.target) && readLetterShortcuts()) {
-                e.preventDefault();
-                setIsOpen(true);
-            }
+            // `/` is not ours: it focuses a page's own search field (useSlashFocus).
             if (e.key === 'Escape') {
                 setIsOpen(false);
             }

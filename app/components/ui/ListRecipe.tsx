@@ -1,23 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, Search } from '@/lib/icons';
 import { Card } from './Card';
 import { IconButton } from './IconButton';
 import { Input } from './Input';
 import { cx } from './cx';
-import { isSearchSlash, readLetterShortcuts } from '@/lib/keyboard/shortcuts';
-
-/**
- * True when a key press belongs to something else: a field, or a dialog or popover
- * over the list (a FormDialog, a finder). The page shortcut must leave it alone.
- */
-function typingIn(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.closest !== 'function') return false;
-  return el.closest('[role="dialog"]') != null || el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.getAttribute('role') === 'combobox';
-}
+import { useSlashFocus } from '@/app/hooks/useSlashFocus';
 
 /**
  * The v1.1 list toolbar (#55), on the parchment under the short band: a search box
@@ -35,17 +24,7 @@ export function ListToolbar({ search, onSearchChange, searchLabel, filters, acti
   action?: React.ReactNode;
   className?: string;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!isSearchSlash(e) || e.defaultPrevented || typingIn(e.target) || !readLetterShortcuts()) return;
-      e.preventDefault();
-      inputRef.current?.focus();
-    };
-    // Capture phase, so this runs before the global search's own `/` (#59).
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, []);
+  const inputRef = useSlashFocus<HTMLInputElement>();
   return (
     // From 720px the main button keeps its place at the right; the chips wrap
     // among themselves instead of pushing it onto a line of its own.

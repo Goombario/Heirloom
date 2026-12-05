@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useTree } from '@/app/contexts/TreeContext';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
+import { useSlashFocus } from '@/app/hooks/useSlashFocus';
 import { getDataClient } from '@/lib/data';
 import { Input } from '@/app/components/ui/Input';
 import { Button } from '@/app/components/ui/Button';
@@ -302,6 +303,8 @@ function LibraryPageContent() {
 
   const search = view === 'photos' ? photoSearch : sourceSearch;
   const setSearch = view === 'photos' ? setPhotoSearch : setSourceSearch;
+  // `/` focuses the search, as on People.
+  const searchRef = useSlashFocus<HTMLInputElement>();
 
   // `?source=<id>` opens the source detail as a `SourceModal` over the list,
   // which stays mounted behind the scrim. Opening sets the param (history
@@ -506,14 +509,19 @@ function LibraryPageContent() {
           >
             {/* Toolbar: a white search field like People's, then the tab's actions; the main one goes last (#748, #1175). */}
             <div className="flex items-center gap-2 mb-3.5">
-              <div className="flex-1 min-w-0">
+              <div className="slash-search relative flex-1 min-w-0">
                 <Input
+                  ref={searchRef}
                   icon={<Search size={16} aria-hidden="true" />}
                   placeholder={view === 'photos' ? t('search_photos_placeholder') : t('search_sources_placeholder')}
                   aria-label={view === 'photos' ? t('search_photos_placeholder') : t('search_sources_placeholder')}
+                  aria-keyshortcuts="/"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
+                  className="pr-8"
                 />
+                {/* The `/` hint; it hides while the box has focus or text. */}
+                {!search && <kbd aria-hidden="true" className="list-toolbar__kbd">/</kbd>}
               </div>
               {view === 'sources' && canEdit && (
                 <Button

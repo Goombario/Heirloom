@@ -283,9 +283,6 @@ function FamilyListRow({ family: f, treeId, column, divided }: {
     const children = f.childCount > 0 ? t('child_count', { count: f.childCount }) : t('list_no_children');
     if (column === 'sources') {
         if ((f.TotalFacts ?? 0) > 0) parts.push(tp('sourced_count', { sourced: f.SourcedFacts ?? 0, total: f.TotalFacts ?? 0 }));
-    } else if (column === 'children') {
-        // Died young only here: everywhere else it would crowd the line.
-        parts.push(f.youngDeathCount > 0 ? t('list_children_died_young', { children, count: f.youngDeathCount }) : children);
     } else {
         parts.push(children);
         if (column === 'place' && f.MarriagePlace) parts.push(town(f.MarriagePlace));

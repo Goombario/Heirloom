@@ -581,7 +581,7 @@ The loading overlay is debounced: it only appears after 300ms of loading to avoi
 ## TreeVisualization rendering details
 
 ### Zoom buttons
-Zoom in, zoom out and Fit are `ZoomButtons` (`app/components/ZoomButtons.tsx`) on every chart and on the full maps: the card tree's `TreeZoomControls` drives React Flow (`zoomIn`, `zoomOut`, `fitView`), the fan, hourglass and pedigree their own viewport. One look, bottom right, md and up, marked `data-fan-controls` so no export draws them. On the card tree they are a right-hand React Flow panel just left of the minimap (above the credit line when the minimap is off), so they slide clear of the person panel with it. The minimap and the zoom percentage are the card tree's only.
+Zoom in, zoom out and Fit are `ZoomButtons` (`app/components/ZoomButtons.tsx`) on every chart and on the full maps: the card tree's `TreeZoomControls` drives React Flow (`zoomIn`, `zoomOut`, `fitView`), the fan, hourglass and pedigree their own viewport. One look, bottom left on the tree, every chart and the full maps (on Explore they move out beside the open place card), md and up on the charts, marked `data-fan-controls` so no export draws them. On the card tree they are a bottom-left React Flow panel, clear of the minimap and the credit line on the right. The minimap and the zoom percentage are the card tree's only.
 
 ### ZoomIndicator
 A `Panel` component rendered top-right inside the React Flow canvas. Reads `transform[2]` from the React Flow store via `useStore` and displays the current zoom as a percentage with a brief scale-pop animation (`zoom-tick` keyframe in `globals.css`) each time the value changes.
