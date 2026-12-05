@@ -211,6 +211,10 @@ After the first deploy, add that domain to each sign-in provider (for Google its
 4. Set the variables from the table above, with `AUTH_TRUST_HOST=true`.
 5. Generate a domain under **Settings → Networking**, put it in `NEXTAUTH_URL`, and add it to
    each sign-in provider's redirect URIs.
+6. Under **Settings → Deploy**, set the healthcheck path to `/api/desktop`. The server backs up
+   and upgrades the database before it answers, so a deploy is marked live only once the
+   upgrade has finished, and one that fails to start shows as failed. Railway waits 300
+   seconds by default; for a large tree, raise `RAILWAY_HEALTHCHECK_TIMEOUT_SEC`.
 
 **Infrastructure as Code (optional).** Railway can manage the service from a
 `.railway/railway.ts` file in your fork (the `railway` npm package, Railway CLI 5.42.1+): declare
