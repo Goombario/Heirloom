@@ -107,7 +107,7 @@ export default function LibraryTabs({ activeTab, tabCounts, onSelect }: LibraryT
             style={tabStyle(active)}
           >
             {label}{' '}
-            {count !== undefined && <span className="muted font-normal">({count})</span>}
+            {count !== undefined && <span className="muted font-normal tabular-nums">{count}</span>}
           </button>
         );
       })}

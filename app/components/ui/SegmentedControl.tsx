@@ -10,6 +10,9 @@ interface SegmentOption {
   icon?: React.ReactNode;
   /** Second line under the label (e.g. the tree rail's "↓ down"). */
   sub?: React.ReactNode;
+  /** A count after the label, set as a quieter number ("To check 33"), the way
+   *  filter chips and tabs show theirs (#428 F6). */
+  count?: number;
   disabled?: boolean;
   /** Tooltip, e.g. why a disabled option is unavailable. */
   title?: string;
@@ -150,6 +153,8 @@ export function SegmentedControl({ value, options, onChange, 'aria-label': ariaL
                   {o.sub && <span className={cx('block text-xs font-normal', active ? 'opacity-80' : 'text-text-muted')}>{o.sub}</span>}
                 </span>
               </span>
+            ) : o.count != null ? (
+              <>{o.l} <span className={cx('tabular-nums font-normal', active ? 'opacity-80' : 'text-text-muted')}>{o.count}</span></>
             ) : o.l}
           </button>
         );

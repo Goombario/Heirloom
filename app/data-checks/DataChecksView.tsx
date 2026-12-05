@@ -238,8 +238,8 @@ export default function DataChecksView() {
                     value={tab}
                     onChange={(v) => { setTab(v as DataCheckTab); setRule(null); setPage(1); }}
                     options={[
-                        { v: 'open', l: result == null ? t('tab_open') : `${t('tab_open')} · ${openTotal}` },
-                        { v: 'confirmed', l: result == null ? t('tab_confirmed') : `${t('tab_confirmed')} · ${confirmedTotal}` },
+                        { v: 'open', l: t('tab_open'), count: result == null ? undefined : openTotal },
+                        { v: 'confirmed', l: t('tab_confirmed'), count: result == null ? undefined : confirmedTotal },
                     ]}
                 />
                 <Input size="md" type="search" value={query} placeholder={t('search_placeholder')} aria-label={t('search_label')}
