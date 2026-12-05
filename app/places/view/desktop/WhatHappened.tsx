@@ -262,7 +262,7 @@ export function WhatHappened({ links, people = [], placeId, placeName, treeId, c
                             <FilterChip key={g} active={chip === g} count={counts.get(g)} onClick={() => setChip(g)}>{t(`chip_${g}`)}</FilterChip>
                         ))}
                     </div>
-                    <p className="m-0 mt-2 text-meta text-text-muted">{t('oldest_first', { count: filtered.length })}</p>
+                    <p className="m-0 mt-2 text-meta text-text-muted">{t('oldest_first')}</p>
                     <div>
                         {blocks.map((b) => decade(
                             b.decade,

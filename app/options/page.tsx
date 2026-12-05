@@ -241,7 +241,8 @@ export default function OptionsPage() {
     return (
         <PageShell>
                 {/* Desktop (#59): the short navy band, then the settings in white panels. */}
-                <CoverBand variant="short" title={t('title')} meta={t('subtitle')} className="mb-6" />
+                {/* An empty, hidden eyebrow line keeps the title level with the other pages' titles (#427). */}
+                <CoverBand variant="short" eyebrow={<span aria-hidden="true">{'\u00a0'}</span>} title={t('title')} className="mb-6" />
                 <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-8 items-start">
                     {/* Sidebar nav */}
                     <Card role="navigation" pad={false} className="p-6 lg:sticky lg:top-4">
@@ -439,8 +440,7 @@ export default function OptionsPage() {
                         <LocalDataSection />
 
                         <Card id="danger-zone" pad={false} className="p-6 border-2 border-error/30">
-                            <h2 className="section text-error mb-1">{t('danger_zone_title')}</h2>
-                            <p className="text-xs text-text-muted mb-4">{t('danger_zone_desc')}</p>
+                            <h2 className="section text-error mb-4">{t('danger_zone_title')}</h2>
 
                             <div className="border border-error/20 rounded-lg p-4">
                                 <div className="flex items-start justify-between gap-4">

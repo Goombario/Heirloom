@@ -28,7 +28,6 @@ vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: { count?: number; title?: string }) => {
     const messages: Record<string, string> = {
       title: 'Library',
-      evidence_subtitle: 'Sources, photos, and evidence',
       tab_sources_label: 'Sources', tab_photos_label: 'Photos', tab_repositories_label: 'Repositories',
       tab_uncited_label: 'Uncited', queue_tab: 'Faces', search_sources_placeholder: 'Search sources',
       search_photos_placeholder: 'Search photos', add_source_fab_label: 'Add source', upload_photo: 'Upload',

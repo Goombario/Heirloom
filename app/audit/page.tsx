@@ -548,7 +548,8 @@ export default function AuditPage() {
                             onClear={() => patchFilters({ entityType: '', action: '', who: null, dateFrom: undefined, dateTo: undefined, search: '' })}
                         />
                     ) : (
-                        <EmptyState variant="empty" title={t('empty_title')} message={t('no_entries')} />
+                        // The band's subtitle already says what the log is; the phone keeps the sentence (MobileAudit).
+                        <EmptyState variant="empty" title={t('empty_title')} />
                     )
                 ) : (
                     <>

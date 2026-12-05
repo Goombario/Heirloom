@@ -598,14 +598,15 @@ function LibraryPageContent() {
                   </div>
                 )}
                 <section data-testid="library-photo-grid" aria-labelledby="library-photo-grid-title" className="card overflow-hidden">
-                  {/* The grid's container (#1175): a card-alt band names the view and counts it. */}
+                  {/* The grid's container (#1175): a card-alt band names the view. It counts only search
+                      matches; otherwise the tab and the Show filter already carry the number (#427). */}
                   <div className="flex min-h-[38px] items-center justify-between gap-3 border-b border-border bg-card-alt px-4 py-2">
                     <h2 id="library-photo-grid-title" className="serif m-0 text-sm font-semibold text-text">
                       {t(mediaType === 'documents' ? 'media_grid_documents'
                         : mediaType === 'photos' ? 'media_grid_photos'
                         : tagFilter === 'tagged' ? 'photo_grid_tagged' : tagFilter === 'untagged' ? 'photo_grid_untagged' : 'photo_grid_all')}
                     </h2>
-                    {!photoLoading && (
+                    {!photoLoading && photoSearch.trim() !== '' && (
                       <span className="text-meta text-text-muted tabular-nums">{t('photo_count', { count: visiblePhotos.length })}</span>
                     )}
                   </div>

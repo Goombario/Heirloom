@@ -345,9 +345,7 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (familyI
                     </>
                   ) : tn('death_none')}
                 </p>
-              ) : (
-                <p className="m-0 text-meta text-text-muted">{tn('pick_how')}</p>
-              ))}
+              ) : null)}
             </FieldColumn>
           </FieldColumns>
         </div>

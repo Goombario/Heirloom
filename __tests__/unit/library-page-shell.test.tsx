@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(harness.query),
 }));
 vi.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string, values?: Record<string, unknown>) => ({
-  title: 'Library', evidence_subtitle: 'Sources, photos, and evidence', tab_sources_label: 'Sources', tab_photos_label: 'Photos',
+  title: 'Library', tab_sources_label: 'Sources', tab_photos_label: 'Photos',
   search_sources_placeholder: 'Search sources', search_photos_placeholder: 'Search photos',
   add_source_fab_label: 'Add source', upload_photo: 'Upload', repo_add: 'Add repository', filter_sources_title: 'Filter sources',
   filter_type: 'Type', filter_all_types: 'All types', filter_repository: 'Repository', filter_all_repositories: 'All repositories',
