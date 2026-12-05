@@ -18,7 +18,7 @@ export default function LocalDataSection() {
 
   return (
     <Card id="local-data" pad={false} className="p-6">
-      <h2 className="section text-text mb-1">{t('local_data_title')}</h2>
+      <h2 className="rail-title text-text mb-1">{t('local_data_title')}</h2>
       <p className="text-text-muted text-sm mb-4">{t(desktop ? 'local_data_desc_desktop' : 'local_data_desc')}</p>
       <BackupPanel />
     </Card>

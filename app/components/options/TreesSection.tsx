@@ -130,7 +130,7 @@ export default function TreesSection() {
 
   return (
     <Card id="trees" pad={false} className="p-6">
-      <h2 className="text-lg font-bold serif text-text mb-4">{t('trees_title')}</h2>
+      <h2 className="rail-title text-text mb-4">{t('trees_title')}</h2>
 
       <ul className="divide-y divide-border">
         {trees.map((tree) => (
