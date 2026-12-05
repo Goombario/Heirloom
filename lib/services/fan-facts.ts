@@ -52,7 +52,6 @@ export async function getFanFactsService(params: GetFanFactsParams): Promise<Fan
             sourcedFacts: Number(r.SourcedFacts),
             photos: Number(r.Photos),
             notes: Number(r.Notes),
-            noParents: !!r.NoParents,
             openCases: casesBy.get(r.Id) ?? [],
         })),
     };

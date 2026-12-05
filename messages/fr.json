@@ -179,7 +179,10 @@
     "order": "Ordre",
     "filters_button": "Filtres",
     "filters_active": "{count, plural, one {# filtre actif} other {# filtres actifs}}",
-    "clear_all": "Tout effacer"
+    "clear_all": "Tout effacer",
+    "zoom_in": "Zoom avant",
+    "zoom_out": "Zoom arrière",
+    "zoom_fit": "Ajuster à la fenêtre"
   },
   "upload": {
     "set_primary": "Définir comme principale",
@@ -3343,7 +3346,6 @@
     "fan_key_research_problem": "Problème à corriger",
     "fan_key_research_look": "À vérifier",
     "fan_key_research_case": "Dans un dossier ouvert",
-    "fan_key_research_parents": "Parents à trouver",
     "fan_key_research_none": "Rien à signaler",
     "fan_key_fold": "Replier la légende",
     "fan_tip_born_in": "Né(e) à {place}",

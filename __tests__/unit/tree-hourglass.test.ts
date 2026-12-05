@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Spouse, TreeNode } from '@/app/components/tree/types';
-import { HG_CARD_H, HG_CARD_H_LINK, HG_CARD_W, isDirectChild, layoutHourglass, partnerGroups, pillWidth } from '@/lib/tree/hourglass';
+import { HG_CARD_H, HG_CARD_H_LINK, HG_CARD_W, HG_NAME_LH, isDirectChild, layoutHourglass, partnerGroups, pillWidth } from '@/lib/tree/hourglass';
 
 // Invented family for the hourglass (#409): Clara with David (three children) and
 // Alan (one shared child), plus a step-son and a foster child who stay off the chart.
@@ -83,6 +83,17 @@ describe('layoutHourglass', () => {
     const dashed = out.edges.filter((e) => e.dashed);
     expect(dashed).toHaveLength(1);
     expect(dashed[0].d).toContain(`M${Math.round(lucyCard.x * 10) / 10},`);
+  });
+
+  it('puts a name too long for one line on two, and grows the card a line', () => {
+    const long = p(60, 'Maximiliana Wilhelmina Fitzgerald-Montgomery', { birthYear: 2001 });
+    const out = layoutHourglass(p(1, 'Clara', { children: [long, p(61, 'Ann Lee', { birthYear: 2003 })] }), { generations: 1, core, pillText });
+    const longCard = out.cards.find((c) => c.person.id === 60)!;
+    const short = out.cards.find((c) => c.person.id === 61)!;
+    expect(short.nameLines).toEqual(['Ann Lee']);
+    expect(short.h).toBe(HG_CARD_H);
+    expect(longCard.nameLines).toHaveLength(2);
+    expect(longCard.h).toBe(HG_CARD_H + HG_NAME_LH);
   });
 
   it('never overlaps two cards in a row', () => {

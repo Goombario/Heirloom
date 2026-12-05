@@ -179,7 +179,10 @@
     "order": "Order",
     "filters_button": "Filters",
     "filters_active": "{count, plural, one {# filter on} other {# filters on}}",
-    "clear_all": "Clear all"
+    "clear_all": "Clear all",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "zoom_fit": "Fit to window"
   },
   "upload": {
     "set_primary": "Set as primary",
@@ -3343,7 +3346,6 @@
     "fan_key_research_problem": "Problem to fix",
     "fan_key_research_look": "Worth a look",
     "fan_key_research_case": "In an open case",
-    "fan_key_research_parents": "Parents to find",
     "fan_key_research_none": "Nothing flagged",
     "fan_key_fold": "Fold the key",
     "fan_tip_born_in": "Born in {place}",

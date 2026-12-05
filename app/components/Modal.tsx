@@ -17,6 +17,9 @@ interface ModalProps {
      *  above stacking contexts such as the mobile lightbox (z-60) and Vaul
      *  drawer (z-66). Default false — all existing callers are unaffected. */
     elevated?: boolean;
+    /** Centre a `form` or `wide` dialog in the window rather than pinning it near the
+     *  top: for one whose height doesn't change as you fill it (PDF or print). */
+    centred?: boolean;
     children: React.ReactNode;
 }
 
@@ -37,6 +40,7 @@ export default function Modal({
     labelledBy,
     describedBy,
     elevated = false,
+    centred = false,
     children,
 }: ModalProps) {
     const cardRef = useRef<HTMLDivElement>(null);
@@ -98,7 +102,7 @@ export default function Modal({
             aria-modal="true"
             aria-labelledby={labelledBy}
             aria-describedby={describedBy}
-            className={`fixed inset-0 bg-black/50 flex ${size === 'form' || size === 'wide' ? 'items-start pt-[max(3rem,calc(var(--sat)+1rem))]' : 'items-center pt-[calc(var(--sat)+1rem)]'} justify-center px-4 pb-4 animate-backdrop-in ${elevated ? 'z-80 pointer-events-auto' : 'z-50'}`}
+            className={`fixed inset-0 bg-black/50 flex ${(size === 'form' || size === 'wide') && !centred ? 'items-start pt-[max(3rem,calc(var(--sat)+1rem))]' : 'items-center pt-[calc(var(--sat)+1rem)]'} justify-center px-4 pb-4 animate-backdrop-in ${elevated ? 'z-80 pointer-events-auto' : 'z-50'}`}
             onClick={(e) => {
                 // Only a click whose mousedown+mouseup both land on the backdrop
                 // (target === currentTarget) closes. A drag that starts on the card

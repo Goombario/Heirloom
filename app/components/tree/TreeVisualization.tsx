@@ -5,12 +5,12 @@ import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGe
 import {
   ReactFlow,
   Background,
-  Controls,
   MiniMap,
   Panel,
   useNodesState,
   useEdgesState,
   useStore,
+  useReactFlow,
   ReactFlowProvider,
   type Node,
 } from '@xyflow/react';
@@ -32,7 +32,30 @@ import { TreeNode, FocusTrees, TreeCardNames, TreeSecondNameType, type TreeUnder
 import { BAR_CARD_WIDTH, BAR_CARD_HEIGHT, cardSize } from '@/lib/tree/geometry';
 import { naturalFitZoom, READABLE_ZOOM } from '@/lib/tree/fitView';
 import DebugOverlay from './DebugOverlay';
+import { ZoomButtons } from '@/app/components/ZoomButtons';
+import { useTranslations } from 'next-intl';
 import { quietReactFlowStrictModeWarning } from './quietReactFlowStrictModeWarning';
+
+/**
+ * Zoom in, out and fit: the same buttons as the fan, hourglass and pedigree, bottom
+ * right. A right-hand panel, so it slides clear of the person panel with the minimap;
+ * it sits just left of the minimap, or over React Flow's credit line when there is none.
+ */
+function TreeZoomControls({ beside }: { beside: boolean }) {
+  const t = useTranslations('treeView');
+  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  return (
+    <Panel position="bottom-right" style={{ margin: beside ? '0 223px 15px 0' : '0 12px 32px 0' }}>
+      <ZoomButtons
+        className="hidden md:flex"
+        labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }}
+        onZoomIn={() => { void zoomIn({ duration: 200 }); }}
+        onZoomOut={() => { void zoomOut({ duration: 200 }); }}
+        onFit={() => { void fitView({ duration: 300 }); }}
+      />
+    </Panel>
+  );
+}
 
 /**
  * Live zoom-level badge rendered inside the React Flow canvas.
@@ -613,7 +636,7 @@ function TreeVisualizationInner({ treeData, mode = 'descendants', orientation = 
         <ZoomIndicator />
 
         {/* Zoom controls */}
-        <Controls showInteractive={false} className="hidden md:block" />
+        <TreeZoomControls beside={nodes.length <= MINIMAP_MAX_NODES} />
 
         {/* Minimap for navigation — hidden on mobile via Tailwind, and hidden entirely
             on very large trees where it renders blank while still covering cards (#193 #3).

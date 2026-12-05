@@ -72,4 +72,24 @@ describe('New family on desktop (#52)', () => {
     // A death ending writes no event.
     expect(client.events.create).not.toHaveBeenCalled();
   });
+
+  it('shows both partner slots before anyone is picked', () => {
+    wrap(<NewFamilyDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+    const dlg = screen.getByRole('dialog', { name: 'New family' });
+    expect(within(dlg).getByRole('button', { name: /Add a partner/ })).toBeInTheDocument();
+    expect(within(dlg).getByRole('button', { name: /Add the other partner/ })).toBeInTheDocument();
+  });
+
+  it('turns Status to Ended when an end reason is picked while Active', () => {
+    wrap(<NewFamilyDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+    const dlg = screen.getByRole('dialog', { name: 'New family' });
+    const status = within(dlg).getByRole('radiogroup', { name: en.newFamilyPhone.status });
+    expect(within(status).getByRole('radio', { name: en.newFamilyPhone.active })).toBeChecked();
+    const reasons = within(dlg).getByRole('group', { name: en.familyPhone.how_it_ended });
+    const divorce = within(reasons).getByRole('button', { name: 'Divorce' });
+    expect(divorce).toBeEnabled();
+    fireEvent.click(divorce);
+    expect(within(status).getByRole('radio', { name: en.newFamilyPhone.ended })).toBeChecked();
+    expect(divorce).toHaveAttribute('aria-pressed', 'true');
+  });
 });

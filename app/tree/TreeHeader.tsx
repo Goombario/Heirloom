@@ -61,7 +61,7 @@ export function TreeHeader({
 
     if (isMobile) {
         return (
-            <MobileTreeFrame mode={mode} ready={ready} modeOptions={modeOptions.map(({ icon: _icon, ...o }) => o)} onModeChange={onModeChange}
+            <MobileTreeFrame mode={rule.blocked.includes(mode) ? '' : mode} ready={ready} modeOptions={modeOptions.map(({ icon: _icon, ...o }) => o)} onModeChange={onModeChange}
                 currentPersonInfo={currentPersonInfo} canExport={canExport} onExport={onExport} onPrint={onPrint} isExporting={isExporting}
                 selectedRootId={selectedRootId} search={search} display={display} />
         );

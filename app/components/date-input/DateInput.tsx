@@ -515,7 +515,7 @@ export default function DateInput({ value, onChange, className = fieldClass(), p
     // About sits at the row's end, like "On 1850, about"; it wraps under the box
     // when a narrow panel runs out of room (ADR 0048, layout A).
     const about = kind === 'ON' && (
-        <label className={cx('inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-base text-text', touch ? 'min-h-11 pl-1' : 'min-h-9')}>
+        <label className={cx('inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-base text-text', touch ? 'min-h-11 pl-2' : 'min-h-9 pl-2')}>
             <input
                 type="checkbox"
                 checked={isApproximate(parts.qualifier)}

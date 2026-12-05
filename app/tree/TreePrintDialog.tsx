@@ -200,7 +200,7 @@ export function TreePrintDialog({ open, onClose, root, treeName, treeId, view }:
   );
 
   return (
-    <Modal open={open} onClose={busy ? () => {} : onClose} size="wide" labelledBy={titleId} disableClose={busy != null}>
+    <Modal open={open} onClose={busy ? () => {} : onClose} size="wide" centred labelledBy={titleId} disableClose={busy != null}>
       <div className="rounded-panel bg-card shadow-xl">
         <DialogHeader className="px-6 pt-5 pb-3" title={t('print_title')} titleId={titleId} onClose={onClose} closeDisabled={busy != null} />
         <div className="flex flex-col md:flex-row gap-6 px-6 pb-5">

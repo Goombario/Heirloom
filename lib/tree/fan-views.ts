@@ -22,10 +22,10 @@ export type FanBucket =
   | { view: 'sourcing' | 'photos' | 'notes'; key: 0 | 1 | 2 | 3 }
   | { view: 'research'; key: FanResearchKind | 'none' };
 
-export type FanResearchKind = 'problem' | 'look' | 'case' | 'parents';
+export type FanResearchKind = 'problem' | 'look' | 'case';
 
 /** In priority order: a person in two categories shows the first. */
-const FAN_RESEARCH_KINDS: readonly FanResearchKind[] = ['problem', 'look', 'case', 'parents'];
+const FAN_RESEARCH_KINDS: readonly FanResearchKind[] = ['problem', 'look', 'case'];
 
 const lastPart = (name: string) => name.split(',').map((p) => p.trim()).filter(Boolean).pop() ?? '';
 
@@ -94,7 +94,6 @@ export function researchKinds(f: FanPersonFacts | undefined, checks: FanCheckSum
   if (checks?.kinds.has('impossible')) out.push('problem');
   if (checks && (checks.kinds.has('unlikely') || checks.kinds.has('unreadable'))) out.push('look');
   if (f && f.openCases.length > 0) out.push('case');
-  if (f?.noParents) out.push('parents');
   return out;
 }
 

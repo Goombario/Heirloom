@@ -164,7 +164,8 @@ export function DesktopHome({ data, phase, settingUp = false, datesToCheck, dupl
                     <PickUp person={cardPerson} lastChange={resumed?.lastChange ?? null} treeId={treeId} viewer={!canEdit} onPortraitSettled={portrait.settle} />
                 </div>
             )}
-            <DetailBody divided rail={rail}>
+            {/* The person page's cream sheet behind the main column (#131). */}
+            <DetailBody divided sheet rail={rail}>
                 <RecentlyEdited people={data?.recentPeople ?? []} treeId={treeId} canEdit={canEdit} loading={phase === 'loading'} />
                 <Research cases={data?.openCases ?? []} loading={phase === 'loading'} canEdit={canEdit} />
             </DetailBody>

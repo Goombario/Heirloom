@@ -9,7 +9,7 @@
  * its parent chart ran out at.
  */
 import type { TreeNode } from '@/app/components/tree/types';
-import { fanParents } from './fan';
+import { fanParents, fitText, splitName } from './fan';
 
 export const PEDIGREE_MIN_GENERATIONS = 3;
 export const PEDIGREE_MAX_GENERATIONS = 7;
@@ -63,6 +63,8 @@ export interface PedigreeBox {
   compact: boolean;
   /** In the outer column with a known parent further back: the line goes on. */
   more: boolean;
+  /** The tallest the box may grow, centred on its place, for a name or line on two lines: its place's height less a gap. */
+  room: number;
 }
 
 interface PedigreeEdge {
@@ -110,6 +112,8 @@ export function layoutPedigree(root: TreeNode, opts: { generations: number; boxe
     const h = compact ? (link ? PED_COMPACT_H_LINK : PED_COMPACT_H) : PED_FULL_H;
     const box: PedigreeBox = {
       n, generation: g, x: colX[g], y: centreY(n) - h / 2, w: widthOf(g), h, person, compact,
+      // The outer column's room keeps its boxes inside pedigreeFrame's half gap.
+      room: Math.max(h, height / 2 ** g - (ROW - PED_COMPACT_H_LINK)),
       more: g === generations - 1 && person != null && hasParents(person), ...extra,
     };
     boxes.push(box);
@@ -141,6 +145,76 @@ export function layoutPedigree(root: TreeNode, opts: { generations: number; boxe
   const top = Math.min(...boxes.map((b) => b.y));
   const bottom = Math.max(...boxes.map((b) => b.y + b.h));
   return { boxes, edges, bounds: { x: 0, y: top, width: right, height: bottom - top } };
+}
+
+/** Where a box's words sit: the first name line's baseline, the steps between lines, the gap to the first fact line. */
+export const PED_NAME_TOP = 18;
+export const PED_LINE_STEP = 14;
+export const PED_FACT_GAP = 16;
+/** Below the last line, and the link word's extra line. */
+const PED_BOTTOM = 10;
+const PED_LINK_LINE = 12;
+
+/** A box's words fitted to it: each on one line or two, and the box grown, centred, to hold them. */
+export interface PedigreeBoxFit {
+  name: string[];
+  /** Each fact line as drawn: one line, or two. */
+  lines: string[][];
+  y: number;
+  h: number;
+}
+
+/** Text on one line if it fits, else two: a name split evenly at a space, a fact line filled from the left. */
+function twoLines(text: string, room: number, size: number, even: boolean): string[] {
+  if (fitText(text, room, size) === text) return [text];
+  if (even) return splitName(text, 2).map((l) => fitText(l, room, size));
+  const words = text.split(/\s+/).filter(Boolean);
+  let first = 0;
+  while (first < words.length - 1 && fitText(words.slice(0, first + 1).join(' '), room, size) === words.slice(0, first + 1).join(' ')) first++;
+  if (first === 0) return [fitText(text, room, size)];
+  return [words.slice(0, first).join(' '), fitText(words.slice(first).join(' '), room, size)];
+}
+
+/**
+ * Fit a box's name and fact lines (#410): each goes on two lines when it doesn't
+ * fit one, the name first, then the facts in order, as long as the box, grown
+ * about its centre, stays within its `room`. What can't take a second line is cut
+ * to fit as before. The box never shrinks below its laid-out height.
+ */
+export function fitPedigreeBox(
+  box: Pick<PedigreeBox, 'y' | 'h' | 'room'>,
+  words: { name: string; lines: string[]; link: string | null },
+  sizes: { nameSize: number; nameRoom: number; lineSize: number; lineRoom: number },
+): PedigreeBoxFit {
+  const one = (text: string, room: number, size: number) => [fitText(text, room, size)];
+  let name = one(words.name, sizes.nameRoom, sizes.nameSize);
+  const lines = words.lines.map((l) => one(l, sizes.lineRoom, sizes.lineSize));
+  const need = (n: string[], ls: string[][]) => {
+    const factLines = ls.reduce((s, l) => s + l.length, 0);
+    const last = PED_NAME_TOP + PED_LINE_STEP * (n.length - 1) + (factLines > 0 ? PED_FACT_GAP + PED_LINE_STEP * (factLines - 1) : 0);
+    return Math.max(box.h, last + PED_BOTTOM + (words.link ? PED_LINK_LINE : 0));
+  };
+  const wrappedName = twoLines(words.name, sizes.nameRoom, sizes.nameSize, true);
+  if (wrappedName.length > 1 && need(wrappedName, lines) <= box.room) name = wrappedName;
+  words.lines.forEach((l, i) => {
+    const wrapped = twoLines(l, sizes.lineRoom, sizes.lineSize, false);
+    if (wrapped.length < 2) return;
+    const next = lines.map((x, j) => (j === i ? wrapped : x));
+    if (need(name, next) <= box.room) lines[i] = wrapped;
+  });
+  const h = need(name, lines);
+  return { name, lines, y: box.y + box.h / 2 - h / 2, h };
+}
+
+/**
+ * The most generations worth offering for a start person: as far back as anyone
+ * is known on the pedigree's line (one parent family each, as drawn), plus one for
+ * the empty places when they show. Kept within the chart's limits.
+ */
+export function pedigreeGenerationLimit(root: TreeNode, opts: { gaps: boolean }): number {
+  const depth = (node: TreeNode): number => (node.repeat ? 1 : 1 + Math.max(0, ...fanParents(node).map((p) => (p ? depth(p) : 0))));
+  const known = depth(root) + (opts.gaps ? 1 : 0);
+  return Math.max(PEDIGREE_MIN_GENERATIONS, Math.min(PEDIGREE_MAX_GENERATIONS, known));
 }
 
 /** A whole chart's frame, every place filled: printed charts all use it, so each

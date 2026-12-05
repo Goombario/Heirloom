@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { TreeNode } from '@/app/components/tree/types';
-import { layoutPedigree, outerAncestors, pedigreeFrame, pedigreeSheets, PED_COMPACT_H_LINK, PED_FULL_H } from '@/lib/tree/pedigree';
+import { fitPedigreeBox, layoutPedigree, outerAncestors, pedigreeFrame, pedigreeGenerationLimit, pedigreeSheets, PED_COMPACT_H_LINK, PED_FULL_H } from '@/lib/tree/pedigree';
 
 // Invented family for the pedigree (#410): Clara, her parents, three of four
 // grandparents, and great-grandparents on the father's father's line only.
@@ -91,3 +91,47 @@ describe('pedigreeFrame', () => {
     expect(f.y + f.height).toBeGreaterThanOrEqual(l.bounds.y + l.bounds.height);
   });
 });
+
+describe('pedigreeGenerationLimit', () => {
+  it('stops at the furthest known generation, one more with empty places, within 3 to 7', () => {
+    // Clara, parents, grandparents, Tom and Ann, then Old Holt: five generations.
+    expect(pedigreeGenerationLimit(clara, { gaps: false })).toBe(5);
+    expect(pedigreeGenerationLimit(clara, { gaps: true })).toBe(6);
+    expect(pedigreeGenerationLimit(p(50, 'Solo', 'F'), { gaps: false })).toBe(3);
+    let deep = p(100, 'G0', 'M');
+    for (let i = 1; i < 10; i++) deep = p(100 + i, `G${i}`, 'M', { children: [deep] });
+    expect(pedigreeGenerationLimit(deep, { gaps: false })).toBe(7);
+  });
+});
+
+describe('fitPedigreeBox', () => {
+  const sizes = { nameSize: 12.5, nameRoom: 150, lineSize: 10.5, lineRoom: 190 };
+  const longName = 'Maximiliana Wilhelmina Fitzgerald-Montgomery';
+
+  it('leaves a box that fits alone', () => {
+    const fit = fitPedigreeBox({ y: 100, h: PED_FULL_H, room: 120 }, { name: 'Ann Ray', lines: ['b. 1850'], link: null }, sizes);
+    expect(fit).toEqual({ name: ['Ann Ray'], lines: [['b. 1850']], y: 100, h: PED_FULL_H });
+  });
+
+  it('puts a long name and fact on two lines, growing the box about its centre within its room', () => {
+    const fact = 'b. 12 March 1850 · Saint-Jean-sur-Richelieu, Québec, Canada';
+    const fit = fitPedigreeBox({ y: 100, h: PED_FULL_H, room: 120 }, { name: longName, lines: [fact, 'm. 1870', 'd. 1901'], link: null }, sizes);
+    expect(fit.name).toHaveLength(2);
+    expect(fit.lines[0]).toHaveLength(2);
+    expect(fit.h).toBeGreaterThan(PED_FULL_H);
+    expect(fit.h).toBeLessThanOrEqual(120);
+    expect(fit.y + fit.h / 2).toBe(100 + PED_FULL_H / 2);
+  });
+
+  it('keeps one line where the box has no room to grow', () => {
+    const fit = fitPedigreeBox({ y: 0, h: 46, room: 46 }, { name: longName, lines: ['1850–1901'], link: null }, sizes);
+    expect(fit.name).toHaveLength(1);
+    expect(fit.name[0].endsWith('…')).toBe(true);
+    expect(fit.h).toBe(46);
+    // The outer column's room (58) takes a second name line but no more.
+    const outer = fitPedigreeBox({ y: 0, h: 46, room: 58 }, { name: longName, lines: ['1850–1901'], link: null }, sizes);
+    expect(outer.name).toHaveLength(2);
+    expect(outer.h).toBe(58);
+  });
+});
+

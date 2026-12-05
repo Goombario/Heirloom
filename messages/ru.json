@@ -179,7 +179,10 @@
     "order": "Порядок",
     "filters_button": "Фильтры",
     "filters_active": "{count, plural, one {# фильтр включён} few {# фильтра включено} many {# фильтров включено} other {# фильтра включено}}",
-    "clear_all": "Очистить всё"
+    "clear_all": "Очистить всё",
+    "zoom_in": "Приблизить",
+    "zoom_out": "Отдалить",
+    "zoom_fit": "Вписать в окно"
   },
   "upload": {
     "set_primary": "Сделать основной",
@@ -3343,7 +3346,6 @@
     "fan_key_research_problem": "Ошибка",
     "fan_key_research_look": "Стоит проверить",
     "fan_key_research_case": "В открытом деле",
-    "fan_key_research_parents": "Родители не найдены",
     "fan_key_research_none": "Ничего не отмечено",
     "fan_key_fold": "Свернуть легенду",
     "fan_tip_born_in": "Место рождения: {place}",

@@ -11,13 +11,14 @@ import {
   type FanBucket, type FanCheckSummary, type FanResearchKind, type FanResearchView,
 } from '@/lib/tree/fan-views';
 import type { FanPersonFacts } from '@/lib/data/types';
-import { HG_PILL_H, type HourglassCard, type HourglassLayout } from '@/lib/tree/hourglass';
+import { HG_NAME_LH, HG_NAME_SIZE, HG_PILL_H, type HourglassCard, type HourglassLayout } from '@/lib/tree/hourglass';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { FanKey, FanSymbol, type FanKeyRow } from './FanKey';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { initialsFromName } from '@/lib/utils/initials';
 import type { GapTarget, TreeLifespan, TreeNode } from './types';
-import { ChartZoomControls, useChartViewport } from './useChartViewport';
+import { useChartViewport } from './useChartViewport';
+import { ZoomButtons } from '@/app/components/ZoomButtons';
 import { usePersonMenuGestures, type PersonMenuRequest } from './usePersonMenuGestures';
 
 const DASH = '–';
@@ -207,7 +208,6 @@ const FanChart = forwardRef<FanChartHandle, {
         const c = checks?.get(person.id);
         const lines = (c?.entries ?? []).map((e) => t(e.kind === 'impossible' ? 'fan_tip_problem' : 'fan_tip_look', { rule: tChecks(`rule_${e.rule}` as 'rule_death_before_birth', ruleNameArgs(e)) }));
         for (const k of f.openCases) lines.push(t('fan_tip_case', { title: k.title }));
-        if (f.noParents) lines.push(t('fan_key_research_parents'));
         return lines.length ? lines : [t('fan_key_research_none')];
       }
     }
@@ -384,8 +384,9 @@ const FanChart = forwardRef<FanChartHandle, {
                 })}
                 {below.cards.map((c) => {
                   const years = showYears ? lifespanText(c.person.lifespan) : '';
-                  const lines = 1 + (years ? 1 : 0) + (c.adopted ? 1 : 0);
-                  const top = c.y + c.h / 2 - ((lines - 1) * 14) / 2;
+                  const names = c.nameLines.length;
+                  const lines = names + (years ? 1 : 0) + (c.adopted ? 1 : 0);
+                  const top = c.y + c.h / 2 - ((lines - 1) * HG_NAME_LH) / 2;
                   return (
                     <g key={`${c.person.id}-${c.generation}-${c.x}`} className={c.person.repeat ? 'opacity-60' : undefined}>
                       <rect
@@ -403,14 +404,16 @@ const FanChart = forwardRef<FanChartHandle, {
                         onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) cardTipAt(c); }}
                         onBlur={() => setTip(null)}
                       />
-                      <text x={c.x} y={top} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={600} fill="var(--text)" pointerEvents="none">
-                        {fitText(c.person.name, c.w - 14, 12)}
-                      </text>
+                      {c.nameLines.map((line, i) => (
+                        <text key={i} x={c.x} y={top + i * HG_NAME_LH} textAnchor="middle" dominantBaseline="central" fontSize={HG_NAME_SIZE} fontWeight={600} fill="var(--text)" pointerEvents="none">
+                          {line}
+                        </text>
+                      ))}
                       {years && (
-                        <text x={c.x} y={top + 14} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill="var(--text-muted)" pointerEvents="none">{years}</text>
+                        <text x={c.x} y={top + names * HG_NAME_LH} textAnchor="middle" dominantBaseline="central" className="date-mono" fontSize={10.5} fill="var(--text-muted)" pointerEvents="none">{years}</text>
                       )}
                       {c.adopted && (
-                        <text x={c.x} y={top + (years ? 28 : 14)} textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={600} letterSpacing={0.4} fill="var(--text-muted)" pointerEvents="none">
+                        <text x={c.x} y={top + (names + (years ? 1 : 0)) * HG_NAME_LH} textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={600} letterSpacing={0.4} fill="var(--text-muted)" pointerEvents="none">
                           {t('hourglass_adopted')}
                         </text>
                       )}
@@ -500,7 +503,7 @@ const FanChart = forwardRef<FanChartHandle, {
         </div>
       )}
 
-      <ChartZoomControls labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }} zoomAt={zoomAt} fit={fit} />
+      <ZoomButtons labels={{ in: t('zoom_in'), out: t('zoom_out'), fit: t('zoom_fit') }} onZoomIn={() => zoomAt(1.25)} onZoomOut={() => zoomAt(0.8)} onFit={fit} />
     </div>
   );
 });

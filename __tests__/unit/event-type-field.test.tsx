@@ -30,7 +30,7 @@ const options = () => screen.getAllByRole('option').map((o) => o.textContent);
 describe('EventTypeField (#162)', () => {
   it('opens on Used in this tree with counts, then the standard groups', () => {
     render(<Harness onPick={vi.fn()} />);
-    fireEvent.focus(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('combobox'));
     expect(options()).toEqual([
       'Military servicetype_used_count:4', 'Medal of Military Merittype_used_count:1',
       'Birth', 'Adoption', 'Baptism', 'Occupation', 'Graduation',
@@ -43,7 +43,7 @@ describe('EventTypeField (#162)', () => {
     const onPick = vi.fn();
     render(<Harness onPick={onPick} />);
     const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: 'graduation' } });
     expect(options()).toEqual(['Graduation']);
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -53,7 +53,7 @@ describe('EventTypeField (#162)', () => {
   it('still offers Add when the text only spells a hidden tag', () => {
     render(<Harness onPick={vi.fn()} />);
     const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: 'Grad' } });
     expect(options()).toEqual(['Graduation', 'add_custom:Grad']);
   });
@@ -62,7 +62,7 @@ describe('EventTypeField (#162)', () => {
     const onPick = vi.fn();
     render(<Harness onPick={onPick} />);
     const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: 'Mil' } });
     expect(screen.getByText('type_no_match')).toBeTruthy();
     expect(options()).toEqual([
@@ -77,18 +77,26 @@ describe('EventTypeField (#162)', () => {
     const onPick = vi.fn();
     render(<Harness onPick={onPick} />);
     const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: 'military service' } });
     expect(screen.queryByText(/add_custom/)).toBeNull();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onPick).toHaveBeenCalledWith('Military service');
   });
 
+  it('takes focus without opening the list', () => {
+    render(<Harness onPick={vi.fn()} />);
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
   it('closes on Escape without changing the type', () => {
     const onPick = vi.fn();
     render(<Harness onPick={onPick} />);
     const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
+    fireEvent.click(input);
     fireEvent.change(input, { target: { value: 'Bapt' } });
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();

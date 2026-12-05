@@ -74,9 +74,9 @@ describe('getFanFactsService (PGlite)', () => {
         await seed();
         const { people } = await getFanFactsService({ requestedTreeId: null, requestedOwnerId: null, currentUserId: USER });
         const by = new Map(people.map((p) => [p.id, p]));
-        expect(by.get(10)).toMatchObject({ country: 'England', totalFacts: 2, sourcedFacts: 1, photos: 1, notes: 0, noParents: false, openCases: [] });
-        expect(by.get(11)).toMatchObject({ country: 'Sweden', notes: 2, noParents: true, openCases: [{ id: 70, title: 'Nils in Sweden' }] });
-        expect(by.get(12)).toMatchObject({ country: null, totalFacts: 0, noParents: true, openCases: [] });
+        expect(by.get(10)).toMatchObject({ country: 'England', totalFacts: 2, sourcedFacts: 1, photos: 1, notes: 0, openCases: [] });
+        expect(by.get(11)).toMatchObject({ country: 'Sweden', notes: 2, openCases: [{ id: 70, title: 'Nils in Sweden' }] });
+        expect(by.get(12)).toMatchObject({ country: null, totalFacts: 0, openCases: [] });
     });
 
     it('agrees with the People list on sourcing', async () => {

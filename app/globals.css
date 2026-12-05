@@ -3580,7 +3580,7 @@ th:hover > span > .data-table__sort-idle, th:focus-visible > span > .data-table_
   --fan-sourcing-1: #FEF3C7; --fan-sourcing-2: #FCD9A8; --fan-sourcing-3: #F3C27F;
   --fan-count-1: #E3E8EF; --fan-count-2: #C5D0DE; --fan-count-3: #A9B8CC;
   --fan-research-problem: #F6CFCB; --fan-research-look: #E3D6F4;
-  --fan-research-case: #CFDDEE; --fan-research-parents: #CDE8DF;
+  --fan-research-case: #CFDDEE;
 }
 html.dark {
   --fan-country-0: #5A2C2A; --fan-country-1: #263B5E; --fan-country-2: #2D4A2C;
@@ -3588,5 +3588,5 @@ html.dark {
   --fan-sourcing-1: #3A2A0E; --fan-sourcing-2: #5A3E10; --fan-sourcing-3: #7A5410;
   --fan-count-1: #2C3542; --fan-count-2: #364A64; --fan-count-3: #4A6388;
   --fan-research-problem: #5E2622; --fan-research-look: #42315E;
-  --fan-research-case: #2A3D58; --fan-research-parents: #1F4A42;
+  --fan-research-case: #2A3D58;
 }

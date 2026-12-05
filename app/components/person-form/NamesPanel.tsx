@@ -299,12 +299,13 @@ export function NamesPanel({ person, variants, renderCitePin, canEdit, canDelete
                                 <button
                                     type="button"
                                     data-name-open={v.Id}
-                                    className="name-list__open serif focus-ring rounded-sm"
+                                    className="name-list__open focus-ring rounded-sm"
                                     aria-label={tc('edit_named', { name: v.Name })}
                                     onClick={() => startEditVariant(v)}
                                     disabled={busy}
                                 >
-                                    {displayName(v)}
+                                    {/* The serif goes on a span: the button's unlayered `font: inherit` outranks the layered .serif. */}
+                                    <span className="serif">{displayName(v)}</span>
                                 </button>
                             ) : <span className="serif">{displayName(v)}</span>}
                             {renderCitePin(FACT_TABLES.NAME_VARIANT, v.Id, vtypeLabel(v.Type))}

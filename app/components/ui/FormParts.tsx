@@ -45,16 +45,19 @@ export function FieldColumns({ children, className }: { children: React.ReactNod
  * action's place in the heading row, so both columns' fields stay level. The greyed
  * heading and reason stay muted text, so they still meet AA; the disabled fields
  * take the surface fill (`.field-column.is-inactive` in globals.css).
+ * `activates` keeps the controls usable while greyed, for a column where picking
+ * one is how it turns on (an end reason sets the family to Ended).
  */
-export function FieldColumn({ title, action, inactive = false, inactiveReason, children }: {
+export function FieldColumn({ title, action, inactive = false, inactiveReason, activates = false, children }: {
   title: string;
   action?: React.ReactNode;
   inactive?: boolean;
   inactiveReason?: string;
+  activates?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <fieldset disabled={inactive} className={cx('field-column m-0 grid min-w-0 content-start gap-2.5 border-0 p-0', inactive && 'is-inactive')}>
+    <fieldset disabled={inactive && !activates} className={cx('field-column m-0 grid min-w-0 content-start gap-2.5 border-0 p-0', inactive && 'is-inactive')}>
       <legend className="contents">
         <span className="flex items-baseline justify-between gap-3">
           <span className={cx('eyebrow', inactive && 'text-text-muted')}>{title}</span>

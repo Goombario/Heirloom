@@ -59,13 +59,19 @@ function EditLink({ record }: { record: PlaceRecord }) {
     );
 }
 
+/** A lane's face: the person's photo, cropped to its focal circle like every avatar. */
+function LaneFace({ lane, treeId }: { lane: { personId: number; name: string; marks: PlaceRecord[] }; treeId: number | null }) {
+    const p = lane.marks[0]?.people.find((x) => x.id === lane.personId);
+    return <PersonAvatar decorative mediaId={p?.mediaId ?? null} focalX={p?.focalX ?? undefined} focalY={p?.focalY ?? undefined} focalRadius={p?.focalRadius ?? undefined} treeId={treeId} sex={null} name={lane.name} initials={initialsFromName(lane.name)} size={30} />;
+}
+
 /** The people a record names, as faces with their names, each a link to the person. */
 function RecordPeople({ record, treeId }: { record: PlaceRecord; treeId: number | null }) {
     return (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
             {record.people.map((p) => (
                 <Link key={p.id} href={`/people/view?id=${p.id}`} className="inline-flex items-center gap-2 serif text-base font-semibold text-text hover:underline rounded focus-ring">
-                    <PersonAvatar decorative mediaId={p.mediaId} treeId={treeId} sex={p.sex === 'M' || p.sex === 'F' ? p.sex : null} name={p.name} initials={initialsFromName(p.name)} size={26} />
+                    <PersonAvatar decorative mediaId={p.mediaId} focalX={p.focalX ?? undefined} focalY={p.focalY ?? undefined} focalRadius={p.focalRadius ?? undefined} treeId={treeId} sex={p.sex === 'M' || p.sex === 'F' ? p.sex : null} name={p.name} initials={initialsFromName(p.name)} size={26} />
                     {p.name || '?'}
                 </Link>
             ))}
@@ -147,7 +153,7 @@ function ChronicleRow({ record, open, onToggle, placeId, placeName, canEdit, tre
                     <span className="block truncate"><RecordTitle record={record} /></span>
                     <span className="block text-meta text-text-muted truncate mt-px">{shortName(record.placeId === placeId ? placeName : record.placeName)}</span>
                 </span>
-                <AvatarStack people={record.people.map((p) => ({ id: p.id, name: p.name, sex: p.sex, mediaId: p.mediaId }))} size={28} max={FACES} treeId={treeId} />
+                <AvatarStack people={record.people} size={28} max={FACES} treeId={treeId} />
             </button>
             {open && <RecordSummary record={record} placeId={placeId} placeName={placeName} canEdit={canEdit} treeId={treeId} onClose={onToggle} />}
         </li>
@@ -414,7 +420,7 @@ function Lanes({ records, people, placeId, placeName, canEdit, treeId, onSelectP
                 <div>
                     {shownRows.map((lane) => (
                         <Link key={lane.personId} href={`/people/view?id=${lane.personId}`} className="place-lanes__name focus-ring-inset">
-                            <PersonAvatar decorative mediaId={lane.marks[0]?.people.find((p) => p.id === lane.personId)?.mediaId ?? null} treeId={treeId} sex={null} name={lane.name} initials={initialsFromName(lane.name)} size={30} />
+                            <LaneFace lane={lane} treeId={treeId} />
                             <span className="grid min-w-0">
                                 <span className="place-lanes__nm">{lane.name || '?'}</span>
                                 {life.get(lane.personId) && <span className="place-lanes__yrs">{life.get(lane.personId)}</span>}

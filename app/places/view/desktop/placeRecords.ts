@@ -12,7 +12,8 @@ export interface PlaceRecord {
     recordId: number;
     placeId: number;
     placeName: string;
-    people: { id: number; name: string; sex: string | null; mediaId: number | null }[];
+    /** Everyone the record names, with their primary photo and its focal crop. */
+    people: { id: number; name: string; sex: string | null; mediaId: number | null; focalX: number | null; focalY: number | null; focalRadius: number | null }[];
 }
 
 /** The type chips of What happened here (#56). A type in no group is under All only. */
@@ -53,7 +54,7 @@ export function placeRecords(links: readonly PlaceFactLinkEntry[]): PlaceRecord[
             byKey.set(key, rec);
         }
         if (!rec.people.some((p) => p.id === l.personId)) {
-            rec.people.push({ id: l.personId, name: l.name, sex: l.sex, mediaId: l.primaryMediaId });
+            rec.people.push({ id: l.personId, name: l.name, sex: l.sex, mediaId: l.primaryMediaId, focalX: l.focalX, focalY: l.focalY, focalRadius: l.focalRadius });
         }
     }
     return Array.from(byKey.values()).sort((a, b) => {

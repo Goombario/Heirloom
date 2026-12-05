@@ -59,7 +59,6 @@ export function FanPanelNote({ personId, colour, facts, checks }: {
           </li>,
         );
       }
-      if (f.noParents) items.push(<li key="parents">{t('fan_key_research_parents')}</li>);
       body = items.length
         ? <ul className="grid gap-1 text-sm">{items}</ul>
         : <div className="text-sm text-text-muted">{t('fan_key_research_none')}</div>;

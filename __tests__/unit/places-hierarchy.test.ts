@@ -53,6 +53,16 @@ describe('collapseEmptyIntermediaries', () => {
   });
 });
 
+describe('collapseEmptyIntermediaries: places with no records', () => {
+  it('leaves out a place with no records at or under it, root or not', () => {
+    // US(0) → NY(0) → Brooklyn(3), and US → Ohio(0) with nothing under it; Mars(0) is a root.
+    const gazetteer = [gz(10, 'US', null), gz(11, 'NY', 10), gz(12, 'Brooklyn', 11), gz(13, 'Ohio', 10), gz(20, 'Mars', null)];
+    const roots = collapseEmptyIntermediaries(buildPlaceTree([sm(12, 'Brooklyn', 11, 3), sm(13, 'Ohio', 10, 0), sm(20, 'Mars', null, 0)], gazetteer));
+    expect(roots.map((r) => r.name)).toEqual(['US']);
+    expect(roots[0].children.map((c) => c.name)).toEqual(['Brooklyn']);
+  });
+});
+
 describe('buildPlaceTree ordering', () => {
   it('breaks a count tie in favour of the geocoded place', () => {
     const gazetteer = [

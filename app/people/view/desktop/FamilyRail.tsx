@@ -13,6 +13,7 @@ import { getInitials } from '@/lib/utils/initials';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { useUndoRemoval } from '@/app/hooks/useUndoRemoval';
 import { useReturnFocus } from '@/app/hooks/useReturnFocus';
+import { useKeepInView } from '@/app/hooks/useKeepInView';
 import { kindKey } from '@/app/families/view/mobile/model';
 import { ArrowUpRight } from '@/lib/icons';
 import JourneySketch, { type SketchStop } from '@/app/components/JourneySketch';
@@ -55,6 +56,8 @@ export function FamilyRail({ person, portrait, treeId, canEdit, canDelete, journ
   const setAdding = (next: boolean) => { if (!next) clearAddParam(); setAddingState(next); };
   // The button unmounts while the panel is open; closing hands focus back (#690).
   const addRef = useReturnFocus(adding);
+  // The panel opens at the rail's foot, often below the fold: scroll it into view as it opens and grows.
+  const panelRef = useKeepInView<HTMLDivElement>(adding);
 
   const unlink = async (write: () => Promise<AuditedChange[]>, message: string) => {
     try {
@@ -110,7 +113,7 @@ export function FamilyRail({ person, portrait, treeId, canEdit, canDelete, journ
       {!adding && <div className="ledger-foot ledger-foot--plain"><AddRow ref={addRef} label={t('add_family')} onClick={() => setAdding(true)} /></div>}
       {adding && (
         // Escape closes it; the button comes back with focus (#690).
-        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }}>
+        <div ref={panelRef} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); } }}>
           <AddFamilyPanel
             person={person}
             startRole={startRole ?? undefined}
