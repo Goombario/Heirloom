@@ -4,7 +4,7 @@ import type { MergeTake } from '@/lib/db/queries/person-merge';
 import type { EventTypeCount } from '@/lib/events/custom-types';
 import type { PersonWithParentFamily } from '@/lib/db/queries/people';
 import type { NextStep } from '@/lib/db/queries/home';
-import type { Person, PersonWithRelations, Family, FamilyWithRelations, GedcomEvent, EventWithMedia, Media, MediaWithPerson, MediaLinkOwner, MediaTag, MediaTagWithPerson, PersonGalleryMedia, OwnerGalleryMedia, AuditLogEntry, AuditLogEntryWithUser, Case, CaseComment, CaseWithRelations, Tree, MediaImportItem, MediaImportFailureCode } from '@/lib/db/schema';
+import type { Person, PersonWithRelations, Family, FamilyWithRelations, GedcomEvent, EventWithMedia, Media, MediaWithPerson, MediaLinkOwner, MediaTag, MediaTagWithPerson, PersonGalleryMedia, OwnerGalleryMedia, AuditLogEntry, AuditLogEntryWithUser, Case, CaseComment, CaseCommentKind, CaseWithRelations, Tree, MediaImportItem, MediaImportFailureCode } from '@/lib/db/schema';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
 import type { ChildRelationshipType, ChildRelationshipInput } from '@/lib/child-relationship';
 import type { scoreSuggestions } from '@/lib/family-suggestions';
@@ -913,6 +913,10 @@ export interface OpenCase {
   Id: number; Title: string; Status: string; Tags: string[]; UpdatedAt: string; LastComment: string | null;
   /** The last comment's time and author (#53), null with no comment. */
   LastCommentAt: string | null; LastCommentUserId: number | null; LastCommentAuthor: string | null;
+  /** The last comment's journal kind: null for a researcher's note, else a logged line whose `LastComment` is a code (#440). */
+  LastCommentKind: CaseCommentKind | null;
+  /** For a logged lead line filed under one lead: that lead's id and question. */
+  LastCommentLeadId: number | null; LastCommentLead: string | null;
 }
 /** A person as the desktop home's pick-up card shows them, without the change that brought them there. */
 export interface CardPerson {

@@ -44,16 +44,25 @@ export async function getDashboardService(params: GetDashboardParams): Promise<D
     ),
     query(
       `SELECT c."Id", c."Title", c."Status", c."Tags", c."UpdatedAt",
-              lc."Body" AS "LastComment", lc."CreatedAt" AS "LastCommentAt",
-              lc."UserId" AS "LastCommentUserId", lc."UserName" AS "LastCommentAuthor"
+              lc."Body" AS "LastComment", lc."Kind" AS "LastCommentKind", lc."CreatedAt" AS "LastCommentAt",
+              lc."UserId" AS "LastCommentUserId", lc."UserName" AS "LastCommentAuthor",
+              ll."LeadId" AS "LastCommentLeadId", ll."Question" AS "LastCommentLead"
        FROM "Cases" c
-       -- The case's last comment and who wrote it (#53: author, time, quote).
+       -- The case's last comment and who wrote it (#53: author, time, quote). A
+       -- settle's note shares its logged line's time, so "Id" breaks the tie (#440).
        LEFT JOIN LATERAL (
-         SELECT cc."Body", cc."CreatedAt", cc."UserId", u."Name" AS "UserName"
+         SELECT cc."Id", cc."Body", cc."Kind", cc."CreatedAt", cc."UserId", u."Name" AS "UserName"
            FROM "CaseComments" cc LEFT JOIN "Users" u ON u."Id" = cc."UserId"
           WHERE cc."CaseId" = c."Id" AND cc."StruckAt" IS NULL
-          ORDER BY cc."CreatedAt" DESC LIMIT 1
+          ORDER BY cc."CreatedAt" DESC, cc."Id" DESC LIMIT 1
        ) lc ON TRUE
+       -- A logged lead line names its lead when it is filed under exactly one (#440).
+       LEFT JOIN LATERAL (
+         SELECT MIN(l."Id") AS "LeadId", MIN(l."Question") AS "Question"
+           FROM "CaseCommentLead" ccl JOIN "CaseLeads" l ON l."Id" = ccl."LeadId"
+          WHERE ccl."CommentId" = lc."Id" AND lc."Kind" = 'lead'
+         HAVING COUNT(*) = 1
+       ) ll ON TRUE
        WHERE c."TreeId" = $1 AND c."Status" = 'in_progress'
        ORDER BY c."UpdatedAt" DESC
        LIMIT 5`,

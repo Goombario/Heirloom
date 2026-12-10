@@ -44,7 +44,7 @@ const anna: ResumedPerson = {
 
 const data: DashboardData = {
   stats: { people: 412, families: 96, events: 900, sources: 40, casesInProgress: 2 },
-  openCases: [{ Id: 3, Title: 'Where did Anna live before 1891?', Status: 'in_progress', Tags: [], UpdatedAt: '2026-11-11', LastComment: 'Found her in the 1900 census.', LastCommentAt: '2026-11-12', LastCommentUserId: 1, LastCommentAuthor: 'Sam Archivist' }],
+  openCases: [{ Id: 3, Title: 'Where did Anna live before 1891?', Status: 'in_progress', Tags: [], UpdatedAt: '2026-11-11', LastComment: 'Found her in the 1900 census.', LastCommentAt: '2026-11-12', LastCommentUserId: 1, LastCommentAuthor: 'Sam Archivist', LastCommentKind: null, LastCommentLeadId: null, LastCommentLead: null }],
   recentActivity: [],
   places: [{ place_id: 5, place_name: 'Duluth, Minnesota, USA', person_count: '12', own_count: '12', country: 'USA' }],
   placeTotals: { places: 30, countries: 4 },
@@ -97,6 +97,21 @@ describe('DesktopHome (#53)', () => {
     expect(kase).toHaveTextContent('Sam Archivist · 2 hours ago');
     expect(kase).toHaveTextContent('“Found her in the 1900 census.”');
     expect(screen.getByRole('link', { name: /Full history/ })).toHaveAttribute('href', '/audit');
+  });
+
+  it('reads a logged journal line as the journal does, not as its raw code (#440)', () => {
+    const base = data.openCases[0];
+    const logged: DashboardData = { ...data, openCases: [
+      { ...base, Id: 11, Title: 'Lead case', LastComment: 'settled', LastCommentKind: 'lead', LastCommentLeadId: 4, LastCommentLead: 'Who were Anna’s parents?' },
+      { ...base, Id: 12, Title: 'Unnamed lead case', LastComment: 'dropped', LastCommentKind: 'lead' },
+      { ...base, Id: 13, Title: 'Status case', LastComment: 'in_progress', LastCommentKind: 'status' },
+    ] };
+    wrap(<DesktopHome data={logged} phase="ready" datesToCheck={7} duplicates={3} canEdit canRestore treeId={1} />);
+    expect(screen.getByRole('link', { name: /Lead case/ })).toHaveTextContent('Settled lead: “Who were Anna’s parents?”');
+    expect(screen.getByRole('link', { name: /Unnamed lead case/ })).toHaveTextContent('Lead dropped');
+    const status = screen.getByRole('link', { name: /Status case/ });
+    expect(status).toHaveTextContent('Marked in progress');
+    expect(status).not.toHaveTextContent('in_progress');
   });
 
   it('warms a recent person\'s page on hover or focus, so the click paints at once', () => {
