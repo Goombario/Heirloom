@@ -9,8 +9,6 @@ const people = [
         id: 1,
         name: 'Ada Fiction',
         allNames: null,
-        isRoot: true,
-        isLeaf: false,
         hasAncestors: true,
         hasDescendants: true,
         isIsolated: false,

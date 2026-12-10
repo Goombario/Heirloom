@@ -74,8 +74,8 @@ export function TreeFindField({ search, ready, selectedRootId, variant }: {
                             <span>{person.name}</span>
                             <div className="flex gap-1">
                                 {person.isIsolated && <Badge tone="neutral" className="text-xs">{t('isolated')}</Badge>}
-                                {person.isRoot && !person.isLeaf && <Badge tone="neutral" className="text-xs">{t('root_label')}</Badge>}
-                                {person.isLeaf && !person.isRoot && <Badge className="text-xs">{t('leaf_label')}</Badge>}
+                                {!person.hasAncestors && person.hasDescendants && <Badge tone="neutral" className="text-xs">{t('root_label')}</Badge>}
+                                {!person.hasDescendants && person.hasAncestors && <Badge className="text-xs">{t('leaf_label')}</Badge>}
                             </div>
                         </button>
                     ))}

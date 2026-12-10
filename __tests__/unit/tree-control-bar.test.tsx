@@ -30,7 +30,7 @@ function renderBar(over: Partial<React.ComponentProps<typeof TreeControlBar>> = 
     const props: React.ComponentProps<typeof TreeControlBar> = {
         mode: 'descendants', ready: true, canViewDescendants: true, canViewAncestors: false, canFocus: true,
         onModeChange: vi.fn(),
-        currentPersonInfo: { id: 7, name: 'Agnes Whitfield', isRoot: true, isLeaf: false, hasAncestors: false, hasDescendants: true, isIsolated: false },
+        currentPersonInfo: { id: 7, name: 'Agnes Whitfield', hasAncestors: false, hasDescendants: true, isIsolated: false },
         rootFace: null, onBringIntoView: vi.fn(), canExport: true, onExport: vi.fn(), onPrint: vi.fn(), isExporting: false,
         selectedRootId: 7, search: search(), display, ...over,
     };

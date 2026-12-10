@@ -220,7 +220,7 @@ export function useTreeData({ chart, onUrlChart }: { chart: TreeChart; onUrlChar
     }, [searchParams, activeTreeId, currentUserId]);
 
     const tNav = useTranslations('nav');
-    const titleRoot = treeData?.roots.find(r => r.id === treeData.currentRootId);
+    const titleRoot = treeData?.allPeople.find(p => p.id === treeData.currentRootId);
     useDocumentTitle(treeData ? (titleRoot?.name ?? tNav('tree')) : null);
 
     // Reflect the resolved root, view mode and chart in the URL.
