@@ -6,8 +6,6 @@ export interface TreePersonInfo {
     id: number;
     name: string;
     allNames?: string | null;
-    isRoot: boolean;
-    isLeaf: boolean;
     hasAncestors: boolean;
     hasDescendants: boolean;
     isIsolated: boolean;

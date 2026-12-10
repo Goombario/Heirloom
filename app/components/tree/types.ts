@@ -152,7 +152,6 @@ export interface ChartEdgeChild extends ChartEdgePerson { birthYear?: number; ot
  */
 export interface TreeData {
   tree: TreeNode;
-  roots: { id: number; name: string }[];
   currentRootId: number;
   currentMode: 'descendants' | 'ancestors' | 'focus';
   suggestedMode: 'descendants' | 'ancestors' | 'focus';
@@ -169,8 +168,6 @@ export interface TreeData {
     name: string;
     /** Space-joined name-variant names, for searching across all of a person's names. */
     allNames?: string | null;
-    isRoot: boolean;
-    isLeaf: boolean;
     hasAncestors: boolean;
     hasDescendants: boolean;
     isIsolated: boolean;

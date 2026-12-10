@@ -227,11 +227,6 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     }
   }
 
-  const roots = Array.from(personMap.values())
-    .filter(p => !childIds.has(p.Id))
-    .sort((a, b) => displayFullName(a).localeCompare(displayFullName(b)))
-    .map(p => ({ id: p.Id, name: displayFullName(p) }));
-
   // Mutable visited-ID set reset between the left/right/center subtrees in focus mode.
   const visitedIds = new Set<number>();
 
@@ -633,9 +628,9 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
     .map(p => ({
       id: p.Id,
       name: displayFullName(p),
-      allNames: p.AllNames ?? null,
-      isRoot: !childIds.has(p.Id),
-      isLeaf: !parentIds.has(p.Id),
+      // Only people with other names carry the field: at 10,000 people a null on
+      // every row was ~150 KB of the response (#451).
+      ...(p.AllNames ? { allNames: p.AllNames } : {}),
       hasAncestors: childIds.has(p.Id),
       hasDescendants: parentIds.has(p.Id),
       isIsolated: !childIds.has(p.Id) && !parentIds.has(p.Id) && !spouseIds.has(p.Id),
@@ -709,7 +704,6 @@ export async function getTreeService(params: GetTreeServiceParams): Promise<Tree
 
   return {
     tree: treeData,
-    roots,
     currentRootId: root.Id,
     currentMode: mode,
     suggestedMode,

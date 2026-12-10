@@ -36,9 +36,16 @@ describeIf('API /api/tree', () => {
     const res = await GET(req);
     expect(res.status).toBe(200);
 
-    const data = await parseResponse<{ tree: { name: string }; roots: { id: number }[] }>(res);
+    const data = await parseResponse<{ tree: { name: string }; allPeople: Record<string, unknown>[] }>(res);
     expect(data.tree.name).toBe('Lonely Root');
-    expect(data.roots).toHaveLength(1);
+    expect(data.allPeople).toHaveLength(1);
+    // The response carries only what the page reads (#451): no separate roots list,
+    // no flags the page derives, and no empty other-names field.
+    expect(data).not.toHaveProperty('roots');
+    expect(data.allPeople[0]).toEqual({
+      id: expect.any(Number), name: 'Lonely Root',
+      hasAncestors: false, hasDescendants: false, isIsolated: true,
+    });
   });
 
   it('builds descendants tree', async () => {

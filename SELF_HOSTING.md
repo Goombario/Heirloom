@@ -45,6 +45,7 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 | `PG_BIN_DIR` | no | Folder holding `pg_dump` and `pg_restore`, when they aren't on the `PATH`. The Docker image has them. |
 | `HEIRLOOM_SKIP_UPGRADE_BACKUP` | no | `true` lets a schema upgrade go ahead without its backup. Only for a start that a failed backup is blocking. |
 | `MEDIA_TREE_QUOTA_BYTES` | no | Starting media limit per person, across every tree they own. Default 500 MB. Once an admin saves a default on the Admin page's Storage tab, that wins (ADR 0055). |
+| `DATABASE_POOL_MAX` | no | Most database connections the server opens at once. Default 8; raise it only for many people using one server at the same time. |
 | `DEBUG_LOGS` | no | `true` for verbose operational logs while debugging |
 | `SOURCE_URL` | if you change the code | Where people can get your copy's source. Read at build time; see [Source code link](#source-code-link). |
 | `HEIRLOOM_HOSTED` | no | `true` makes the About page say "Hosted server" instead of "Self-hosted server". Read at build time. |
