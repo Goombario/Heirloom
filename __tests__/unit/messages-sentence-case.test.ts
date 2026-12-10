@@ -38,8 +38,6 @@ const ALLOWED_KEYS = new Set([
     'library.ph_title',
     'library.ph_title_short',
     'library.ph_publication',
-    'options.quoted_show',
-    'options.quoted_exclude',
     'treeSidebar.place_placeholder',
     // The phone case page's hints name its All evidence page (#135).
     'caseResearch.add_note_hint',
@@ -47,14 +45,9 @@ const ALLOWED_KEYS = new Set([
     // A record site's publisher, by its own name (#1026).
     'research.sites.trove.note',
     // "New Zealand": "New" is too common to allow as a word.
-    'research.sites.paperspast.coverage',
     'research.sites.paperspast.note',
     // "First World War", and the name of the site's own Genealogy filter.
-    'research.sites.lac.coverage',
     'research.sites.lac.note',
-    // "New York" and "New Brunswick".
-    'research.sites.ellisisland.coverage',
-    'research.sites.panb.coverage',
     // Names the Data checks page in running text (#833).
     'dataChecks.open_in_data_checks',
     // #170: Google's policy names and account menu, verbatim.
@@ -65,8 +58,6 @@ const ALLOWED_KEYS = new Set([
     'options.tz_group_asia_pacific',
     'options.tz_utc',
     'options.tz_city_mexico_city',
-    // Spreadsheet sheet and column names, quoted verbatim.
-    'spreadsheetImport.help_dropdowns',
     // A tab name quoted verbatim.
     'shareTree.empty_body',
     // Names the "Keep … as another name" checkbox verbatim (#1185).

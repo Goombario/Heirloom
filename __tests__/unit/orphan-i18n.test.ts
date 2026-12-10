@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dynamicPrefix, findOrphanMessageKeys, messageKeys } from '../../scripts/audit/orphan-i18n';
+import { join } from 'node:path';
+import { censusOrphanMessageKeys, dynamicPrefix, findDeadMessageKeys, findOrphanMessageKeys, messageKeys } from '../../scripts/audit/orphan-i18n';
 
 describe('orphaned message key census (#256)', () => {
   const catalog = {
@@ -33,5 +34,20 @@ describe('orphaned message key census (#256)', () => {
   it('counts a key whose last segment is quoted somewhere as possibly used', () => {
     const census = findOrphanMessageKeys({ catalog, uses: [], dynamic: [], corpus: `const k = 'stale';` });
     expect(census.orphans).not.toContain('cases.stale');
+  });
+});
+
+describe('dead message keys (#434)', () => {
+  it('calls a candidate dead only when its last segment appears nowhere and nothing could build it', () => {
+    const corpus = 'const step = 1; t(`hint_${kind}`); t(`${base}_undated`); const k = \'row_\' + n;';
+    expect(findDeadMessageKeys(
+      ['a.step', 'a.hint_sex', 'a.death_undated', 'a.row_id', 'a.subtitle', 'a.ok_x'],
+      corpus,
+    )).toEqual(['a.subtitle', 'a.ok_x']);
+  });
+
+  it('finds no dead key in messages/en.json: delete one from en, fr and ru when nothing uses it', () => {
+    const { dead } = censusOrphanMessageKeys(join(__dirname, '../..'));
+    expect(dead).toEqual([]);
   });
 });
