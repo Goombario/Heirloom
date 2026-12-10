@@ -8,6 +8,10 @@
 - **NextAuth.js v5** with Google, Microsoft Entra ID and generic OIDC sign-in (each on when its settings are, ADR 0062) + JWT sessions
 - **Vitest** for testing
 
+### Dependency pins
+- `next-auth` and `@auth/core` are pinned to exact versions (#455). A caret range on a v5 beta accepts any later beta, and betas can break. Bump them on purpose only: for a security advisory, or the Better Auth move (#456).
+- `@auth/core` is a direct dependency only to hold the patched core that `next-auth` uses; no code imports it, so knip's `ignoreDependencies` lists it. Do not remove it.
+
 ## Directory Structure
 
 ```
