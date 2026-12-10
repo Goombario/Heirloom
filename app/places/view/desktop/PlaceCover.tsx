@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { usePrefetchPlaceDetail } from '@/lib/places/prefetch';
 import { useMemo } from 'react';
 import { usePlaceKind } from '../usePlaceKind';
 import Link from 'next/link';
@@ -27,6 +29,7 @@ export type CoverMap =
 function PartOf({ parents, kind }: { parents: NonNullable<PlaceDetail['parents']>; kind?: string | null }) {
     const t = useTranslations('places');
     const tp = useTranslations('placeDesktop');
+    const prefetchPlace = usePrefetchPlaceDetail();
     // Nearest first, the way a reader says it: "Uppsala › Uppland › Sweden".
     const chain = [...parents].reverse();
     const folded = chain.length > CHAIN_FOLD;
@@ -46,7 +49,7 @@ function PartOf({ parents, kind }: { parents: NonNullable<PlaceDetail['parents']
                             <span aria-hidden="true">›</span>
                         </>
                     )}
-                    <Link href={placeHref(p)} className="min-w-0 break-words text-[color:var(--color-text)] underline decoration-[color:var(--color-text-muted)] underline-offset-2 hover:decoration-[color:var(--color-text)] focus-ring rounded-sm">
+                    <Link href={placeHref(p)} {...intentProps(() => prefetchPlace(p.id ?? p.name))} className="min-w-0 break-words text-[color:var(--color-text)] underline decoration-[color:var(--color-text-muted)] underline-offset-2 hover:decoration-[color:var(--color-text)] focus-ring rounded-sm">
                         {shortName(p.name)}
                     </Link>
                 </span>

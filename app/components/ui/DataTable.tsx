@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx } from './cx';
+import { intentProps } from '@/app/components/intent';
 
 export interface Column<T> {
   /** Stable id; used as the sort key emitted by onSortChange. */
@@ -44,9 +45,9 @@ export interface DataTableProps<T> {
   style?: CSSProperties;
   rowClassName?: (row: T) => string | undefined;
   /**
-   * Fired on row hover or when focus enters the row (keyboard nav) — use to
-   * prefetch that row's detail so a click paints instantly. Fires at most on
-   * pointer/focus intent, not per render.
+   * Fired when the pointer rests on a row, when focus enters it (keyboard nav) or
+   * on touch — use to prefetch that row's detail so a click paints instantly. A
+   * pointer sweeping across rows does not fire it (`intentProps`).
    */
   onRowPrefetch?: (row: T) => void;
   /**
@@ -181,8 +182,7 @@ export function DataTable<T>({
                 key={key}
                 className={cx('dt-row', rowClassName?.(row))}
                 style={{ borderTop: i === 0 ? undefined : '1px solid var(--border-light)' }}
-                onMouseEnter={onRowPrefetch ? () => onRowPrefetch(row) : undefined}
-                onFocus={onRowPrefetch ? () => onRowPrefetch(row) : undefined}
+                {...(onRowPrefetch ? intentProps(() => onRowPrefetch(row)) : {})}
               >
                 {selection && (
                   <td className="py-3 pr-3 pl-3.5">

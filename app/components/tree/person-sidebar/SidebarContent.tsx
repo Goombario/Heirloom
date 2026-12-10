@@ -1,5 +1,6 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClearDeathConfirm } from '@/app/components/person-form/ClearDeathConfirm';
@@ -326,7 +327,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
 
                     {/* Action buttons */}
                     <div className="flex gap-1.5 mb-4">
-                        <Button variant="outline" onClick={openPage} onMouseEnter={prefetch} onFocus={prefetch} size="sm" className="flex-1">
+                        <Button variant="outline" onClick={openPage} {...intentProps(prefetch)} size="sm" className="flex-1">
                             {t('full_profile')}
                         </Button>
                         <Button variant="primary" onClick={() => onFocusPerson(personId)} size="sm" className="flex-1">
@@ -404,7 +405,7 @@ export function SidebarContent({ editor, personId, onFocusPerson, onRelate, pane
             </div>
 
             <div className="flex gap-2 px-5 py-4">
-                <Button variant="primary" onClick={openPage} onMouseEnter={prefetch} onFocus={prefetch} size="sm" className="flex-1">
+                <Button variant="primary" onClick={openPage} {...intentProps(prefetch)} size="sm" className="flex-1">
                     {t('full_profile')}
                 </Button>
                 <Button variant="outline" onClick={() => onFocusPerson(personId)} size="sm" className="flex-1"

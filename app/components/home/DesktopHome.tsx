@@ -20,6 +20,7 @@ import { EVENT_TYPES, getEventDisplayType } from '@/lib/db/schema';
 import { sortYearLabel } from '@/lib/date-utils';
 import { livingStatus } from '@/lib/living';
 import { placeHref } from '@/lib/places/place-key';
+import { prefetchPlaceDetail } from '@/lib/places/prefetch';
 import { ArrowUpRight, Check, Clock, FolderSearch, MapPin, Plus, RotateCcw, Upload, UserRound, Users } from '@/lib/icons';
 import { avatarClass } from '@/lib/utils/avatar';
 import { getInitials } from '@/lib/utils/initials';
@@ -27,6 +28,7 @@ import { displayFullName } from '@/lib/utils/names';
 import { useChangeLine, useChangeParts } from './useChangeLine';
 import { useCountUp } from '@/app/hooks/useCountUp';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
+import { intentProps, warmWhenIdle } from '@/app/components/intent';
 
 /*
  * The desktop home (#53, locked 2026-10-31): a cover band with the tree's name and
@@ -149,7 +151,7 @@ export function DesktopHome({ data, phase, settingUp = false, datesToCheck, dupl
         <DetailRail look="open">
             {canEdit && <QuickAdd />}
             <NeedsAttention treeId={treeId} canEdit={canEdit} datesToCheck={datesToCheck} duplicates={duplicates} cases={stats?.casesInProgress ?? 0} ready={ready} />
-            {ready && <WhereTheyLived data={data} />}
+            {ready && <WhereTheyLived data={data} treeId={treeId} />}
         </DetailRail>
     );
 
@@ -213,6 +215,9 @@ function Portrait({ person, treeId, onSettled }: { person: CardPerson; treeId: n
  */
 function PickUp({ person, lastChange, treeId, viewer, onPortraitSettled }: { person: CardPerson; lastChange: ResumedPerson['lastChange'] | null; treeId: number | null; viewer: boolean; onPortraitSettled: () => void }) {
     const t = useTranslations('home');
+    // The pick-up person is the likeliest next click on the home page: warm their
+    // page once the home has settled, with no hover needed.
+    useEffect(() => warmWhenIdle(() => prefetchPerson(person.Id, treeId)), [person.Id, treeId]);
     const changeLine = useChangeLine();
     const stepText = useStepText();
     const name = displayFullName(person) || lastChange?.EntityLabel || t('person_fallback', { id: person.Id });
@@ -432,7 +437,7 @@ function CountUp({ value, countKey }: { value: number; countKey: string }) {
     return <>{useCountUp(value, countKey).toLocaleString()}</>;
 }
 
-function WhereTheyLived({ data }: { data: DashboardData }) {
+function WhereTheyLived({ data, treeId }: { data: DashboardData; treeId: number | null }) {
     const t = useTranslations('home');
     const max = Math.max(...data.places.map((p) => Number(p.person_count)), 1);
     const { places, countries } = data.placeTotals;
@@ -453,6 +458,7 @@ function WhereTheyLived({ data }: { data: DashboardData }) {
                     return (
                         <li key={p.place_id}>
                             <GuardedLink href={placeHref({ id: p.place_id, name: p.place_name })}
+                                {...intentProps(() => void prefetchPlaceDetail(p.place_id, treeId))}
                                 className="grid gap-1 rounded-btn px-2 py-1.5 -mx-2 text-text no-underline transition-colors hover:bg-hover-surface focus-ring">
                                 <span className="flex items-baseline gap-2">
                                     <span className="min-w-0 flex-1 truncate text-sm" title={p.place_name}>

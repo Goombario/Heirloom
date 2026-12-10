@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchPerson } from '@/app/people/view/personCache';
 import React, { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { FamilyType, PersonResult } from '@/lib/db/schema';
@@ -338,7 +339,7 @@ function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, o
         return (
             <Sheet open={open} onClose={onClose} onBack={() => setStep({ step: 'partners' })} title={partnerName(p) || unknown}>
                 <div className="-mx-4">
-                    <MobileRow href={`/people/view?id=${p.Id}`} end="leave" lead={<Face person={p} size={36} treeId={treeId} />}
+                    <MobileRow href={`/people/view?id=${p.Id}`} onIntent={() => prefetchPerson(p.Id, treeId)} end="leave" lead={<Face person={p} size={36} treeId={treeId} />}
                         label={t('open_page', { name: first(p) })} />
                     <MobileRow divided icon={<ArrowLeftRight />} end="chevron" label={t('replace_partner')} sub={t('replace_partner_sub', { name: first(p) })}
                         onClick={() => setStep({ step: 'pick-partner', slot: step.slot, from: 'partner' })} />
@@ -487,7 +488,7 @@ function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, o
                 title={partnerName(child) || unknown} size="full" dirty={dirty} onSave={() => saveLinks(child)} saveDisabled={busy}>
                 <LinkChoices partners={partners} links={links} setLinks={setLinks} count={1} first />
                 <div className="-mx-4 mt-2 border-t border-border">
-                    <MobileRow href={`/people/view?id=${child.Id}`} end="leave" lead={<Face person={child} size={36} treeId={treeId} />}
+                    <MobileRow href={`/people/view?id=${child.Id}`} onIntent={() => prefetchPerson(child.Id, treeId)} end="leave" lead={<Face person={child} size={36} treeId={treeId} />}
                         label={t('open_page', { name: first(child) })} />
                     {editor && (
                         <>

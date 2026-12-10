@@ -40,3 +40,18 @@ export function intentProps(warm: () => void): IntentProps {
         onTouchStart: warm,
     };
 }
+
+/**
+ * Warm a page the reader is most likely to open next, once the browser is idle, with
+ * no intent needed (the home page's pick-up person). Returns a cancel for an effect's
+ * cleanup. Falls back to a short timeout where `requestIdleCallback` is missing (Safari).
+ */
+export function warmWhenIdle(warm: () => void): () => void {
+    if (typeof window === 'undefined') return () => {};
+    if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(warm, { timeout: 2000 });
+        return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 300);
+    return () => window.clearTimeout(id);
+}

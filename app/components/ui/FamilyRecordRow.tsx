@@ -7,6 +7,7 @@ import { getInitials } from '@/lib/utils/initials';
 import { avatarClass } from '@/lib/utils/avatar';
 import { cx } from './cx';
 import { RowAction, RowActions } from './RowActions';
+import { intentProps } from '@/app/components/intent';
 
 /** One face in the stack: a portrait when there is one, else initials on the sex colour. */
 interface FamilyStackPerson {
@@ -60,6 +61,8 @@ export interface FamilyRecordRowProps {
   /** `phone` keeps the 72px touch row; `desktop` is the compact rail row. */
   density?: 'phone' | 'desktop';
   className?: string;
+  /** Called when the reader shows intent to open the family (hover, focus, touch), to prefetch its page. */
+  onIntent?: () => void;
 }
 
 /**
@@ -67,11 +70,12 @@ export interface FamilyRecordRowProps {
  * stack, so it reads as a family, not one more person. The phone Family tab and the
  * desktop person and family rails use the same row.
  */
-export function FamilyRecordRow({ href, title, sub, stack, treeId, arrow = true, unlink, density = 'phone', className }: FamilyRecordRowProps) {
+export function FamilyRecordRow({ href, title, sub, stack, treeId, arrow = true, unlink, density = 'phone', className, onIntent }: FamilyRecordRowProps) {
   const phone = density === 'phone';
   const link = (
     <GuardedLink
       href={href}
+      {...(onIntent ? intentProps(onIntent) : {})}
       className={cx(
         'flex flex-1 min-w-0 items-center gap-3 text-text no-underline transition-colors',
         phone ? 'w-full min-h-[72px] px-4 py-3 bg-surface-2 active:bg-border focus-ring-inset' : 'px-3 py-2.5 focus-ring rounded-card',

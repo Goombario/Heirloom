@@ -14,6 +14,7 @@ import {
     MobileListPager, MobileRow, SortSheet, StatusMark,
 } from '@/app/components/ui';
 import type { TriState } from './peopleFilters';
+import { prefetchPerson } from '@/app/people/view/personCache';
 
 /*
  * The phone people list (#1063), from the locked mockup: the standard every mobile list
@@ -325,6 +326,7 @@ function PersonListRow({ person, treeId, column, duplicates, matchedByParents, d
     return (
         <MobileRow
             href={`/people/view?id=${person.Id}`}
+            onIntent={() => prefetchPerson(person.Id, treeId)}
             divided={divided}
             className="min-h-[62px] py-2.5"
             lead={(
