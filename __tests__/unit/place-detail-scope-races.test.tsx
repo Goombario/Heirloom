@@ -38,6 +38,8 @@ vi.mock('@/lib/data/cache', () => ({ dataCache: { get: vi.fn(), set: vi.fn() } }
 vi.mock('@/lib/places/prefetch', () => ({
   placeDetailKey: (treeId: number | null, place: string | number) => `${treeId ?? 'default'}:${place}`,
   usePrefetchPlaceDetail: () => vi.fn(),
+  // The real loader, minus its cache and request sharing: reads through the mocked client.
+  loadPlaceDetail: async (place: string | number, treeId: number | null) => detail(place, treeId),
 }));
 vi.mock('@/lib/media/warmThumbnails', () => ({ warmThumbnails: vi.fn() }));
 vi.mock('@/app/components/LocationMap', () => ({ default: () => null }));
