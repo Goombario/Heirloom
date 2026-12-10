@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { ListPageSkeleton } from '@/app/components/ListPageSkeleton';
 import { connection } from 'next/server';
 import { unstable_rethrow } from 'next/navigation';
 import { getUserFromRequest } from '@/lib/auth/get-user-from-request';
@@ -11,7 +12,7 @@ export default async function PeoplePage() {
     // (PGlite, warmed in parallel by DbWarmup — see Task 2) handles this.
     // Short-circuits BEFORE any dynamic API so the static export can fully
     // prerender this route as a shell.
-    return <Suspense fallback={null}><PeoplePageClient initialPeople={null} /></Suspense>;
+    return <Suspense fallback={<ListPageSkeleton namespace="people" />}><PeoplePageClient initialPeople={null} /></Suspense>;
   }
 
   // Opt this route out of static prerendering for the hosted build so it runs
@@ -41,5 +42,5 @@ export default async function PeoplePage() {
     initialPeople = null;
   }
 
-  return <Suspense fallback={null}><PeoplePageClient initialPeople={initialPeople} /></Suspense>;
+  return <Suspense fallback={<ListPageSkeleton namespace="people" />}><PeoplePageClient initialPeople={initialPeople} /></Suspense>;
 }
