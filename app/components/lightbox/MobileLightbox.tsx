@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Drawer } from 'vaul';
+import { Drawer } from '@base-ui/react/drawer';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/app/components/ui/Avatar';
 import { X, Star, ChevronUp, Eye, EyeOff } from '@/lib/icons';
@@ -90,7 +90,7 @@ export default function MobileLightbox({
     const snap = expanded ? FULL : PEEK;
     const setSnap = (v: number | string | null) => setExpanded(v === FULL);
 
-    // Gate rendering on mobile (<768px) so the always-open Drawer.Portal does not
+    // Gate rendering on mobile (<768px) so the always-open drawer's portal does not
     // escape into document.body on desktop (portaled content ignores md:hidden).
     const isMobile = useIsMobile();
 
@@ -134,23 +134,23 @@ export default function MobileLightbox({
                 {photo(handlers)}
             </div>
 
+            {/* Never dismissed: a pull below the peek, Esc or a tap on the photo is
+                refused (the viewer's own ✕ and Esc close it), and the page stays live. */}
             <Drawer.Root
                 open
                 modal={false}
+                disablePointerDismissal
+                onOpenChange={(o, details) => { if (!o) { details.cancel(); details.allowPropagation(); } }}
                 snapPoints={SNAP_POINTS}
-                activeSnapPoint={snap}
-                setActiveSnapPoint={setSnap}
-                dismissible={false}
+                snapPoint={snap}
+                onSnapPointChange={setSnap}
             >
                 <Drawer.Portal>
-                    {/* Drawer.Content stays h-full so Vaul's px snap-point math
-                        (offset = windowHeight − peek) resolves correctly — a shorter
-                        fixed height pushes every snap down by (windowHeight − height),
-                        which is what made the peek render ~101px too short (bug 1).
-                        The inner shell is capped to the expanded height so the footer
-                        still rests at the viewport bottom. */}
-                    <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[66] rounded-t-[20px] bg-lightbox-sheet border-t border-white/10 outline-none h-full">
-                        <div className="flex flex-col h-[88dvh]">
+                    {/* The panel is the expanded height; the drawer lowers it to the
+                        peek by its height less the snap point's. */}
+                    <Drawer.Viewport className="fixed inset-0 z-[66] pointer-events-none">
+                    <Drawer.Popup data-sheet="" className="drawer-sheet fixed bottom-0 left-0 right-0 rounded-t-[20px] bg-lightbox-sheet border-t border-white/10 outline-none h-[88dvh] pointer-events-auto touch-none">
+                        <div className="flex flex-col h-full">
                             {/* grab handle = drag + tap-to-collapse affordance */}
                             <button type="button" onClick={() => setExpanded(v => !v)}
                                 aria-label={expanded ? t('collapse') : t('details')}
@@ -213,7 +213,8 @@ export default function MobileLightbox({
                                 </div>
                             )}
                         </div>
-                    </Drawer.Content>
+                    </Drawer.Popup>
+                    </Drawer.Viewport>
                 </Drawer.Portal>
             </Drawer.Root>
 

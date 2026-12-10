@@ -199,7 +199,7 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
         <button {...itemProps('menuitem')} onClick={() => {
             setOpen(false);
             // Drawer: hand off so the parent can close the drawer and open a
-            // lifted full-size modal (an in-drawer modal is trapped by Vaul's
+            // lifted full-size modal (an in-drawer modal is trapped by the drawer's
             // transform). Dropdown: open the co-located modal directly.
             if (onManageSharing) onManageSharing(); else setShareOpen(true);
           }}
@@ -210,7 +210,7 @@ export default function TreeSwitcher({ variant, onManageSharing }: {
     </div>
   );
 
-  // "New Tree" modal — always elevated so it escapes the mobile drawer's Vaul
+  // "New Tree" modal — always elevated so it escapes the mobile drawer's
   // transform (a non-portaled fixed overlay would be trapped inside the panel).
   const NewTreeModal = (
     <Modal open={newOpen} onClose={closeNewTreeModal} size="sm" disableClose={creating} labelledBy={newTitleId} elevated>

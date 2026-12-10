@@ -61,7 +61,7 @@ const selectedTab = (page) => page.locator('.mp-root [role=tab][aria-selected=tr
 function smallTargets(page) {
   return page.evaluate((min) => {
     const out = [];
-    const controls = document.querySelectorAll('.mp-root :is(button, a[href], [role=button], [role=tab], [role=switch]), [data-vaul-drawer] :is(button, a[href], [role=button])');
+    const controls = document.querySelectorAll('.mp-root :is(button, a[href], [role=button], [role=tab], [role=switch]), [data-sheet] :is(button, a[href], [role=button])');
     for (const el of controls) {
       if (el.closest('[aria-hidden=true], [inert]') || el.getAttribute('tabindex') === '-1') continue;
       const r = el.getBoundingClientRect();
@@ -208,7 +208,7 @@ async function checkEditSheet(page) {
   await sheet.waitFor({ timeout: TIMEOUT });
   await page.waitForTimeout(500);
   for (const t of await smallTargets(page)) fail(where, `target under 44px: ${t}`);
-  for (const v of await axe(page, '[data-vaul-drawer]')) fail(where, `axe ${v}`);
+  for (const v of await axe(page, '[data-sheet]')) fail(where, `axe ${v}`);
   if (!(await sheet.getByText('Delete person', { exact: true }).isVisible())) fail(where, 'an editor has no Delete person row');
   await sheet.getByRole('button', { name: 'Cancel' }).click();
   await page.waitForTimeout(600);

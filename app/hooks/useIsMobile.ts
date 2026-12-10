@@ -22,7 +22,7 @@ function listen(query: string, onChange: () => void) {
  * made a phone hydrate different markup from the prerender: React error #418
  * on `/people/new` at 390 (#845).
  *
- * Used to branch portaled UI (Vaul drawers) that cannot rely on `md:hidden`
+ * Used to branch portaled UI (phone drawers and sheets) that cannot rely on `md:hidden`
  * because portals escape into document.body, and the person form's two layouts.
  * `below="lg"` asks the same below the lg breakpoint (<1024px), for a sheet that
  * stands in for a desktop rail on tablets too (the tree's Display sheet, #936).

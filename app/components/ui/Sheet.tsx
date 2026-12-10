@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Drawer } from 'vaul';
+import { Drawer } from '@base-ui/react/drawer';
 import { useTranslations } from 'next-intl';
 import { ChevronLeft, X } from '@/lib/icons';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
@@ -25,12 +25,12 @@ function typingInto(el: HTMLElement): boolean {
 interface SheetProps {
   open: boolean;
   onClose: () => void;
-  /** Required for a11y — backs the always-rendered Drawer.Title (sr-only when the header is hidden). */
+  /** Required for a11y: backs the always-rendered Drawer.Title (sr-only when the header is hidden). */
   title: string;
   /** Hide the header row (caller renders its own header). */
   hideHeader?: boolean;
   /** Move focus into the sheet on open and back to the opener on close (#854). On by
-   *  default: Vaul leaves focus on the page, and a keyboard user then Tabs through the
+   *  default: otherwise focus stays on the page, and a keyboard user then Tabs through the
    *  page behind the sheet (#844). Focus lands on the header's first button (or the
    *  sheet itself), never on a text field, so opening doesn't raise the keyboard. */
   autoFocus?: boolean;
@@ -69,7 +69,7 @@ interface SheetProps {
   children: React.ReactNode;
 }
 
-/** How deep the enclosing sheets go; a sheet inside one opens with Vaul's NestedRoot. */
+/** How deep the enclosing sheets go; a sheet inside one is a nested drawer of it. */
 const SheetContext = createContext(0);
 
 /** Three sheets deep at most (design-system.md → Mobile → Sheets). */
@@ -83,12 +83,12 @@ function textFields(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Mobile bottom sheet built on Vaul (#1042): a header (Cancel or Back, the title,
+ * Mobile bottom sheet built on the Base UI Drawer (#1042, #433): a header (Cancel or Back, the title,
  * Save or ✕), a body that scrolls inside a height cap (MB-2), and one closing rule for
  * every way out — a clean sheet closes at once, a dirty one springs back and asks
  * "Discard your changes?". Sheets stack three deep; pulling down or Cancel closes only
- * the top one. Renders nothing on desktop — Vaul portals escape `md:hidden`, so we gate
- * on `useIsMobile()` instead. No snap-points (that stays bespoke in MobileLightbox).
+ * the top one. Renders nothing on desktop: the drawer's portal escapes `md:hidden`, so we
+ * gate on `useIsMobile()` instead. No snap-points (that stays bespoke in MobileLightbox).
  */
 export function Sheet(props: SheetProps) {
   const isMobile = useIsMobile(props.below ?? 'md');
@@ -125,31 +125,19 @@ function SheetBody({
     console.warn(`Sheet "${title}" is ${depth} deep; sheets stack ${MAX_DEPTH} deep at most.`);
   }
 
-  // Vaul moved the panel (a pull) or is about to animate it away; put it back.
-  const springBack = useCallback(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const ease = '0.5s cubic-bezier(0.32, 0.72, 0, 1)';
-    el.style.transition = `transform ${ease}`;
-    el.style.transform = 'translate3d(0, 0, 0)';
-    // A pull also faded the scrim; bring it back with the panel.
-    const overlay = el.parentElement?.querySelector<HTMLElement>('[data-vaul-overlay]');
-    if (overlay) {
-      overlay.style.transition = `opacity ${ease}`;
-      overlay.style.opacity = '1';
-    }
-  }, []);
-
-  const attempt = useCallback((action: () => void) => {
-    if (!dirty) { action(); return; }
+  /** Runs `action` at once on a clean sheet and returns true; a dirty one asks first. */
+  const attempt = useCallback((action: () => void): boolean => {
+    if (!dirty) { action(); return true; }
     pendingRef.current = action;
-    springBack();
     setAsking(true);
-  }, [dirty, springBack]);
+    return false;
+  }, [dirty]);
 
-  const requestClose = useCallback(() => {
-    if (asking) { setAsking(false); return; }
-    attempt(onClose);
+  /** Every way out but Discard. Returns whether the sheet is closing, so a pull or a
+   *  scrim tap that isn't springs the panel back (the drawer's close is cancelled). */
+  const requestClose = useCallback((): boolean => {
+    if (asking) { setAsking(false); return false; }
+    return attempt(onClose);
   }, [asking, attempt, onClose]);
 
   // The phone's Back closes the top sheet (sheetStack, via UnsavedChangesProvider).
@@ -157,21 +145,22 @@ function SheetBody({
   useEffect(() => { requestCloseRef.current = requestClose; }, [requestClose]);
   useEffect(() => {
     if (!open) return;
-    return pushSheet({ requestClose: () => requestCloseRef.current() });
+    return pushSheet({ requestClose: () => { requestCloseRef.current(); } });
   }, [open]);
 
-  // Remember the opener before Radix moves focus, to give focus back on close.
+  // Remember the opener before the drawer moves focus, to give focus back on close.
   useLayoutEffect(() => {
     if (open) openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }, [open]);
 
-  // A typing sheet rides the visible viewport. With the keyboard up, iOS scrolls the page
+  // Every sheet rides the visible viewport. With the keyboard up, iOS scrolls the page
   // to bring the caret into view, which would carry the header (and Save) off the top; so
-  // the sheet sits above the keyboard and 40px below whatever is visible (Vaul's own
-  // keyboard fitting is off for these). Other sheets leave the keyboard to Vaul.
+  // the sheet sits on the keyboard, capped 40px below whatever is visible, and a typing
+  // sheet fills that height (ADR 0026). The drawer has no keyboard fitting of its own
+  // (no VirtualKeyboardProvider), so this is the only one.
   //
-  // Once the keyboard is gone, every sheet drops its keyboard fit, ours or Vaul's, so it
-  // is back where it started (#50). iOS can send its last viewport event before it has
+  // Once the keyboard is gone, every sheet drops its keyboard fit so it is back where it
+  // started (#50). iOS can send its last viewport event before it has
   // reset the scroll, or none at all, so a closing keyboard is checked again once settled.
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
@@ -186,11 +175,15 @@ function SheetBody({
       if (keyboard < 1 && !typingInto(el)) {
         el.style.bottom = '';
         el.style.height = size === 'full' ? SHEET_CAP : '';
+        if (size === 'fit') el.style.maxHeight = SHEET_CAP;
         return;
       }
-      if (size !== 'full') return;
+      // A full-screen page has no keyboard to fit (the crop, the map).
+      if (size === 'screen') return;
+      const visibleCap = `calc(${vv.height}px - 40px - var(--sat, 0px))`;
       el.style.bottom = `${Math.max(0, keyboard)}px`;
-      el.style.height = `calc(${vv.height}px - 40px - var(--sat, 0px))`;
+      if (size === 'full') el.style.height = visibleCap;
+      else el.style.maxHeight = visibleCap;
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
     const settle = () => {
@@ -216,18 +209,22 @@ function SheetBody({
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (!dirty) setAsking(false); }, [dirty]);
 
-  const onOpenAutoFocus = (e: Event) => {
-    if (!autoFocus) return; // Vaul then prevents Radix's focus move itself.
-    e.preventDefault();
+  // Focus lands on the header's first button (or the sheet), never a text field.
+  const initialFocus = () => {
+    if (!autoFocus) return false;
     const content = contentRef.current;
-    const first = content?.querySelector<HTMLElement>('[data-sheet-header] button:not([disabled])');
-    (first ?? content)?.focus();
+    return content?.querySelector<HTMLElement>('[data-sheet-header] button:not([disabled])') ?? content ?? true;
   };
 
-  const onCloseAutoFocus = (e: Event) => {
-    e.preventDefault();
+  const finalFocus = () => {
     const opener = openerRef.current;
-    if (opener?.isConnected) opener.focus();
+    return opener?.isConnected ? opener : false;
+  };
+
+  // A close the sheet doesn't take (a dirty sheet asks first) is cancelled, so a pull
+  // springs back and the scrim stays.
+  const onOpenChange = (next: boolean, details: Drawer.Root.ChangeEventDetails) => {
+    if (!next && !requestClose()) details.cancel();
   };
 
   // Return moves to the next field; the last field keeps its default (Done).
@@ -252,39 +249,35 @@ function SheetBody({
     }
   };
 
-  const Root = depth > 1 ? Drawer.NestedRoot : Drawer.Root;
   const typing = size === 'full' || onSave !== undefined;
   const cap = SHEET_CAP;
   const screen = size === 'screen';
 
   return (
     <SheetContext.Provider value={depth}>
-      <Root
-        open={open}
-        onOpenChange={(o) => { if (!o) requestClose(); }}
-        autoFocus={autoFocus}
-        repositionInputs={size !== 'full'}
-      >
+      <Drawer.Root open={open} onOpenChange={onOpenChange}>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-70 bg-black/45" />
-          <Drawer.Content
+          <Drawer.Backdrop forceRender className="drawer-backdrop fixed inset-0 z-70 bg-black/45" />
+          <Drawer.Viewport className="fixed inset-0 z-70 pointer-events-none">
+          <Drawer.Popup
             ref={contentRef}
+            data-sheet=""
             data-sheet-size={size}
-            onOpenAutoFocus={onOpenAutoFocus}
-            onCloseAutoFocus={onCloseAutoFocus}
+            initialFocus={initialFocus}
+            finalFocus={finalFocus}
             onKeyDown={onKeyDown}
             onFocus={onFocus}
             className={cx(
-              'fixed left-0 right-0 bottom-0 z-70 flex flex-col outline-none',
+              'drawer-sheet fixed left-0 right-0 bottom-0 flex flex-col outline-none pointer-events-auto touch-none',
               screen ? 'top-0' : 'rounded-t-[20px] shadow-[0_-8px_24px_rgba(0,0,0,0.18)]',
               tone === 'dark' ? 'dark-island bg-[color:var(--color-lightbox-stage-bottom)]' : 'bg-card',
             )}
             style={screen ? { paddingTop: 'var(--sat, 0px)' } : size === 'full' ? { height: cap } : { maxHeight: cap }}
           >
             {!screen && <div className="w-9 h-[5px] rounded-full bg-border mx-auto mt-2 shrink-0" aria-hidden="true" />}
-            {/* Vaul requires a Drawer.Title for a11y (warns otherwise) and links it
-                via aria-labelledby — the sole accessible name, so no aria-label on
-                Content. Always sr-only; the visible header renders its own title. */}
+            {/* Drawer.Title names the dialog through aria-labelledby: the sole
+                accessible name, so no aria-label on the popup. Always sr-only; the
+                visible header renders its own title. */}
             <Drawer.Title className="sr-only">{title}</Drawer.Title>
             {!hideHeader && (
               <div
@@ -329,12 +322,12 @@ function SheetBody({
                 </div>
               </div>
             )}
-            <div
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3"
+            <Drawer.Content
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-auto px-4 pt-3"
               style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
             >
               {children}
-            </div>
+            </Drawer.Content>
             {asking && (
               <DiscardPrompt
                 message={discardMessage}
@@ -342,9 +335,10 @@ function SheetBody({
                 onKeep={() => setAsking(false)}
               />
             )}
-          </Drawer.Content>
+          </Drawer.Popup>
+          </Drawer.Viewport>
         </Drawer.Portal>
-      </Root>
+      </Drawer.Root>
     </SheetContext.Provider>
   );
 }
@@ -460,21 +454,22 @@ function ConfirmSheetBody({ open, title, body, confirmLabel, keepLabel, onConfir
     dismissChangeToast();
     return pushSheet({ requestClose: () => closeRef.current() });
   }, [open]);
-  const Root = depth > 1 ? Drawer.NestedRoot : Drawer.Root;
   return (
     <SheetContext.Provider value={depth}>
-      <Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <Drawer.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-70 bg-black/40" />
-          <Drawer.Content
+          <Drawer.Backdrop forceRender className="drawer-backdrop fixed inset-0 z-70 bg-black/40" />
+          <Drawer.Viewport className="fixed inset-0 z-70 pointer-events-none">
+          <Drawer.Popup
             role="alertdialog"
-            onOpenAutoFocus={(e) => { e.preventDefault(); keepRef.current?.focus(); }}
-            className="fixed left-0 right-0 bottom-0 z-70 px-2.5 outline-none"
+            data-sheet=""
+            initialFocus={keepRef}
+            className="drawer-sheet fixed left-0 right-0 bottom-0 px-2.5 outline-none pointer-events-auto touch-none"
             style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}
           >
             <ConfirmCard
-              title={<Drawer.Title asChild><span>{title}</span></Drawer.Title>}
-              body={<Drawer.Description asChild><span>{body}</span></Drawer.Description>}
+              title={<Drawer.Title render={<span />}>{title}</Drawer.Title>}
+              body={<Drawer.Description render={<span />}>{body}</Drawer.Description>}
               confirmLabel={confirmLabel}
               keepLabel={keepLabel ?? tc('cancel')}
               onConfirm={onConfirm}
@@ -482,9 +477,10 @@ function ConfirmSheetBody({ open, title, body, confirmLabel, keepLabel, onConfir
               keepRef={keepRef}
               busy={busy}
             />
-          </Drawer.Content>
+          </Drawer.Popup>
+          </Drawer.Viewport>
         </Drawer.Portal>
-      </Root>
+      </Drawer.Root>
     </SheetContext.Provider>
   );
 }

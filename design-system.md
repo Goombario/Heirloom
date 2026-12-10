@@ -323,7 +323,7 @@ Never reuse a Tailwind default's name unless the override is deliberate and docu
      `role="status"`). Reach for `info` — not `warning` — when nothing has gone wrong and
      nothing is required of the reader. Warnings are orange; amber stays reserved for evidence.
    - **Modal chrome (#175 Wave 4):** DialogHeader, DialogActions (+ Select audited there);
-     **SegmentedControl** (Wave 5) and **Sheet** (Vaul bottom-sheet).
+     **SegmentedControl** (Wave 5) and **Sheet** (Base UI Drawer bottom sheet).
    - **Detail-surface set:** **PageShell (`detail`) / DetailHero / DetailRail / SectionHeader** (see the
      elevation-ladder note below).
 
@@ -847,7 +847,7 @@ by sheet with every desktop column and an order switch; dividers that follow the
 50 with a full-width Previous / Next row. The header's search button searches the whole tree,
 full screen.
 
-**Sheets** (`Sheet`, Vaul)
+**Sheets** (`Sheet`, Base UI Drawer)
 - Every edit happens in a sheet. Typing sheets are full height, 40px below the top, above the
   keyboard. Header: Cancel, the title, Save as the copper pill, dim until something changes.
 - Return moves to the next field. A date is one row, Kind menu · date · About, as on the
@@ -915,7 +915,7 @@ batched**, not desktop Chrome resized late:
 - **Deployment modes** — confirm the surface works in all three: local/static PGlite
   (`DATA_MODE==='local'`), desktop (`DESKTOP_MODE`), and authenticated web.
 
-Behavior-heavy primitives (Embla/synced carousels, Vaul snap sheets, drag/focus-trap): do not
+Behavior-heavy primitives (Embla/synced carousels, drawer snap sheets, drag/focus-trap): do not
 let a plan prescribe exact fix code until the mechanism is proven in a throwaway spike —
 prescribe the **outcome + the assertion** instead. (PR #87 shipped an Embla-synced thumbnail
 fix that "never scrolled," then reverted it — see issue #88.)

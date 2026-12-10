@@ -14,8 +14,8 @@ interface ModalProps {
     labelledBy?: string;
     describedBy?: string;
     /** When true, portals the overlay to document.body at z-[80] so it renders
-     *  above stacking contexts such as the mobile lightbox (z-60) and Vaul
-     *  drawer (z-66). Default false — all existing callers are unaffected. */
+     *  above stacking contexts such as the mobile lightbox (z-60) and its
+     *  details drawer (z-66). Default false — all existing callers are unaffected. */
     elevated?: boolean;
     /** Centre a `form` or `wide` dialog in the window rather than pinning it near the
      *  top: for one whose height doesn't change as you fill it (PDF or print). */

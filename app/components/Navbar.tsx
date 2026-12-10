@@ -32,7 +32,7 @@ export default function Navbar() {
         onOpenBackup={() => { setDrawerOpen(false); setBackupOpen(true); }}
       />
       {/* Share-tree modal for the mobile drawer, mounted OUTSIDE the drawer so it
-          isn't confined by Vaul's transform and survives the drawer closing.
+          isn't confined by the drawer's transform and survives the drawer closing.
           Elevated (z-80) so it sits above the drawer's close animation.
           Renders null in local/desktop/no-session builds. */}
       <ShareTreeButton forceOpen={shareOpen} onClose={() => setShareOpen(false)} elevated />

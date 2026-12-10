@@ -71,4 +71,4 @@ New person/family forms and the Cases journal may queue a citation before the ci
 
 ## Accessibility and responsive behavior
 
-Pins are keyboard-operable with localized accessible names. Desktop previews stay anchored within the viewport and close on outside click or Escape. Mobile previews use the shared Vaul `Sheet`, including its swipe, scrim, Escape, title, and safe-area behavior. Citation actions use text as well as amber styling; color is never the only cue.
+Pins are keyboard-operable with localized accessible names. Desktop previews stay anchored within the viewport and close on outside click or Escape. Mobile previews use the shared `Sheet`, including its swipe, scrim, Escape, title, and safe-area behavior. Citation actions use text as well as amber styling; color is never the only cue.

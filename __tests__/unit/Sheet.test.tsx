@@ -75,7 +75,7 @@ function TypingSheet({ onClose = vi.fn(), onSave = vi.fn() }: { onClose?: () => 
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>open</button>
-      {/* Unmounted when closed: happy-dom never ends Vaul's close animation. */}
+      {/* Unmounted when closed: happy-dom never ends the drawer's close animation. */}
       {open && <Sheet
         open
         onClose={() => { onClose(); setOpen(false); setValue(''); }}
@@ -193,7 +193,7 @@ describe('Sheet v2 (#1042, #854)', () => {
     try {
       render(<Sheet open onClose={vi.fn()} title="Filters"><p>body</p></Sheet>);
       const sheet = await screen.findByRole('dialog', { name: 'Filters' });
-      // What Vaul's input repositioning can leave behind after the keyboard closes.
+      // What a keyboard fit can leave behind after the keyboard closes.
       sheet.style.bottom = '300px';
       sheet.style.height = '400px';
       vv.dispatchEvent(new Event('resize'));

@@ -102,7 +102,7 @@ export default function MediaLightbox({
     const td = useTranslations('documents');
     const locale = useLocale();
     const isMobile = useIsMobile();
-    // Desktop overlay is the dialog; on mobile the nested MobileLightbox (Vaul)
+    // Desktop overlay is the dialog; on mobile the nested MobileLightbox (its drawer)
     // owns dialog semantics + focus, so the trap only runs on desktop.
     const trapRef = useFocusTrap<HTMLDivElement>(!isMobile);
     const [saving, setSaving] = useState(false);
@@ -296,7 +296,7 @@ export default function MediaLightbox({
     }, [pendingRegion]);
 
     // The mobile sheet runs `modal={false}` (so the photo stays tappable at
-    // peek), which means Vaul does not lock scroll itself. Keep the explicit
+    // peek), which means the drawer does not lock scroll itself. Keep the explicit
     // shared lock for both desktop and mobile lightboxes.
     useDocumentScrollLock(true);
 
