@@ -5,8 +5,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { useSession } from 'next-auth/react';
 
 import enMessages from '@/messages/en.json';
-import frMessages from '@/messages/fr.json';
-import ruMessages from '@/messages/ru.json';
 
 export type Language = 'en' | 'fr' | 'ru';
 
@@ -17,10 +15,16 @@ interface LanguageContextType {
     setTimezone: (tz: string) => void;
 }
 
-const messages: Record<Language, typeof enMessages> = {
-    en: enMessages,
-    fr: frMessages,
-    ru: ruMessages,
+type Messages = typeof enMessages;
+
+/**
+ * English ships with every page; French and Russian load on demand (#451).
+ * Importing all three statically put about 1 MB (270 KB gzipped) of messages
+ * into a chunk every route loaded on its first visit.
+ */
+const loadMessages: Record<Exclude<Language, 'en'>, () => Promise<Messages>> = {
+    fr: () => import('@/messages/fr.json').then((m) => m.default as Messages),
+    ru: () => import('@/messages/ru.json').then((m) => m.default as Messages),
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -38,6 +42,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const [language, setLanguageState] = useState<Language>('en');
     const [timezone, setTimezoneState] = useState<string>('UTC'); // safe SSR default
     const [mounted, setMounted] = useState(false);
+    const [loaded, setLoaded] = useState<Partial<Record<Language, Messages>>>({ en: enMessages });
     const { data: session } = useSession();
 
     useEffect(() => {
@@ -75,8 +80,19 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('timezone', tz);
     };
 
-    // Use safe defaults before mount to avoid hydration mismatch
-    const activeLocale = mounted ? language : 'en';
+    // Fetch a non-English language's messages the first time it is chosen.
+    useEffect(() => {
+        if (!mounted || language === 'en' || loaded[language]) return;
+        let cancelled = false;
+        loadMessages[language]()
+            .then((m) => { if (!cancelled) setLoaded((prev) => ({ ...prev, [language]: m })); })
+            .catch((err) => console.error(`Failed to load ${language} messages`, err));
+        return () => { cancelled = true; };
+    }, [mounted, language, loaded]);
+
+    // Use safe defaults before mount to avoid hydration mismatch. Until a chosen
+    // language's messages arrive, the page stays in English.
+    const activeLocale: Language = mounted && loaded[language] ? language : 'en';
     const activeTimezone = mounted ? timezone : 'UTC';
 
     // `<html lang>` follows the UI language: screen readers pronounce by it, and
@@ -87,7 +103,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, timezone, setTimezone }}>
-            <NextIntlClientProvider locale={activeLocale} messages={messages[activeLocale]} timeZone={activeTimezone}>
+            <NextIntlClientProvider locale={activeLocale} messages={loaded[activeLocale]} timeZone={activeTimezone}>
                 {children}
             </NextIntlClientProvider>
         </LanguageContext.Provider>
