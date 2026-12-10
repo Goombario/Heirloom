@@ -74,8 +74,9 @@ export function findOrphanMessageKeys(input: {
 
 /**
  * The census orphans that are surely dead (#434): the key's last segment appears
- * nowhere in the corpus, not even as a bare word, and no template or string
- * concatenation anywhere starts or ends with three or more of its characters.
+ * nowhere in the corpus, not even as a bare word; no template or string
+ * concatenation anywhere starts or ends with three or more of its characters;
+ * and it is not two quoted strings joined by an underscore.
  * Unlike the census, this is strict enough to gate on.
  */
 export function findDeadMessageKeys(orphans: readonly string[], corpus: string): string[] {
@@ -84,9 +85,12 @@ export function findDeadMessageKeys(orphans: readonly string[], corpus: string):
         .map((m) => m[1].split('.').pop()!).filter((h) => h.length >= 3);
     const tails = [...corpus.matchAll(/\}([A-Za-z0-9_.]+)`/g), ...corpus.matchAll(/\+\s*['"]([A-Za-z0-9_.]+)['"]/g)]
         .map((m) => m[1].split('.').pop()!).filter((t) => t.length >= 3);
+    // Two quoted parts joined by an underscore at run time (`${base}_${word}`).
+    const quoted = quotedTokens(corpus);
+    const joined = (leaf: string) => [...leaf.matchAll(/_/g)].some((m) => quoted.has(leaf.slice(0, m.index)) && quoted.has(leaf.slice(m.index + 1)));
     return orphans.filter((key) => {
         const leaf = key.split('.').pop()!;
-        return !words.has(leaf) && !heads.some((h) => leaf.startsWith(h)) && !tails.some((t) => leaf.endsWith(t));
+        return !words.has(leaf) && !heads.some((h) => leaf.startsWith(h)) && !tails.some((t) => leaf.endsWith(t)) && !joined(leaf);
     });
 }
 

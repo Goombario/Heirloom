@@ -39,9 +39,9 @@ describe('orphaned message key census (#256)', () => {
 
 describe('dead message keys (#434)', () => {
   it('calls a candidate dead only when its last segment appears nowhere and nothing could build it', () => {
-    const corpus = 'const step = 1; t(`hint_${kind}`); t(`${base}_undated`); const k = \'row_\' + n;';
+    const corpus = 'const step = 1; t(`hint_${kind}`); t(`${base}_undated`); const k = \'row_\' + n; const w = [\'action_added\', \'tag\'];';
     expect(findDeadMessageKeys(
-      ['a.step', 'a.hint_sex', 'a.death_undated', 'a.row_id', 'a.subtitle', 'a.ok_x'],
+      ['a.step', 'a.hint_sex', 'a.death_undated', 'a.row_id', 'a.action_added_tag', 'a.subtitle', 'a.ok_x'],
       corpus,
     )).toEqual(['a.subtitle', 'a.ok_x']);
   });
