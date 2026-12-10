@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchCase } from '@/app/cases/view/caseCache';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -258,6 +259,7 @@ export function DesktopCases({ cases, loading, loadError, onRetry, canEdit, onNe
                     <DataTable
                         columns={columns}
                         rows={paged}
+                        onRowPrefetch={(c) => prefetchCase(c.Id, treeId)}
                         rowKey={(c) => c.Id}
                         density="list"
                         sort={sort}

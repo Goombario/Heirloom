@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUnsavedChangesGuard } from '@/app/components/UnsavedChangesProvider';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { escapeHtml } from '@/lib/validation';
@@ -259,6 +261,19 @@ export default function LocationMap({
   const creditTiles = t('map_credit_tiles');
   const { resolvedTheme } = useTheme();
   const elRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const { guardNavigation } = useUnsavedChangesGuard(false);
+  // A pin popup's place link is written as HTML (popupHtml), so it is a plain anchor:
+  // followed as is, it reloaded the whole app. Route it on the client instead.
+  // Modified clicks (new tab, new window) keep the browser's own behaviour.
+  const onPopupLinkClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as Element).closest?.('.maplibregl-popup a[href^="/"]');
+    const href = link?.getAttribute('href');
+    if (!href) return;
+    e.preventDefault();
+    if (guardNavigation()) router.push(href);
+  };
   const [failed, setFailed] = useState(false);
   const h = height ?? (variant === 'mini' ? 160 : 320);
 
@@ -675,6 +690,7 @@ export default function LocationMap({
     <>
       <div
         ref={elRef}
+        onClick={onPopupLinkClick}
         className={`${className ?? ''} overflow-hidden rounded-[8px]`}
         style={{ height: h }}
       />

@@ -1,5 +1,8 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchFamily } from '@/app/families/view/familyCache';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -99,6 +102,7 @@ function PersonRow({ person, sub, divided, treeId, flash }: { person: PartnerPer
     return (
         <MobileRow
             href={`/people/view?id=${person.Id}`}
+            onIntent={() => prefetchPerson(person.Id, treeId)}
             end="leave"
             divided={divided}
             className={cx(flash && 'mp-flash')}
@@ -278,7 +282,7 @@ function VitalsStrip({ c }: { c: FamilyPaneContext }) {
                 <>
                     <div className="eyebrow mb-1">{t('how_it_ended')}</div>
                     {/* The death is the partner's own record: the row leaves for their page. */}
-                    <Link href={`/people/view?id=${ending.partner.Id}`}
+                    <Link href={`/people/view?id=${ending.partner.Id}`} {...intentProps(() => prefetchPerson(ending.partner.Id, c.treeId))}
                         className="grid grid-cols-[82px_1fr] gap-2 py-[3px] w-[calc(100%+16px)] -mx-2 px-2 rounded-md text-base leading-snug text-text no-underline active:bg-[color:var(--surface)] focus-ring-inset">
                         <span className="text-meta text-text-muted pt-px">{t('row_reason')}</span>
                         <span className="min-w-0">{t('death_of', { name: partnerName(ending.partner) || who })} <span aria-hidden="true" className="text-text-muted">↗</span></span>
@@ -438,7 +442,7 @@ export function OverviewPane({ c }: { c: FamilyPaneContext }) {
                                 const name = other ? displayFullName(other) || tp('unknown') : t('partner_unknown');
                                 const years = formatYearOrEmpty(s.family.MarriageDate);
                                 return (
-                                    <MobileRow key={s.family.Id} href={`/families/view?id=${s.family.Id}`} end="leave" divided={i > 0}
+                                    <MobileRow key={s.family.Id} href={`/families/view?id=${s.family.Id}`} onIntent={() => prefetchFamily(s.family.Id, c.treeId)} end="leave" divided={i > 0}
                                         lead={other
                                             ? <PersonAvatar as="span" size={36} treeId={c.treeId} name={name} initials={getInitials(other.FirstName, other.LastName)} sex={other.Sex} />
                                             : <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-full mf-hatch" />}
@@ -550,7 +554,7 @@ export function TimelinePane({ c }: { c: FamilyPaneContext }) {
                                     className="absolute inset-0 w-full cursor-pointer bg-transparent focus-ring-inset" />
                             )}
                             {go.href && (
-                                <Link href={go.href} aria-label={t('open_person', { name: row.person ? partnerName(row.person) || tp('unknown') : tp('unknown') })}
+                                <Link href={go.href} {...(row.person ? intentProps(() => prefetchPerson(row.person!.Id, c.treeId)) : {})} aria-label={t('open_person', { name: row.person ? partnerName(row.person) || tp('unknown') : tp('unknown') })}
                                     className="absolute inset-0 w-full focus-ring-inset" />
                             )}
                             <span aria-hidden="true" className={cx('absolute top-[15px] rounded-full border-[1.5px] pointer-events-none',

@@ -23,6 +23,7 @@ import { prefetchPerson } from '../personCache';
 import type { RunChange } from '../mobile/useChange';
 import { nameBarParts, type FamilyCard, type PortraitPerson } from '../mobile/model';
 import { desktopFamily, type ChildEntry, type ParentBlock, type PartnerBlock, type SiblingEntry } from './family';
+import { prefetchFamily } from '@/app/families/view/familyCache';
 
 /**
  * The desktop person page's right rail (#49): Open in tree, then a block per parent
@@ -268,6 +269,7 @@ function ParentBlockView({ block, index, total, treeId, unlink, unlinkLabel }: {
         density="desktop"
         arrow={false}
         href={`/families/view?id=${block.familyId}`}
+        onIntent={() => prefetchFamily(block.familyId, treeId)}
         title={title}
         sub={sub}
         stack={block.card.stack}
@@ -312,6 +314,7 @@ function PartnerBlockView({ block, index, total, treeId, given, unlinkSelf, unli
         density="desktop"
         arrow={false}
         href={`/families/view?id=${block.familyId}`}
+        onIntent={() => prefetchFamily(block.familyId, treeId)}
         title={title}
         sub={sub}
         stack={block.card.stack}

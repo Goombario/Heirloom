@@ -85,10 +85,10 @@ describe('the site registry (#1026)', () => {
             }
         });
 
-        it('has its coverage, searches and note in every locale', () => {
+        it('has its searches line and note in every locale', () => {
             for (const catalog of catalogs) {
                 const messages = catalog.research.sites[site.id];
-                expect(Object.keys(messages ?? {}).sort()).toEqual(['coverage', 'note', 'searches']);
+                expect(Object.keys(messages ?? {}).sort()).toEqual(['note', 'searches']);
             }
         });
     });

@@ -5,6 +5,9 @@ import { MapPin } from '@/lib/icons';
 import { formatDateForDisplay, formatYearOrEmpty, parseDateComponents, sortableYear } from '@/lib/date-utils';
 import { useDateQualifierWords } from '@/app/components/date-input/aliases';
 import GuardedLink from '@/app/components/GuardedLink';
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
+import { usePrefetchPlaceDetail } from '@/lib/places/prefetch';
 import type { LedgerItem } from '@/app/components/ui';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { displayFullName, type DisplayNameParts } from '@/lib/utils/names';
@@ -39,13 +42,18 @@ export function ledgerPlaces() {
     const repeat = place === previous;
     previous = place;
     if (repeat || placeId == null) return place;
-    return (
-      <GuardedLink href={`/places/view?id=${placeId}`} className="focus-ring rounded-sm">
-        <MapPin width="12" height="12" aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0">{place}</span>
-      </GuardedLink>
-    );
+    return <LedgerPlaceLink place={place} placeId={placeId} />;
   };
+}
+
+function LedgerPlaceLink({ place, placeId }: { place: string; placeId: number }) {
+  const prefetch = usePrefetchPlaceDetail();
+  return (
+    <GuardedLink href={`/places/view?id=${placeId}`} className="focus-ring rounded-sm" {...intentProps(() => prefetch(placeId))}>
+      <MapPin width="12" height="12" aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0">{place}</span>
+    </GuardedLink>
+  );
 }
 
 interface LedgerPerson extends DisplayNameParts {
@@ -64,7 +72,8 @@ export function LedgerPeople({ people, treeId }: { people: LedgerPerson[]; treeI
       {people.map((p) => {
         const name = displayFullName(p) || '?';
         return (
-          <GuardedLink key={p.Id} href={`/people/view?id=${p.Id}`} className="ledger-ro__person focus-ring rounded-sm">
+          <GuardedLink key={p.Id} href={`/people/view?id=${p.Id}`} className="ledger-ro__person focus-ring rounded-sm"
+            {...intentProps(() => prefetchPerson(p.Id, treeId))}>
             <PersonAvatar decorative as="span" mediaId={p.PrimaryMediaId} treeId={treeId} name={name} initials={getInitials(p.FirstName, p.LastName)}
               sex={p.Sex} size={24} focalX={p.FocalX} focalY={p.FocalY} focalRadius={p.FocalRadius} />
             {name}

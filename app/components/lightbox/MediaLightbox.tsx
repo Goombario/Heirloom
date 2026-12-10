@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Media, MediaLinkOwner, PersonGalleryMedia, PersonResult } from '@/lib/db/schema';
 import { mediaFileUrl } from '@/lib/media-url';
@@ -28,6 +29,7 @@ import { formatMediaBytes } from '@/lib/media/format-bytes';
 import { archiveMediaFilename } from '@/lib/gedcom/media-archive-name';
 import { usePdfPreview } from '@/app/components/media/DocumentThumb';
 import { useDocumentFile, type DocumentRail } from './DocumentLinks';
+import { LightboxTreeContext } from './LightboxLink';
 import LinkDocumentModal, { type DocumentLinkChoice } from './LinkDocumentModal';
 import { overlappedTag, tagPersonName, type LightboxTag, type FaceRegionInput } from './types';
 import { isTypingTarget, readLetterShortcuts } from '@/lib/keyboard/shortcuts';
@@ -250,6 +252,19 @@ export default function MediaLightbox({
     const onCloseRef = useRef(onClose);
     const sheetOver = useRef(false);
     useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+    // A link out of the viewer (a tagged person, a Linked to record) is a client
+    // navigation, so the page that opened the viewer may stay mounted under the new
+    // address, as /people/view does for another ?id. Close once the address changes:
+    // after the move, not before, so a phone's Back step is already buried under the
+    // new page and closing does not step Back over it (sheetStack).
+    const pathname = usePathname();
+    const search = useSearchParams()?.toString() ?? '';
+    const address = `${pathname ?? ''}?${search}`;
+    const openedAt = useRef(address);
+    useEffect(() => {
+        if (address !== openedAt.current) onCloseRef.current();
+    }, [address]);
+
     useEffect(() => {
         if (!isMobile) return;
         return pushSheet({ requestClose: () => onCloseRef.current() });
@@ -655,6 +670,7 @@ export default function MediaLightbox({
     // timeline's `.tl-med { isolation: isolate }`) capped its z-60 below the sticky
     // person rail, which then painted over the photo and the panel's actions.
     return createPortal(
+        <LightboxTreeContext.Provider value={treeId}>
         <div
             ref={trapRef}
             {...(isMobile ? {} : { role: 'dialog' as const, 'aria-modal': true, 'aria-label': currentTitle ?? t('photo_alt'), tabIndex: -1 })}
@@ -865,7 +881,8 @@ export default function MediaLightbox({
                     onCancel={() => setPendingRegion(null)}
                 />
             )}
-        </div>,
+        </div>
+        </LightboxTreeContext.Provider>,
         document.body,
     );
 }

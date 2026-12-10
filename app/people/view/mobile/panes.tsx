@@ -30,6 +30,7 @@ import { JourneyRow } from './JourneyPage';
 import type { EventFlow, EventFocus } from './EventSheet';
 import type { FamilyRole } from './familyLinks';
 import { librarySourceHref } from '@/app/library/links';
+import { prefetchFamily } from '@/app/families/view/familyCache';
 
 /** The three living statuses the Died panel switches between. */
 export type LivingChoice = 'unknown' | 'living' | 'deceased';
@@ -179,7 +180,7 @@ function PersonFamilyRow({ card, c }: { card: FamilyCard; c: PaneContext }) {
         f.year(card.startDate),
         card.childCount > 0 ? t('children_count', { count: card.childCount }) : '',
     ].filter(Boolean).join(' · ');
-    return <FamilyRecordRow href={`/families/view?id=${card.familyId}`} title={title} sub={sub} stack={card.stack} treeId={c.treeId} />;
+    return <FamilyRecordRow href={`/families/view?id=${card.familyId}`} onIntent={() => prefetchFamily(card.familyId, c.treeId)} title={title} sub={sub} stack={card.stack} treeId={c.treeId} />;
 }
 
 export function useRelationLabel() {

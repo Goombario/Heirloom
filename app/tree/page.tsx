@@ -534,7 +534,7 @@ function TreePageContent() {
                   firstName={relating.picking != null ? nameOf(relating.picking) : null}
                   onCancel={relating.clear}
                 />
-                <TreeRelateCard pair={relating.pair} result={relating.result} drawn={drawn} nameOf={nameOf} onClear={relating.clear} onShowWhole={(id) => navigateTree(id, 'descendants')} />
+                <TreeRelateCard pair={relating.pair} result={relating.result} drawn={drawn} nameOf={nameOf} treeId={activeTreeId} onClear={relating.clear} onShowWhole={(id) => navigateTree(id, 'descendants')} />
               </>
             )}
           </>

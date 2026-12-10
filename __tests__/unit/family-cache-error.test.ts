@@ -8,6 +8,7 @@ vi.mock('@/lib/data', () => ({
 
 import { dataCache } from '@/lib/data/cache';
 import { loadPartnerFamilies, partnerFamiliesKey } from '@/app/families/view/familyCache';
+import { personKey } from '@/app/people/view/personCache';
 
 describe('familyCache partner result', () => {
     beforeEach(() => {
@@ -35,5 +36,29 @@ describe('familyCache partner result', () => {
         expect(result.error).toBeUndefined();
         expect(result.spouses).toEqual([]);
         expect(dataCache.get(partnerFamiliesKey(77, 901))).toEqual(result);
+    });
+});
+
+describe('familyCache shared loads', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        dataCache.clear();
+    });
+
+    it('leaves a partner\'s own record cached, so opening the partner paints at once', async () => {
+        peopleGet.mockResolvedValueOnce({ Id: 902, spouses: [] });
+        await loadPartnerFamilies(902, 77);
+        expect(dataCache.get(personKey(77, 902))).toMatchObject({ Id: 902 });
+    });
+
+    it('joins a partner read already in flight for the same person', async () => {
+        let finish!: (p: unknown) => void;
+        peopleGet.mockReturnValueOnce(new Promise((r) => { finish = r; }));
+        const first = loadPartnerFamilies(903, 77);
+        const second = loadPartnerFamilies(903, 77);
+        await Promise.resolve();
+        finish({ Id: 903, spouses: [] });
+        await Promise.all([first, second]);
+        expect(peopleGet).toHaveBeenCalledTimes(1);
     });
 });

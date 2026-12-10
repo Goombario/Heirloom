@@ -6,6 +6,8 @@
 
 import { useTranslations } from 'next-intl';
 import { DetailBodySkeleton, Skeleton } from '@/app/components/SkeletonLoader';
+import { PageShell } from '@/app/components/ui';
+import { MobilePlaceSkeleton } from './mobile/MobilePlacePage';
 
 /**
  * The place-detail body while the payload loads.
@@ -33,5 +35,18 @@ export default function PlaceDetailSkeleton() {
       {/* The sheet body and rail, on the same classes as the loaded DetailBody. */}
       <DetailBodySkeleton index={false} divided={false} className="place-body" />
     </div>
+  );
+}
+
+/**
+ * The whole place page while its code downloads on a first visit: the route's
+ * Suspense fallback, which was `null` and left only the nav bar showing. Same
+ * shell and shapes as the page's own loading state.
+ */
+export function PlaceShellSkeleton() {
+  return (
+    <PageShell variant="detail" topBar={<MobilePlaceSkeleton />} contentClassName="max-md:hidden">
+      <PlaceDetailSkeleton />
+    </PageShell>
   );
 }

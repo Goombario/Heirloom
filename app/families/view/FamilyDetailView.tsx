@@ -42,6 +42,7 @@ import { useDataCheckMarks } from '@/app/components/data-checks/marks';
 import { MobilePersonSkeleton } from '@/app/people/view/mobile/MobilePersonPage';
 import { MobileFamilyPage } from './mobile/MobileFamilyPage';
 import type { OtherPartnerships as PhoneOtherPartnerships } from './mobile/panes';
+import GuardedLink from '@/app/components/GuardedLink';
 
 export default function FamilyDetailsClient() {
     const t = useTranslations('families');
@@ -367,7 +368,7 @@ export default function FamilyDetailsClient() {
                             // The dates to check stay beside Add event (#157).
                             action={(marks.open.length > 0 || addEventShown) ? (
                                 <>
-                                    {marks.open.length > 0 && <a className="ledger-flag" href={`/data-checks?family=${family.Id}`}>{tChecks('flag_count', { count: marks.open.length })}</a>}
+                                    {marks.open.length > 0 && <GuardedLink className="ledger-flag" href={`/data-checks?family=${family.Id}`}>{tChecks('flag_count', { count: marks.open.length })}</GuardedLink>}
                                     {addEventShown && <SectionAdd ref={eventOpeners.ref('head')} label={t('detail_add_event')} onClick={() => openAddEvent('head')} />}
                                 </>
                             ) : undefined}

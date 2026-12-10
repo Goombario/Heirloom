@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -91,7 +93,7 @@ function HeroHalf({ person, width, height, treeId, side, onAdd }: {
     }
     const name = partnerName(person) || tp('unknown');
     return (
-        <Link href={`/people/view?id=${person.Id}`} aria-label={t('open_person', { name })}
+        <Link href={`/people/view?id=${person.Id}`} {...intentProps(() => prefetchPerson(person.Id, treeId))} aria-label={t('open_person', { name })}
             className={cx('relative block overflow-hidden focus-ring-inset', edge, !person.PrimaryMediaId && avatarClass(person.Sex))}>
             {person.PrimaryMediaId != null ? (
                 width > 0 && (

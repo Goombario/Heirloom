@@ -197,7 +197,7 @@ const LIBRARY_BULK_COUNT_KEYS = [
 
 // --- ICU scanner --------------------------------------------------------------
 // Brace-balancing, because `places.confirm_merge_body` has {from}/{to} outside its
-// plural and ru `library.mobile_count_line` has two sibling plurals.
+// plural, and a message can hold sibling plurals.
 
 interface IcuArgNode {
   arg: string;
@@ -515,14 +515,14 @@ describe('i18n messages: interpolation-argument parity', () => {
   });
 
   it('tolerates a key that is a plural in one locale and a plain string in another', () => {
-    // ru pluralises library.mobile_count_line; en does not. Both use {sources} and {photos}.
-    const en = MESSAGES.en.get('library.mobile_count_line');
-    const ru = MESSAGES.ru.get('library.mobile_count_line');
+    // ru pluralises dataChecks.rule_parent_too_young; en does not. Both use {threshold}.
+    const en = MESSAGES.en.get('dataChecks.rule_parent_too_young');
+    const ru = MESSAGES.ru.get('dataChecks.rule_parent_too_young');
     expect(en).toBeDefined();
     expect(ru).toBeDefined();
-    expect([...scanIcu(en!).args].sort()).toEqual(['photos', 'sources']);
-    expect([...scanIcu(ru!).args].sort()).toEqual(['photos', 'sources']);
+    expect([...scanIcu(en!).args].sort()).toEqual(['threshold']);
+    expect([...scanIcu(ru!).args].sort()).toEqual(['threshold']);
     expect(scanIcu(en!).plurals).toHaveLength(0);
-    expect(scanIcu(ru!).plurals).toHaveLength(2);
+    expect(scanIcu(ru!).plurals).toHaveLength(1);
   });
 });

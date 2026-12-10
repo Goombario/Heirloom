@@ -1,5 +1,8 @@
 'use client';
 
+import { prefetchPlaceDetail } from '@/lib/places/prefetch';
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePlaceKind } from '../usePlaceKind';
 import { useTranslations } from 'next-intl';
@@ -221,7 +224,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                                 {parents.slice().reverse().map((p, i) => (
                                     <React.Fragment key={p.id}>
                                         {i > 0 && ', '}
-                                        <GuardedLink href={placeHref(p)}
+                                        <GuardedLink href={placeHref(p)} {...intentProps(() => void prefetchPlaceDetail(p.id ?? p.name, treeId))}
                                             className="relative text-white underline decoration-white/40 underline-offset-[3px] before:absolute before:-inset-y-3 before:-inset-x-1 before:content-[''] focus-ring">
                                             {short(p.name)}
                                         </GuardedLink>
@@ -300,7 +303,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                             {(showAll ? groups : groups.slice(0, PEOPLE_PAGE)).map((g, i) => {
                                 const facts = g.facts.slice(0, 2);
                                 return (
-                                    <MobileRow key={g.personId} href={`/people/view?id=${g.personId}`} end="leave" divided={i > 0}
+                                    <MobileRow key={g.personId} href={`/people/view?id=${g.personId}`} onIntent={() => prefetchPerson(g.personId, treeId)} end="leave" divided={i > 0}
                                         lead={<PersonAvatar mediaId={g.primaryMediaId} treeId={treeId} sex={g.sex === 'M' || g.sex === 'F' ? g.sex : null}
                                             name={g.name} initials={initialsFromName(g.name)} focalX={g.focalX} focalY={g.focalY} focalRadius={g.focalRadius} size={AVATAR} />}
                                         label={<span className="serif font-semibold text-md">{g.name || tp('person_fallback', { id: g.personId })}</span>}
@@ -334,7 +337,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                 {shownTab === 'within' && (
                     <div>
                         {children.map((c, i) => (
-                            <MobileRow key={c.id} href={placeHref(c)} end="leave" divided={i > 0}
+                            <MobileRow key={c.id} href={placeHref(c)} onIntent={() => void prefetchPlaceDetail(c.id ?? c.name, treeId)} end="leave" divided={i > 0}
                                 lead={<MapPin className="w-4 h-4 shrink-0 text-text-muted" aria-hidden="true" />}
                                 label={<span className="serif font-semibold text-md">{short(c.name)}</span>} />
                         ))}

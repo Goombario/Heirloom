@@ -16,7 +16,7 @@ import { Pencil, X, Check } from '@/lib/icons';
 import PlaceEditFields, { parseCoords } from './PlaceEditFields';
 import PlaceDetailSkeleton from './PlaceDetailSkeleton';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
-import { placeDetailKey, usePrefetchPlaceDetail } from '@/lib/places/prefetch';
+import { loadPlaceDetail, placeDetailKey, usePrefetchPlaceDetail } from '@/lib/places/prefetch';
 import { placeHref, type PlaceKey } from '@/lib/places/place-key';
 import { parseIdParam } from '@/lib/utils/parse-id';
 import { groupFactLinks } from '@/app/places/explore/groupFactLinks';
@@ -191,13 +191,10 @@ export default function PlaceDetailClient() {
             setLoading(true);
         }
         try {
-            const client = await getDataClient();
+            // Caches it under its id too: opened by name, the id URL it is about
+            // to move to paints from cache.
+            const data = await loadPlaceDetail(placeKey, activeTreeId);
             if (!isCurrent()) return;
-            const data = await client.places.detail(placeKey, activeTreeId);
-            if (!isCurrent()) return;
-            dataCache.set(key, data);
-            // Opened by name: the id URL it is about to move to paints from cache.
-            if (data.id != null) dataCache.set(placeDetailKey(activeTreeId, data.id), data);
             setDetail(data);
             setDetailKey(key);
             setLoadError(false);

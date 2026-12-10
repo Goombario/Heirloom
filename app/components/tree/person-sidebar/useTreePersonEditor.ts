@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { PersonGalleryMedia, PersonWithRelations } from '@/lib/db/schema';
 import { useTree } from '@/app/contexts/TreeContext';
 import { getDataClient } from '@/lib/data';
+import { loadPerson } from '@/app/people/view/personCache';
 import { errorToastKey } from '@/lib/utils/data-error';
 import { NotFoundError } from '@/lib/data/errors';
 import { useErrorToast } from '@/app/components/useErrorToast';
@@ -172,7 +173,9 @@ export function useTreePersonEditor({ personId, onClose, onDataChanged }: Params
         const mediaRead = readMedia();
         try {
             const client = await getDataClient();
-            const p = await client.people.get(personId, activeTreeId);
+            // Through the person page's loader, so the record it reads is cached
+            // for that page: "Open page" then paints at once instead of reading again.
+            const p = await loadPerson(personId, activeTreeId);
             // The user has clicked to another person while this was in flight. Applying
             // it would clobber their form and blank the chains already painted for them.
             if (loadSeq.current !== seq) return;

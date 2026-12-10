@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchSource } from '@/app/library/sourceCache';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AvatarStack, DataTable, TABLE_CELL_TEXT, TableEmptyCell, type Column } from '@/app/components/ui';
@@ -144,6 +145,7 @@ export default function SourcesTable({
       columns={columns}
       rows={rows}
       rowKey={(s) => s.Id}
+      onRowPrefetch={(s) => prefetchSource(s.Id, treeId)}
       sort={sort}
       onSortChange={handleSortChange}
       rowClassName={() => 'relative hover:bg-hover-surface'}

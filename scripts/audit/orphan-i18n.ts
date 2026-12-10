@@ -17,6 +17,9 @@ import { scanTranslationKeys, type DynamicUse, type KeyUse } from './i18n-used-k
  *   quoted string anywhere in app/ or lib/ (key lists such as
  *   `['marriage', 'divorce']`, translators passed as props, `t.has('key')`);
  * - an **orphan candidate** otherwise.
+ *
+ * Candidates whose last segment appears nowhere in the code are **dead**
+ * (`findDeadMessageKeys`); a unit test fails on those (#434).
  */
 
 export interface OrphanCensus {
@@ -69,8 +72,30 @@ export function findOrphanMessageKeys(input: {
     return { total: keys.length, used, dynamic, orphans };
 }
 
+/**
+ * The census orphans that are surely dead (#434): the key's last segment appears
+ * nowhere in the corpus, not even as a bare word; no template or string
+ * concatenation anywhere starts or ends with three or more of its characters;
+ * and it is not two quoted strings joined by an underscore.
+ * Unlike the census, this is strict enough to gate on.
+ */
+export function findDeadMessageKeys(orphans: readonly string[], corpus: string): string[] {
+    const words = new Set(corpus.match(/[A-Za-z0-9_]+/g) ?? []);
+    const heads = [...corpus.matchAll(/`([A-Za-z0-9_.]*)\$\{/g), ...corpus.matchAll(/['"]([A-Za-z0-9_.]+)['"]\s*\+/g)]
+        .map((m) => m[1].split('.').pop()!).filter((h) => h.length >= 3);
+    const tails = [...corpus.matchAll(/\}([A-Za-z0-9_.]+)`/g), ...corpus.matchAll(/\+\s*['"]([A-Za-z0-9_.]+)['"]/g)]
+        .map((m) => m[1].split('.').pop()!).filter((t) => t.length >= 3);
+    // Two quoted parts joined by an underscore at run time (`${base}_${word}`).
+    const quoted = quotedTokens(corpus);
+    const joined = (leaf: string) => [...leaf.matchAll(/_/g)].some((m) => quoted.has(leaf.slice(0, m.index)) && quoted.has(leaf.slice(m.index + 1)));
+    return orphans.filter((key) => {
+        const leaf = key.split('.').pop()!;
+        return !words.has(leaf) && !heads.some((h) => leaf.startsWith(h)) && !tails.some((t) => leaf.endsWith(t)) && !joined(leaf);
+    });
+}
+
 /** Scan app/ and lib/ against messages/en.json from `root`. */
-export function censusOrphanMessageKeys(root = process.cwd()): OrphanCensus {
+export function censusOrphanMessageKeys(root = process.cwd()): OrphanCensus & { dead: string[] } {
     const uses: KeyUse[] = [];
     const dynamic: DynamicUse[] = [];
     const sources: string[] = [];
@@ -84,11 +109,14 @@ export function censusOrphanMessageKeys(root = process.cwd()): OrphanCensus {
         }
     }
     const catalog = JSON.parse(readFileSync(join(root, 'messages', 'en.json'), 'utf8')) as unknown;
-    return findOrphanMessageKeys({ catalog, uses, dynamic, corpus: sources.join('\n') });
+    const corpus = sources.join('\n');
+    const census = findOrphanMessageKeys({ catalog, uses, dynamic, corpus });
+    return { ...census, dead: findDeadMessageKeys(census.orphans, corpus) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const { total, used, dynamic, orphans } = censusOrphanMessageKeys();
+    const { total, used, dynamic, orphans, dead } = censusOrphanMessageKeys();
+    if (dead.length) console.log(`Dead message keys (no code names them; delete from en, fr and ru): ${dead.join(', ')}`);
     console.log(`Orphaned message key candidates: ${orphans.length}/${total} (${used} used by name, ${dynamic} possibly built at run time)`);
     console.log('  NOTE: candidates only. Confirm each is unused before deleting it from en, fr and ru.');
     for (const key of orphans) console.log(`  ${key}`);

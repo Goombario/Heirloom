@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { ListPageSkeleton } from '@/app/components/ListPageSkeleton';
 import DataChecksView from './DataChecksView';
 
 // Static query-param route (/data-checks?entry=…&family=…): the selected entry
@@ -7,7 +8,7 @@ import DataChecksView from './DataChecksView';
 // output:'export'.
 export default function Page() {
     return (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ListPageSkeleton namespace="dataChecks" tools />}>
             <DataChecksView />
         </Suspense>
     );

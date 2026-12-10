@@ -11,6 +11,7 @@ import { librarySourceHref } from '@/app/library/links';
 import { eventTypeLabel } from '@/lib/places/eventTypes';
 import { displayFullName } from '@/lib/utils/names';
 import type { MediaLinkOwner } from '@/lib/db/schema';
+import { LightboxLink } from './LightboxLink';
 
 /**
  * What a document's rail and Details sheet show in place of a photo's face tags
@@ -94,7 +95,7 @@ function useLinkRow() {
     const tm = useTranslations('ownerMedia');
     const tp = useTranslations('places');
     const tc = useTranslations('common');
-    return (owner: MediaLinkOwner): { name: string; detail: ReactNode; href: string; source: boolean } => {
+    return (owner: MediaLinkOwner): { name: string; detail: ReactNode; href: string; source: boolean; warm?: { person: number } | { family: number } | { source: number } } => {
         const factLabel = owner.OwnerFact === 'Birth' ? tm('fact_birth')
             : owner.OwnerFact === 'Death' ? tm('fact_death')
             : owner.OwnerFact === 'Marriage' ? tm('fact_marriage')
@@ -104,7 +105,7 @@ function useLinkRow() {
         );
         switch (owner.OwnerTable) {
             case 'Sources':
-                return { name: owner.SourceTitle || t('link_source'), detail: t('link_source'), href: librarySourceHref(owner.OwnerId), source: true };
+                return { name: owner.SourceTitle || t('link_source'), detail: t('link_source'), href: librarySourceHref(owner.OwnerId), source: true, warm: { source: owner.OwnerId } };
             case 'Citation':
                 // A citation's file (#47) names its source, with the page it cites.
                 return {
@@ -112,6 +113,7 @@ function useLinkRow() {
                     detail: owner.CitationPage ? <>{t('link_citation')} · {owner.CitationPage}</> : t('link_citation'),
                     href: owner.CitationSourceId != null ? librarySourceHref(owner.CitationSourceId) : '#',
                     source: true,
+                    warm: owner.CitationSourceId != null ? { source: owner.CitationSourceId } : undefined,
                 };
             case 'Families': {
                 const partner2 = displayFullName({ FirstName: owner.Partner2FirstName, LastName: owner.Partner2LastName });
@@ -121,6 +123,7 @@ function useLinkRow() {
                     detail: withDate(factLabel ?? t('link_family')),
                     href: `/families/view?id=${owner.OwnerId}`,
                     source: false,
+                    warm: { family: owner.OwnerId },
                 };
             }
             case 'Events':
@@ -129,9 +132,10 @@ function useLinkRow() {
                     detail: withDate(owner.EventType ? eventTypeLabel(owner.EventType, tp) : t('link_event')),
                     href: owner.PersonId != null ? `/people/view?id=${owner.PersonId}` : '#',
                     source: false,
+                    warm: owner.PersonId != null ? { person: owner.PersonId } : undefined,
                 };
             default:
-                return { name: personName(owner, tc('unknown')), detail: withDate(factLabel), href: `/people/view?id=${owner.OwnerId}`, source: false };
+                return { name: personName(owner, tc('unknown')), detail: withDate(factLabel), href: `/people/view?id=${owner.OwnerId}`, source: false, warm: { person: owner.OwnerId } };
         }
     };
 }
@@ -155,7 +159,7 @@ export function RailLinkedTo({ links, canEdit, busy, onUnlink }: {
                 const r = row(owner);
                 return (
                     <div key={linkOwnerKey(owner)} className="flex items-center gap-[9px] rounded-md p-1.5 -mx-1.5 transition-colors hover:bg-white/10">
-                        <a href={r.href} className="flex items-center gap-[10px] flex-1 min-w-0 rounded-md no-underline text-inherit focus-ring">
+                        <LightboxLink href={r.href} warm={r.warm} className="flex items-center gap-[10px] flex-1 min-w-0 rounded-md no-underline text-inherit focus-ring">
                             {r.source
                                 ? <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/10 shrink-0"><BookOpen className="w-[14px] h-[14px]" aria-hidden="true" /></span>
                                 : <Avatar name={r.name} size={28} />}
@@ -164,7 +168,7 @@ export function RailLinkedTo({ links, canEdit, busy, onUnlink }: {
                                 {r.detail && <span className="block text-xs text-white/55">{r.detail}</span>}
                             </span>
                             {!canEdit && <ArrowUpRight className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />}
-                        </a>
+                        </LightboxLink>
                         {canEdit && (
                             <button type="button" onClick={() => onUnlink(owner)} disabled={busy}
                                 aria-label={t('unlink_named', { name: r.name })} title={t('unlink')}
@@ -190,7 +194,7 @@ export function SheetLinkedTo({ links, rowClass }: { links: MediaLinkOwner[] | n
                 const r = row(owner);
                 return (
                     <li key={linkOwnerKey(owner)} className="border-t border-white/10 first:border-t-0">
-                        <a href={r.href} className={`${rowClass} text-inherit`}>
+                        <LightboxLink href={r.href} warm={r.warm} className={`${rowClass} text-inherit`}>
                             {r.source
                                 ? <span className="inline-flex items-center justify-center w-[34px] h-[34px] shrink-0 rounded-full bg-white/10"><BookOpen className="w-[17px] h-[17px]" aria-hidden="true" /></span>
                                 : <Avatar name={r.name} size={34} />}
@@ -199,7 +203,7 @@ export function SheetLinkedTo({ links, rowClass }: { links: MediaLinkOwner[] | n
                                 {r.detail && <span className="block text-xs text-white/55">{r.detail}</span>}
                             </span>
                             <ChevronRight className="w-4 h-4 text-white/45 shrink-0" aria-hidden="true" />
-                        </a>
+                        </LightboxLink>
                     </li>
                 );
             })}

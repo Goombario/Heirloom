@@ -18,6 +18,7 @@ import { snapThumbSize } from '@/lib/media-url';
 import type { Media } from '@/lib/db/schema';
 import type { LightboxTag, DrawRect, FaceRegionInput } from './types';
 import { tagPersonName, clampPercent } from './types';
+import { LightboxLink } from './LightboxLink';
 
 const THUMB_W = snapThumbSize(128); // 128 — a valid server thumb size (#1)
 
@@ -713,7 +714,7 @@ export default function PhotoStage(props: PhotoStageProps) {
                                                     {/* A link, not a popover: the face goes straight to the
                                                         person (#457). Focus reveals the box too, so keyboard
                                                         users are not tabbing through invisible targets. */}
-                                                    <a href={`/people/view?id=${tag.PersonId}`} aria-label={name} draggable={false}
+                                                    <LightboxLink href={`/people/view?id=${tag.PersonId}`} warm={tagMode ? undefined : { person: tag.PersonId }} aria-label={name} draggable={false}
                                                         tabIndex={tagMode ? -1 : undefined}
                                                         onFocus={() => { if (!tagMode) onHoverTag(tag.Id); }}
                                                         onBlur={() => { if (!tagMode) onHoverTag(null); }}

@@ -20,6 +20,8 @@ import { getInitials } from '@/lib/utils/initials';
 import { displayFullName } from '@/lib/utils/names';
 import { useChangeLine } from './useChangeLine';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
+import { prefetchPerson } from '@/app/people/view/personCache';
+import { warmWhenIdle } from '@/app/components/intent';
 
 /*
  * The home page on phones (#1061, umbrella #1067): a compact dark band instead of the
@@ -213,6 +215,8 @@ function PickUpRow({ person, treeId, viewer }: { person: ResumedPerson; treeId: 
     const t = useTranslations('home');
     const changeLine = useChangeLine();
     const name = displayFullName(person) || person.lastChange.EntityLabel || t('person_fallback', { id: person.Id });
+    // The likeliest next tap on the home page: warm the page once the home has settled.
+    useEffect(() => warmWhenIdle(() => prefetchPerson(person.Id, treeId)), [person.Id, treeId]);
     return (
         <GuardedLink href={`/people/view?id=${person.Id}`}
             className="flex items-center gap-3.5 px-4 py-4 border-b border-border no-underline text-text transition-colors active:bg-surface-2 focus-ring-inset">
@@ -248,6 +252,7 @@ function RecentRow({ person, treeId, divided }: { person: RecentPerson; treeId: 
     return (
         <MobileRow
             href={`/people/view?id=${person.Id}`}
+            onIntent={() => prefetchPerson(person.Id, treeId)}
             divided={divided}
             lead={
                 <PersonAvatar decorative as="span" size={36} mediaId={person.PrimaryMediaId} treeId={treeId} name={name} sex={person.Sex}
