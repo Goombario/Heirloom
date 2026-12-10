@@ -1,6 +1,6 @@
-import ExcelJS from 'exceljs';
+import readXlsxFile from 'read-excel-file/universal-single-thread';
 import JSZip from 'jszip';
-import { MAX_SPREADSHEET_INFLATED_BYTES, MAX_SPREADSHEET_ROWS, capInMegabytes } from '../import-limits';
+import { MAX_SPREADSHEET_COLUMNS, MAX_SPREADSHEET_INFLATED_BYTES, MAX_SPREADSHEET_ROWS, capInMegabytes } from '../import-limits';
 import { zipInflatesWithin } from '../zip-capped';
 import { ValidationError, normalizeNameOrNull, validatePerson } from '../validation';
 import { parseUserDateInput } from '../date-utils';
@@ -65,41 +65,46 @@ export interface ParsedSpreadsheet {
 
 // ── Cell value helpers ────────────────────────────────────────────────────────
 
-type ShownValue = string | number | boolean | Date | ExcelJS.CellErrorValue | null;
+type CellValue = string | number | boolean | Date | null;
 
 /**
- * The value Excel shows in a cell: a formula's cached result, a hyperlink's
- * text, rich text's plain text. Unknown object values become null rather than
- * "[object Object]" (#877).
+ * One sheet as read-excel-file gives it: a grid from A1, with a formula's cached
+ * result, a hyperlink's text and rich text's plain text as the cell value (#877).
+ * read-excel-file reads an Excel error cell as empty, so `errors` holds those
+ * from our own scan of the sheet XML, by address.
  */
-function shownValue(v: ExcelJS.CellValue): ShownValue {
-    if (v === null || v === undefined) return null;
-    if (typeof v !== 'object' || v instanceof Date) return v;
-    if ('error' in v) return v;
-    if ('richText' in v) return v.richText.map(r => r.text).join('');
-    if ('formula' in v || 'sharedFormula' in v) return shownValue(v.result ?? null);
-    if ('hyperlink' in v) return shownValue(v.text as ExcelJS.CellValue);
-    return null;
+interface SheetGrid {
+    name: string;
+    rows: CellValue[][];
+    errors: Map<string, string>;
+}
+
+/** A cell's column letters: 1 → A, 27 → AA. */
+function columnName(col: number): string {
+    let name = '';
+    for (let n = col; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+    return name;
 }
 
 /** Reads a cell's shown value; an Excel error cell reads as null and is reported into `errors`. */
-function readCell(cell: ExcelJS.Cell, errors?: string[]): Exclude<ShownValue, ExcelJS.CellErrorValue> {
-    const v = shownValue(cell.value);
-    if (v !== null && typeof v === 'object' && !(v instanceof Date)) {
+function readCell(sheet: SheetGrid, rowNumber: number, col: number, errors?: string[]): CellValue {
+    const address = `${columnName(col)}${rowNumber}`;
+    const error = sheet.errors.get(address);
+    if (error !== undefined) {
         errors?.push(
-            `${cell.worksheet.name} cell ${cell.address}: the cell shows the Excel error ${v.error}. ` +
+            `${sheet.name} cell ${address}: the cell shows the Excel error ${error}. ` +
             `Fix or clear it, then import again.`
         );
         return null;
     }
-    return v;
+    return sheet.rows[rowNumber - 1]?.[col - 1] ?? null;
 }
 
-function cellString(cell: ExcelJS.Cell, errors?: string[]): string | null {
-    const v = readCell(cell, errors);
+function cellString(sheet: SheetGrid, rowNumber: number, col: number, errors?: string[]): string | null {
+    const v = readCell(sheet, rowNumber, col, errors);
     if (v === null) return null;
-    // ExcelJS gives date cells as a Date at UTC midnight; local getters would
-    // move them a day earlier west of UTC (#877).
+    // Date cells come as a Date at UTC midnight; local getters would move them
+    // a day earlier west of UTC (#877).
     if (v instanceof Date) {
         const y = v.getUTCFullYear();
         const m = String(v.getUTCMonth() + 1).padStart(2, '0');
@@ -109,25 +114,31 @@ function cellString(cell: ExcelJS.Cell, errors?: string[]): string | null {
     return String(v).trim() || null;
 }
 
-function cellNumber(cell: ExcelJS.Cell, errors?: string[]): number | null {
-    const v = readCell(cell, errors);
+function cellNumber(sheet: SheetGrid, rowNumber: number, col: number, errors?: string[]): number | null {
+    const v = readCell(sheet, rowNumber, col, errors);
     if (v === null || v === '' || v instanceof Date) return null;
     const n = typeof v === 'number' ? v : Number(String(v).trim());
     return isNaN(n) ? null : n;
 }
 
-function buildHeaderIndex(row: ExcelJS.Row): Map<string, number> {
+function buildHeaderIndex(sheet: SheetGrid): Map<string, number> {
     const map = new Map<string, number>();
-    row.eachCell((cell, colNumber) => {
-        const text = cellString(cell)?.trim();
-        if (!text) return;
+    const width = sheet.rows[0]?.length ?? 0;
+    for (let col = 1; col <= width; col++) {
+        const text = cellString(sheet, 1, col)?.trim();
+        if (!text) continue;
         // A repeated header used to read only its last column, silently (#867).
         if (map.has(text)) {
-            throw new ValidationError(`${row.worksheet.name} sheet: the column "${text}" appears more than once.`);
+            throw new ValidationError(`${sheet.name} sheet: the column "${text}" appears more than once.`);
         }
-        map.set(text, colNumber);
-    });
+        map.set(text, col);
+    }
     return map;
+}
+
+/** Each data row's 1-based sheet row number, after the header. */
+function dataRows(sheet: SheetGrid): number[] {
+    return Array.from({ length: Math.max(0, sheet.rows.length - 1) }, (_, i) => i + 2);
 }
 
 function requireHeader(headers: Map<string, number>, name: string, sheet: string): number {
@@ -155,49 +166,134 @@ function mapSex(raw: string | null): string | null {
 
 // ── Main parser ───────────────────────────────────────────────────────────────
 
+const INVALID_WORKBOOK = 'The uploaded file is not a valid .xlsx workbook.';
+
+/** The few XML entities a sheet name or error code can hold. */
+function xmlText(s: string): string {
+    return s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e]!);
+}
+
+function attr(attrs: string, name: string): string | null {
+    const m = new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(attrs);
+    return m ? xmlText(m[1]) : null;
+}
+
+/** "AB12" → [row 12, column 28]; null for anything else. */
+function cellAddress(ref: string): [number, number] | null {
+    const m = /^([A-Z]{1,3})(\d+)$/.exec(ref);
+    if (!m) return null;
+    let col = 0;
+    for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64;
+    return [Number(m[2]), col];
+}
+
+interface SheetScan {
+    /** The last row with any cell, and the last column with a value. */
+    lastRow: number;
+    lastColumn: number;
+    /** Excel error cells (`t="e"`), by address, with the error they show. */
+    errors: Map<string, string>;
+}
+
 /**
- * An `.xlsx` is a zip: refuse one that inflates past the cap before ExcelJS
- * unpacks it all into memory (#1222, audit L-8).
+ * One pass over a sheet's XML before read-excel-file reads it: its extent, so a
+ * stray far-away cell is refused before the reader pads a grid out to it, and
+ * its error cells, which the reader would read as empty.
  */
-async function assertWorkbookWithinCap(buffer: Buffer): Promise<void> {
+function scanSheetXml(xml: string): SheetScan {
+    const scan: SheetScan = { lastRow: 0, lastColumn: 0, errors: new Map() };
+    let row = 0;
+    let col = 0;
+    const tags = /<row\b([^>]*?)\/?>|<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    for (let m = tags.exec(xml); m; m = tags.exec(xml)) {
+        if (m[1] !== undefined) {
+            row = Number(attr(m[1], 'r')) || row + 1;
+            col = 0;
+            continue;
+        }
+        const at = cellAddress(attr(m[2], 'r') ?? '');
+        [row, col] = at ?? [row, col + 1];
+        scan.lastRow = Math.max(scan.lastRow, row);
+        // A cell with only a style holds nothing, and the reader skips it.
+        if (/<(?:v|is)\b/.test(m[3] ?? '')) scan.lastColumn = Math.max(scan.lastColumn, col);
+        if (attr(m[2], 't') === 'e') {
+            const value = /<v>([^<]*)<\/v>/.exec(m[3] ?? '');
+            scan.errors.set(`${columnName(col)}${row}`, value ? xmlText(value[1]) : '#VALUE!');
+        }
+    }
+    return scan;
+}
+
+/** Each sheet's name and its XML file in the zip, from the workbook and its relationships. */
+async function sheetFiles(zip: JSZip): Promise<{ name: string; path: string }[]> {
+    const workbook = await zip.file('xl/workbook.xml')?.async('string');
+    const rels = await zip.file('xl/_rels/workbook.xml.rels')?.async('string');
+    if (!workbook || !rels) throw new ValidationError(INVALID_WORKBOOK);
+    const targets = new Map<string, string>();
+    for (const m of rels.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
+        const id = attr(m[1], 'Id');
+        const target = attr(m[1], 'Target');
+        if (id && target) targets.set(id, target.startsWith('/') ? target.slice(1) : `xl/${target}`);
+    }
+    return [...workbook.matchAll(/<sheet\b([^>]*)\/?>/g)].flatMap((m) => {
+        const name = attr(m[1], 'name');
+        const path = targets.get(attr(m[1], 'r:id') ?? '');
+        return name && path ? [{ name, path }] : [];
+    });
+}
+
+/**
+ * An `.xlsx` is a zip: refuse one that inflates past the cap before it is
+ * unpacked into memory (#1222, audit L-8), or whose sheets reach past the row or
+ * column cap. Returns each sheet's Excel error cells, by sheet name.
+ */
+async function checkWorkbook(buffer: Buffer): Promise<Map<string, Map<string, string>>> {
     let zip: JSZip;
     try {
         zip = await JSZip.loadAsync(buffer);
     } catch {
-        throw new ValidationError('The uploaded file is not a valid .xlsx workbook.');
+        throw new ValidationError(INVALID_WORKBOOK);
     }
     if (!(await zipInflatesWithin(zip, MAX_SPREADSHEET_INFLATED_BYTES))) {
         throw new ValidationError(
             `The spreadsheet is too large once unpacked. Its contents must be under ${capInMegabytes(MAX_SPREADSHEET_INFLATED_BYTES)} MB.`
         );
     }
+    const errors = new Map<string, Map<string, string>>();
+    for (const { name, path } of await sheetFiles(zip)) {
+        const xml = await zip.file(path)?.async('string');
+        if (xml === undefined) throw new ValidationError(INVALID_WORKBOOK);
+        const scan = scanSheetXml(xml);
+        // Bound the per-row work and the import that follows (#1222, audit L-8).
+        if (scan.lastRow > MAX_SPREADSHEET_ROWS) {
+            throw new ValidationError(
+                `The "${name}" sheet has ${scan.lastRow} rows. A spreadsheet import takes at most ${MAX_SPREADSHEET_ROWS} rows per sheet.`
+            );
+        }
+        if (scan.lastColumn > MAX_SPREADSHEET_COLUMNS) {
+            throw new ValidationError(
+                `The "${name}" sheet has something in column ${columnName(scan.lastColumn)}. A spreadsheet import reads at most ${MAX_SPREADSHEET_COLUMNS} columns (up to ${columnName(MAX_SPREADSHEET_COLUMNS)}); clear the cells past it.`
+            );
+        }
+        errors.set(name, scan.errors);
+    }
+    return errors;
 }
 
 export async function parseSpreadsheet(buffer: Buffer, slashOrder: 'MDY' | 'DMY' = 'MDY'): Promise<ParsedSpreadsheet> {
-    await assertWorkbookWithinCap(buffer);
-    const workbook = new ExcelJS.Workbook();
-    // ExcelJS 4.4.0 bundles @types/node@14 (non-generic Buffer); Node 20 uses Buffer<ArrayBufferLike>.
-    // The types are structurally incompatible at the TS level but identical at runtime.
+    const cellErrors = await checkWorkbook(buffer);
+    let sheets: SheetGrid[];
     try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await workbook.xlsx.load(buffer as any);
+        sheets = (await readXlsxFile(buffer)).map(({ sheet, data }) => ({ name: sheet, rows: data, errors: cellErrors.get(sheet) ?? new Map() }));
     } catch {
         // A zip that isn't a readable workbook is bad input, not a server fault (#51, L-8).
-        throw new ValidationError('The uploaded file is not a valid .xlsx workbook.');
+        throw new ValidationError(INVALID_WORKBOOK);
     }
+    const sheet = (name: string) => sheets.find((s) => s.name === name);
 
-    const peopleSheet = workbook.getWorksheet('People');
+    const peopleSheet = sheet('People');
     if (!peopleSheet) {
         throw new ValidationError('The uploaded file is missing the required "People" sheet.');
-    }
-
-    // Bound the per-row work and the import that follows (#1222, audit L-8).
-    for (const sheet of workbook.worksheets) {
-        if (sheet.rowCount > MAX_SPREADSHEET_ROWS) {
-            throw new ValidationError(
-                `The "${sheet.name}" sheet has ${sheet.rowCount} rows. A spreadsheet import takes at most ${MAX_SPREADSHEET_ROWS} rows per sheet.`
-            );
-        }
     }
 
     const rowErrors: string[] = [];
@@ -205,11 +301,11 @@ export async function parseSpreadsheet(buffer: Buffer, slashOrder: 'MDY' | 'DMY'
     const people = parsePeopleSheet(peopleSheet, rowErrors, slashOrder);
     const peopleRowIds = new Set(people.map(p => p.rowId));
 
-    const familiesSheet = workbook.getWorksheet('Families');
+    const familiesSheet = sheet('Families');
     const families = familiesSheet ? parseFamiliesSheet(familiesSheet, peopleRowIds, rowErrors, slashOrder) : [];
     const familyIds = new Set(families.map(f => f.familyId));
 
-    const childrenSheet = workbook.getWorksheet('Children');
+    const childrenSheet = sheet('Children');
     const children = childrenSheet ? parseChildrenSheet(childrenSheet, familyIds, peopleRowIds, rowErrors) : [];
 
     // Logical date validation per person (death before birth, future dates, etc.)
@@ -234,9 +330,8 @@ export async function parseSpreadsheet(buffer: Buffer, slashOrder: 'MDY' | 'DMY'
     return { people, families, children };
 }
 
-function parsePeopleSheet(sheet: ExcelJS.Worksheet, rowErrors: string[], slashOrder: 'MDY' | 'DMY'): ParsedSpreadsheetPerson[] {
-    const headerRow = sheet.getRow(1);
-    const headers = buildHeaderIndex(headerRow);
+function parsePeopleSheet(sheet: SheetGrid, rowErrors: string[], slashOrder: 'MDY' | 'DMY'): ParsedSpreadsheetPerson[] {
+    const headers = buildHeaderIndex(sheet);
 
     const rowIdCol = requireHeader(headers, 'RowID', 'People');
     const firstNameCol = headers.get('FirstName') ?? null;
@@ -252,11 +347,9 @@ function parsePeopleSheet(sheet: ExcelJS.Worksheet, rowErrors: string[], slashOr
     const people: ParsedSpreadsheetPerson[] = [];
     const seenRowIds = new Set<number>();
 
-    sheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return; // skip header
-
-        const rowIdRaw = cellNumber(row.getCell(rowIdCol), rowErrors);
-        if (rowIdRaw === null) return; // skip empty rows
+    for (const rowNumber of dataRows(sheet)) {
+        const rowIdRaw = cellNumber(sheet, rowNumber, rowIdCol, rowErrors);
+        if (rowIdRaw === null) continue; // skip empty rows
 
         if (!Number.isInteger(rowIdRaw) || rowIdRaw <= 0) {
             throw new ValidationError(
@@ -270,34 +363,33 @@ function parsePeopleSheet(sheet: ExcelJS.Worksheet, rowErrors: string[], slashOr
         }
         seenRowIds.add(rowIdRaw);
 
-        const rawBirthDate = birthDateCol ? cellString(row.getCell(birthDateCol), rowErrors) : null;
-        const rawDeathDate = deathDateCol ? cellString(row.getCell(deathDateCol), rowErrors) : null;
+        const rawBirthDate = birthDateCol ? cellString(sheet, rowNumber, birthDateCol, rowErrors) : null;
+        const rawDeathDate = deathDateCol ? cellString(sheet, rowNumber, deathDateCol, rowErrors) : null;
 
         people.push({
             rowId: rowIdRaw,
-            FirstName: normalizeNameOrNull(firstNameCol ? cellString(row.getCell(firstNameCol), rowErrors) : null),
-            LastName: normalizeNameOrNull(lastNameCol ? cellString(row.getCell(lastNameCol), rowErrors) : null),
-            Sex: mapSex(sexCol ? cellString(row.getCell(sexCol), rowErrors) : null),
+            FirstName: normalizeNameOrNull(firstNameCol ? cellString(sheet, rowNumber, firstNameCol, rowErrors) : null),
+            LastName: normalizeNameOrNull(lastNameCol ? cellString(sheet, rowNumber, lastNameCol, rowErrors) : null),
+            Sex: mapSex(sexCol ? cellString(sheet, rowNumber, sexCol, rowErrors) : null),
             BirthDate: normalizeDate(rawBirthDate, 'BirthDate', 'People', rowNumber, rowErrors, slashOrder),
-            BirthPlace: normalizeNameOrNull(birthPlaceCol ? cellString(row.getCell(birthPlaceCol), rowErrors) : null),
+            BirthPlace: normalizeNameOrNull(birthPlaceCol ? cellString(sheet, rowNumber, birthPlaceCol, rowErrors) : null),
             DeathDate: normalizeDate(rawDeathDate, 'DeathDate', 'People', rowNumber, rowErrors, slashOrder),
-            DeathPlace: normalizeNameOrNull(deathPlaceCol ? cellString(row.getCell(deathPlaceCol), rowErrors) : null),
-            IsDeceased: mapIsDeceased(isDeceasedCol ? cellString(row.getCell(isDeceasedCol), rowErrors) : null),
-            Notes: notesCol ? cellString(row.getCell(notesCol), rowErrors) : null,
+            DeathPlace: normalizeNameOrNull(deathPlaceCol ? cellString(sheet, rowNumber, deathPlaceCol, rowErrors) : null),
+            IsDeceased: mapIsDeceased(isDeceasedCol ? cellString(sheet, rowNumber, isDeceasedCol, rowErrors) : null),
+            Notes: notesCol ? cellString(sheet, rowNumber, notesCol, rowErrors) : null,
         });
-    });
+    }
 
     return people;
 }
 
 function parseFamiliesSheet(
-    sheet: ExcelJS.Worksheet,
+    sheet: SheetGrid,
     validPeopleRowIds: Set<number>,
     rowErrors: string[],
     slashOrder: 'MDY' | 'DMY'
 ): ParsedSpreadsheetFamily[] {
-    const headerRow = sheet.getRow(1);
-    const headers = buildHeaderIndex(headerRow);
+    const headers = buildHeaderIndex(sheet);
 
     const familyIdCol = requireHeader(headers, 'FamilyID', 'Families');
     const husbandCol = headers.get('HusbandRowID') ?? null;
@@ -308,11 +400,9 @@ function parseFamiliesSheet(
     const families: ParsedSpreadsheetFamily[] = [];
     const seenFamilyIds = new Set<number>();
 
-    sheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return;
-
-        const familyIdRaw = cellNumber(row.getCell(familyIdCol), rowErrors);
-        if (familyIdRaw === null) return;
+    for (const rowNumber of dataRows(sheet)) {
+        const familyIdRaw = cellNumber(sheet, rowNumber, familyIdCol, rowErrors);
+        if (familyIdRaw === null) continue;
 
         if (!Number.isInteger(familyIdRaw) || familyIdRaw <= 0) {
             throw new ValidationError(
@@ -326,8 +416,8 @@ function parseFamiliesSheet(
         }
         seenFamilyIds.add(familyIdRaw);
 
-        const husbandRowId = husbandCol ? cellNumber(row.getCell(husbandCol), rowErrors) : null;
-        const wifeRowId = wifeCol ? cellNumber(row.getCell(wifeCol), rowErrors) : null;
+        const husbandRowId = husbandCol ? cellNumber(sheet, rowNumber, husbandCol, rowErrors) : null;
+        const wifeRowId = wifeCol ? cellNumber(sheet, rowNumber, wifeCol, rowErrors) : null;
 
         if (husbandRowId !== null && !validPeopleRowIds.has(husbandRowId)) {
             throw new ValidationError(
@@ -340,41 +430,38 @@ function parseFamiliesSheet(
             );
         }
 
-        const rawMarriageDate = marriageDateCol ? cellString(row.getCell(marriageDateCol), rowErrors) : null;
+        const rawMarriageDate = marriageDateCol ? cellString(sheet, rowNumber, marriageDateCol, rowErrors) : null;
 
         families.push({
             familyId: familyIdRaw,
             husbandRowId,
             wifeRowId,
             MarriageDate: normalizeDate(rawMarriageDate, 'MarriageDate', 'Families', rowNumber, rowErrors, slashOrder),
-            MarriagePlace: normalizeNameOrNull(marriagePlaceCol ? cellString(row.getCell(marriagePlaceCol), rowErrors) : null),
+            MarriagePlace: normalizeNameOrNull(marriagePlaceCol ? cellString(sheet, rowNumber, marriagePlaceCol, rowErrors) : null),
         });
-    });
+    }
 
     return families;
 }
 
 function parseChildrenSheet(
-    sheet: ExcelJS.Worksheet,
+    sheet: SheetGrid,
     validFamilyIds: Set<number>,
     validPeopleRowIds: Set<number>,
     rowErrors: string[]
 ): ParsedSpreadsheetChild[] {
-    const headerRow = sheet.getRow(1);
-    const headers = buildHeaderIndex(headerRow);
+    const headers = buildHeaderIndex(sheet);
 
     const familyIdCol = requireHeader(headers, 'FamilyID', 'Children');
     const childRowIdCol = requireHeader(headers, 'ChildRowID', 'Children');
 
     const children: ParsedSpreadsheetChild[] = [];
 
-    sheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return;
+    for (const rowNumber of dataRows(sheet)) {
+        const familyId = cellNumber(sheet, rowNumber, familyIdCol, rowErrors);
+        const childRowId = cellNumber(sheet, rowNumber, childRowIdCol, rowErrors);
 
-        const familyId = cellNumber(row.getCell(familyIdCol), rowErrors);
-        const childRowId = cellNumber(row.getCell(childRowIdCol), rowErrors);
-
-        if (familyId === null && childRowId === null) return; // blank row
+        if (familyId === null && childRowId === null) continue; // blank row
 
         if (familyId === null) {
             throw new ValidationError(`Children sheet row ${rowNumber}: FamilyID is missing.`);
@@ -394,7 +481,7 @@ function parseChildrenSheet(
         }
 
         children.push({ familyId, childRowId });
-    });
+    }
 
     return children;
 }

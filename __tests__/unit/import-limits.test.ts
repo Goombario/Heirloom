@@ -29,6 +29,25 @@ describe('spreadsheet row cap (#1222, audit L-8)', () => {
         await expect(parseSpreadsheet(await workbookWithPeople(5))).rejects.toThrow(/"People" sheet has 6 rows/);
     });
 
+    it('refuses a value past the column cap before reading the sheet (#431)', async () => {
+        const wb = new ExcelJS.Workbook();
+        const sheet = wb.addWorksheet('People');
+        sheet.addRow(['RowID', 'FirstName']);
+        sheet.getCell('BM2').value = 'stray';
+        const buf = Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+        await expect(parseSpreadsheet(buf)).rejects.toThrow(/"People" sheet has something in column BM\. .* at most 64 columns \(up to BL\)/);
+    });
+
+    it('ignores a far-off cell that only carries a style', async () => {
+        const wb = new ExcelJS.Workbook();
+        const sheet = wb.addWorksheet('People');
+        sheet.addRow(['RowID', 'FirstName']);
+        sheet.addRow([1, 'Ann']);
+        sheet.getCell('ZZ2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+        const buf = Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
+        expect((await parseSpreadsheet(buf)).people).toHaveLength(1);
+    });
+
     it('refuses a file that is not a workbook', async () => {
         await expect(parseSpreadsheet(Buffer.from('not a zip'))).rejects.toThrow(/not a valid \.xlsx/);
     });

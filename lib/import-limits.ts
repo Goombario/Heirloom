@@ -24,6 +24,13 @@ export const MAX_SPREADSHEET_INFLATED_BYTES = 128 * 1024 * 1024;
 /** Most rows any one sheet of a spreadsheet import may have, header included. */
 export const MAX_SPREADSHEET_ROWS = 50_000;
 
+/**
+ * Most columns a sheet may have a value in. The reader pads every row out to the
+ * last used column, so one stray far-off cell would multiply the work (#431).
+ * The template uses ten.
+ */
+export const MAX_SPREADSHEET_COLUMNS = 64;
+
 /** Whole megabytes, for messages that name a cap. */
 export function capInMegabytes(bytes: number): number {
     return Math.floor(bytes / (1024 * 1024));
