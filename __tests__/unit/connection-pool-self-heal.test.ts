@@ -58,6 +58,8 @@ vi.mock('@/lib/db/init-membership', () => ({
 
 async function freshConnection() {
   vi.resetModules();
+  // The pool lives on globalThis so every copy of the module shares it (#451).
+  delete (globalThis as Record<symbol, unknown>)[Symbol.for('heirloom.db.connection')];
   FakePool.instances = [];
   return import('@/lib/db/connection');
 }
@@ -68,6 +70,18 @@ beforeEach(() => {
 });
 
 describe('PostgreSQL pool lifecycle', () => {
+  it('shares one pool and one schema check between copies of the module (#451)', async () => {
+    const first = await freshConnection();
+    await first.query('SELECT 1');
+    // Next.js loads the module again for the route handlers.
+    vi.resetModules();
+    const second = await import('@/lib/db/connection');
+    await second.query('SELECT 2');
+    expect(FakePool.instances).toHaveLength(1);
+    // The schema check checks out a client once; the second copy skips it.
+    expect(FakePool.instances[0].connect).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [undefined, 8], ['3', 3], ['0', 8], ['abc', 8], ['2.5', 8],
   ])('opens at most %s -> %i connections (DATABASE_POOL_MAX, #451)', async (env, max) => {

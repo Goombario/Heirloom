@@ -35,13 +35,26 @@ function poolMax(): number {
     return Number.isInteger(n) && n >= 1 ? n : 8;
 }
 
-// Singleton connection pool
-let pool: Pool | null = null;
-let schemaInitialized = false;
-let schemaInitPromise: Promise<void> | null = null;
+/**
+ * The pool and the schema gate, kept on `globalThis` (#451). Next.js loads this
+ * module once for `instrumentation.ts` and again for the route handlers, so
+ * module-level variables gave the server two pools, and the first request ran
+ * the whole schema check a second time after start-up had already done it.
+ */
+interface ConnectionState {
+    pool: Pool | null;
+    schemaInitialized: boolean;
+    schemaInitPromise: Promise<void> | null;
+}
+const STATE_KEY = Symbol.for('heirloom.db.connection');
+const state: ConnectionState = ((globalThis as Record<symbol, ConnectionState | undefined>)[STATE_KEY] ??= {
+    pool: null,
+    schemaInitialized: false,
+    schemaInitPromise: null,
+});
 
 function getPool(): Pool {
-    if (!pool) {
+    if (!state.pool) {
         const connectionString = process.env.DATABASE_URL;
         if (!connectionString) {
             throw new Error('DATABASE_URL environment variable is not set');
@@ -73,7 +86,7 @@ function getPool(): Pool {
             // cheap because getPool() is lazy — no connection is opened until the next
             // query — and `schemaInitialized` deliberately stays set, since the schema
             // lives in the database, which never went away.
-            if (pool === created) pool = null;
+            if (state.pool === created) state.pool = null;
             // Release whatever sockets the discarded pool still holds. In-flight
             // queries on already-checked-out clients finish; nothing new is routed
             // here because the singleton no longer points at it. Swallow the rejection
@@ -82,11 +95,11 @@ function getPool(): Pool {
             void created.end().catch(() => {});
         });
 
-        pool = created;
+        state.pool = created;
         debugLog('PostgreSQL pool created');
     }
 
-    return pool;
+    return state.pool;
 }
 
 /**
@@ -99,9 +112,9 @@ function getPool(): Pool {
  * finds the work done.
  */
 async function ensureSchema(): Promise<void> {
-    if (schemaInitialized) return;
-    if (!schemaInitPromise) {
-        schemaInitPromise = (async () => {
+    if (state.schemaInitialized) return;
+    if (!state.schemaInitPromise) {
+        state.schemaInitPromise = (async () => {
             const client = await getPool().connect();
             try {
                 await client.query('BEGIN');
@@ -127,15 +140,15 @@ async function ensureSchema(): Promise<void> {
             }
         })()
             .then(() => {
-                schemaInitialized = true;
+                state.schemaInitialized = true;
                 debugLog('Database schema initialized');
             })
             .catch((err) => {
-                schemaInitPromise = null;
+                state.schemaInitPromise = null;
                 throw err;
             });
     }
-    return schemaInitPromise;
+    return state.schemaInitPromise;
 }
 
 /**
@@ -160,9 +173,9 @@ export async function getClient(): Promise<PoolClient> {
 
 /** Close and reset the singleton pool for short-lived administrative CLIs. */
 export async function closePool(): Promise<void> {
-    const current = pool;
-    pool = null;
-    schemaInitialized = false;
-    schemaInitPromise = null;
+    const current = state.pool;
+    state.pool = null;
+    state.schemaInitialized = false;
+    state.schemaInitPromise = null;
     if (current) await current.end();
 }
