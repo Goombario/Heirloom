@@ -30,7 +30,7 @@ vi.mock('@/app/components/LocationField', () => ({
     ),
 }));
 vi.mock('@/app/components/media/OwnerMediaCard', () => ({ OwnerMediaCard: () => null }));
-// Vaul's drawer needs real layout; a stand-in keeps this about what goes in it.
+// The drawer needs real layout; a stand-in keeps this about what goes in it.
 vi.mock('@/app/components/ui/Sheet', () => ({
     Sheet: ({ title, children }: { title: string; children: React.ReactNode }) => (
         <div data-testid="sheet" aria-label={title}>{children}</div>

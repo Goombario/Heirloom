@@ -87,7 +87,7 @@ interface ShareTreeButtonProps {
   forceOpen?: boolean;
   onClose?: () => void;
   /** Portal the modal to document.body at z-80 (above the mobile nav drawer).
-   *  Used when opened from the drawer, whose Vaul `transform` would otherwise
+   *  Used when opened from the drawer, whose `transform` would otherwise
    *  trap a non-elevated `position:fixed` overlay inside the 308px panel. */
   elevated?: boolean;
 }

@@ -3,7 +3,7 @@
 import GuardedLink from '@/app/components/GuardedLink';
 import { useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { Drawer } from 'vaul';
+import { Drawer } from '@base-ui/react/drawer';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { DATA_MODE } from '@/lib/data';
@@ -20,10 +20,10 @@ import { GlassButton } from '@/app/components/ui/MobileControls';
 import { aboutInfo } from '@/lib/about';
 
 /**
- * Mobile navigation — a full-height left slide-over drawer (Vaul `direction="left"`),
+ * Mobile navigation — a full-height left slide-over drawer (Base UI `swipeDirection="left"`),
  * replacing the bottom tab bar. Consolidates the tree switcher, all destinations,
  * utilities, Options and the account row into one sheet. Phones and tablets (below lg)
- * only: Vaul portals escape `lg:hidden`, so we gate on `useIsMobile('lg')`.
+ * only: the drawer's portal escapes `lg:hidden`, so we gate on `useIsMobile('lg')`.
  */
 export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBackup }: {
   open: boolean;
@@ -71,17 +71,15 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
   const destinations = [HOME_ITEM, ...PRIMARY_DESTINATIONS, ...SECONDARY_DESTINATIONS];
 
   return (
-    <Drawer.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }} direction="left" autoFocus>
+    <Drawer.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }} swipeDirection="left">
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-70 bg-black/45" />
-        <Drawer.Content
+        <Drawer.Backdrop className="drawer-backdrop fixed inset-0 z-70 bg-black/45" />
+        <Drawer.Viewport className="fixed inset-0 z-70 pointer-events-none">
+        <Drawer.Popup
           id="mobile-nav-drawer"
-          className="fixed left-0 top-0 h-dvh z-70 w-[308px] max-w-[85%] bg-surface outline-none flex flex-col"
+          className="drawer-left fixed left-0 top-0 h-dvh w-[308px] max-w-[85%] bg-surface outline-none flex flex-col pointer-events-auto touch-none"
           aria-label={t('main_navigation')}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            if (openerRef.current?.isConnected) openerRef.current.focus();
-          }}
+          finalFocus={() => (openerRef.current?.isConnected ? openerRef.current : false)}
         >
           <Drawer.Title className="sr-only">{t('main_navigation')}</Drawer.Title>
 
@@ -99,7 +97,7 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
           {/* Scrolling content. The drawer is the dynamic viewport's height, so it ends
               above Safari's toolbar, and the bottom padding clears the home indicator:
               the last row (Options) was hidden behind them (#1106). */}
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+          <div className="flex-1 min-h-0 overflow-y-auto touch-auto flex flex-col px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
             <span className="eyebrow block px-2.5 pt-3.5 pb-1">{t('go_to')}</span>
             <div className="flex flex-col gap-0.5">
               {destinations.map((item) => {
@@ -193,7 +191,8 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
               </GuardedLink>
             </div>
           </div>
-        </Drawer.Content>
+        </Drawer.Popup>
+        </Drawer.Viewport>
       </Drawer.Portal>
     </Drawer.Root>
   );

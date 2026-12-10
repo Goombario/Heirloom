@@ -27,15 +27,16 @@ vi.mock('@/app/components/backup/useBackupStatus', () => ({ useBackupOverdue: ()
 vi.mock('@/app/components/GuardedLink', () => ({
   default: ({ href, onNavigate: _n, children, ...rest }: { href: string; onNavigate?: () => void; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-vi.mock('vaul', () => {
+vi.mock('@base-ui/react/drawer', () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
     Drawer: {
       Root: Pass,
       Portal: Pass,
-      Overlay: () => null,
+      Viewport: Pass,
+      Backdrop: () => null,
       Title: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
-      Content: ({ children }: { children?: ReactNode }) => <div data-testid="drawer">{children}</div>,
+      Popup: ({ children }: { children?: ReactNode }) => <div data-testid="drawer">{children}</div>,
     },
   };
 });

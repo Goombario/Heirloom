@@ -150,8 +150,8 @@ interface SelectFieldProps<V extends string> {
   placeholder?: string;
 }
 
-// `pointer-events-auto`: inside a Vaul sheet, Radix sets `pointer-events: none` on
-// <body>, and this list portals there, so taps fell through to the sheet (MB-1).
+// `pointer-events-auto`: the list portals to <body>, which a modal layer can set to
+// `pointer-events: none`; taps then fell through to the sheet (MB-1, under Vaul).
 const FIELD_PANEL = 'fixed z-[90] pointer-events-auto max-h-[280px] overflow-y-auto overscroll-contain p-1 bg-card border border-border rounded-[10px]';
 const FIELD_OPTION = 'flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-[7px] text-sm text-text cursor-pointer';
 const PANEL_MAX = 280;

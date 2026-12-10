@@ -34,11 +34,12 @@ vi.mock('@/app/components/lightbox/MobilePhotoSheets', () => ({
   TagSheet: ({ open, onRedraw }: { open: boolean; onRedraw: () => void }) => open ? <button type="button" onClick={onRedraw}>Move the face circle</button> : null,
   EditPhotoSheet: () => null,
 }));
-vi.mock('vaul', () => ({
+vi.mock('@base-ui/react/drawer', () => ({
   Drawer: {
     Root: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     Portal: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-    Content: ({ children, ...props }: { children: React.ReactNode }) => <div {...props}>{children}</div>,
+    Viewport: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    Popup: ({ children, ...props }: { children: React.ReactNode }) => <div {...props}>{children}</div>,
     Title: ({ children, ...props }: { children: React.ReactNode }) => <h1 {...props}>{children}</h1>,
   },
 }));

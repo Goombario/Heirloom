@@ -3601,3 +3601,40 @@ html.dark {
   --fan-research-problem: #5E2622; --fan-research-look: #42315E;
   --fan-research-case: #2A3D58;
 }
+
+/* Phone sheets and the phone menu (Base UI Drawer, #433). Base UI sets the swipe and
+   snap variables and the starting/ending/swiping attributes; these rules move the
+   panel with them. The curve is the drawer default; a released swipe finishes at the
+   speed of the flick (--drawer-swipe-strength). */
+@layer components {
+  .drawer-backdrop {
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .drawer-backdrop[data-starting-style],
+  .drawer-backdrop[data-ending-style] { opacity: 0; }
+  .drawer-backdrop[data-swiping] { transition-duration: 0ms; }
+
+  .drawer-sheet {
+    transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
+    transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .drawer-sheet[data-starting-style],
+  .drawer-sheet[data-ending-style] { transform: translateY(100%); }
+
+  .drawer-left {
+    transform: translateX(var(--drawer-swipe-movement-x, 0px));
+    transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .drawer-left[data-starting-style],
+  .drawer-left[data-ending-style] { transform: translateX(-100%); }
+
+  .drawer-sheet[data-ending-style],
+  .drawer-left[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms); }
+  .drawer-sheet[data-swiping],
+  .drawer-left[data-swiping] { transition-duration: 0ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drawer-backdrop, .drawer-sheet, .drawer-left { transition-duration: 0ms !important; }
+  }
+}

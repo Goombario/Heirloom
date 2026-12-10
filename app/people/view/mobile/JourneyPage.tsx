@@ -104,7 +104,7 @@ function JourneyBody({ places }: { places: JourneyPlace[] }) {
     return (
         <div className="-mx-4 -mt-3">
             <div className="relative aspect-[4/3] bg-surface-2 border-b border-border">
-                <div ref={elRef} data-vaul-no-drag="" className="absolute inset-0" />
+                <div ref={elRef} data-base-ui-swipe-ignore="" className="absolute inset-0" />
                 {failed && (
                     <div className="absolute inset-0 grid place-items-center">
                         <div className="absolute inset-0 opacity-70"><MiniMap stops={mapped.map((p) => p.at!)} big /></div>

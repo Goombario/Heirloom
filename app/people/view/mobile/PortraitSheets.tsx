@@ -327,7 +327,7 @@ export function CropScreen({ open, target, person, treeId, run, onBack, onDone, 
             discardMessage={tagging ? t('tag_discard') : t('crop_discard')}>
             <div
                 ref={stageRef}
-                data-vaul-no-drag=""
+                data-base-ui-swipe-ignore=""
                 role="img"
                 tabIndex={0}
                 aria-label={t('crop_stage_label')}
