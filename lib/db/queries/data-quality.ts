@@ -1,5 +1,6 @@
 import { query } from '@/lib/db/connection';
 import { findLikelyDuplicates, type DuplicateCandidate, type LikelyDuplicates } from '@/lib/likely-duplicates';
+import { sortableYearSql } from '@/lib/db/queries/sortable-year';
 
 /**
  * The people behind the home page's likely-duplicates suggestion (#794). The
@@ -17,7 +18,7 @@ export type PeopleFlag = 'duplicates';
 async function getDuplicateCandidates(treeId: number): Promise<DuplicateCandidate[]> {
     const result = await query(
         `WITH named AS (
-             SELECT p."Id", p."FirstName", p."LastName", p."Sex", "SortableYear"(p."BirthDate") AS "year",
+             SELECT p."Id", p."FirstName", p."LastName", p."Sex", ${sortableYearSql('p."BirthDate"')} AS "year",
                     count(*) OVER (PARTITION BY "SearchFold"(btrim(p."LastName"))) AS "shared"
                FROM "People" p
               WHERE p."TreeId" = $1

@@ -1,6 +1,7 @@
 import { query } from '@/lib/db/connection';
 import { liveChildLinkSql } from '@/lib/db/queries/live-owner';
 import { pickDefaultRoot } from '@/lib/tree/defaultRoot';
+import { sortableYearSql } from '@/lib/db/queries/sortable-year';
 
 /**
  * Reads for the v1.1 desktop home (#53): the pick-up card's Next steps, the band's
@@ -38,16 +39,16 @@ export async function getPersonNextSteps(personId: number, treeId: number, limit
   const [personRes, eventsRes, parentsRes] = await Promise.all([
     query(
       `SELECT p."BirthDate", p."DeathDate", p."BirthPlaceId", p."DeathPlaceId", p."DeathCause", p."IsDeceased",
-              "SortableYear"(p."BirthDate") AS "BirthYear", "SortableYear"(p."DeathDate") AS "DeathYear",
+              ${sortableYearSql('p."BirthDate"')} AS "BirthYear", ${sortableYearSql('p."DeathDate"')} AS "DeathYear",
               ${cited('PersonBirth', 'p."Id"')} AS "BirthCited",
               ${cited('PersonDeath', 'p."Id"')} AS "DeathCited"
          FROM "People" p WHERE p."Id" = $1 AND p."TreeId" = $2`,
       [personId, treeId],
     ),
     query(
-      `SELECT ev."Id", ev."Type", "SortableYear"(ev."Date") AS "Year", ${cited('Events', 'ev."Id"')} AS "Cited"
+      `SELECT ev."Id", ev."Type", ${sortableYearSql('ev."Date"')} AS "Year", ${cited('Events', 'ev."Id"')} AS "Cited"
          FROM "Events" ev WHERE ev."PersonId" = $1 AND ev."TreeId" = $2
-        ORDER BY "SortableYear"(ev."Date") NULLS LAST, ev."Id"`,
+        ORDER BY ${sortableYearSql('ev."Date"')} NULLS LAST, ev."Id"`,
       [personId, treeId],
     ),
     // The person's parents (from every family they are a child of), each with
@@ -134,9 +135,9 @@ export async function getDefaultRootPersonId(treeId: number): Promise<number | u
 export async function getTreeYearSpan(treeId: number): Promise<{ first: number | null; last: number | null }> {
   const { rows } = await query(
     `SELECT MIN(y) AS first, MAX(y) AS last FROM (
-       SELECT "SortableYear"("BirthDate") AS y FROM "People" WHERE "TreeId" = $1 AND "BirthDate" IS NOT NULL
+       SELECT ${sortableYearSql('"BirthDate"')} AS y FROM "People" WHERE "TreeId" = $1 AND "BirthDate" IS NOT NULL
        UNION ALL
-       SELECT "SortableYear"("DeathDate") FROM "People" WHERE "TreeId" = $1 AND "DeathDate" IS NOT NULL
+       SELECT ${sortableYearSql('"DeathDate"')} FROM "People" WHERE "TreeId" = $1 AND "DeathDate" IS NOT NULL
      ) years`,
     [treeId],
   );
