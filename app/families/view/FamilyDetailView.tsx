@@ -494,6 +494,7 @@ export default function FamilyDetailsClient() {
                     title={ownerTitle}
                     fact={attachFact}
                     canDetach={canDelete}
+                    sourceNumbers={sourceNumbers}
                     canCite={canEdit}
                     research={research}
                     initialCitationId={attachTarget.initialCitationId}

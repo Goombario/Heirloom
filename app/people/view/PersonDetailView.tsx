@@ -719,6 +719,7 @@ export default function PersonDetailsClient() {
                     title={fullName(person)}
                     fact={attachFact}
                     canDetach={canDelete}
+                    sourceNumbers={sourceNumbers}
                     canCite={canEdit}
                     research={research}
                     initialCitationId={attachTarget.initialCitationId}

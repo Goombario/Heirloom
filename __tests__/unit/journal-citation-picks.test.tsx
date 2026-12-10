@@ -92,7 +92,7 @@ describe('Cite sidebar quick picks (#34)', () => {
             <AttachSourceSidebar factTable="CaseComments" factId={null} factLabel="Case" onClose={h.onClose} onPending={h.onPending}
                 citationPicks={[{ id: 'case', label: "This case's sources", picks: caseCitationPicks([caseCitation()]) }]} />,
         );
-        await user.type(screen.getByPlaceholderText('library.search_sources_short'), 'parish');
+        await user.type(screen.getByPlaceholderText('library.find_in_library'), 'parish');
         expect(screen.queryByRole('group', { name: "This case's sources" })).toBeNull();
     });
 });

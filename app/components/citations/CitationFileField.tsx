@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { getDataClient } from '@/lib/data';
 import { isPdfMedia } from '@/lib/media/allowed-extensions';
@@ -121,7 +121,7 @@ function FileRow({ file, treeId, page, canEdit, busy, onRemove }: {
  * page names, with Attach (upload or pick from the library) and Remove for an
  * editor. Remove only unlinks: the file stays in the library.
  */
-export function CitationFileField({ citationId, treeId, page, canEdit, targetName, onChange, className }: {
+export function CitationFileField({ citationId, treeId, page, canEdit, targetName, onChange, className, leading, hideEmptyLabel = false }: {
     citationId: number;
     treeId: number | null;
     page: string | null | undefined;
@@ -131,6 +131,10 @@ export function CitationFileField({ citationId, treeId, page, canEdit, targetNam
     /** Files were attached or removed, so a list showing the citation's line can refresh. */
     onChange?: () => void;
     className?: string;
+    /** A control set in the same row as Attach, before it (the sidebar's Add link, #448). */
+    leading?: React.ReactNode;
+    /** Leave out the "File" label while the citation has no file (the sidebar, #448). */
+    hideEmptyLabel?: boolean;
 }) {
     const t = useTranslations('citationFile');
     const [files, setFiles] = useState<Media[] | null>(null);
@@ -173,17 +177,18 @@ export function CitationFileField({ citationId, treeId, page, canEdit, targetNam
 
     return (
         <div className={cx('grid min-w-0 gap-1.5', className)}>
-            <span className="text-meta font-semibold text-text-secondary">{t('label')}</span>
+            {!(hideEmptyLabel && !files?.length) && <span className="text-meta font-semibold text-text-secondary">{t('label')}</span>}
             {files?.map((file) => (
                 <FileRow key={file.Id} file={file} treeId={treeId} page={page} canEdit={canEdit} busy={busy} onRemove={() => void remove(file)} />
             ))}
             {showHint && <span className="text-meta text-text-muted">{t('opens_at_page')}</span>}
             {error && <span role="alert" className="text-meta text-error">{error}</span>}
-            {canEdit && files != null && (
-                <div>
-                    <Button variant="outline" size="sm" icon={<Paperclip size={14} aria-hidden="true" />} onClick={() => setAdding(true)}>
+            {(leading || (canEdit && files != null)) && (
+                <div className="flex flex-wrap gap-2">
+                    {leading}
+                    {canEdit && files != null && <Button variant="outline" size="sm" icon={<Paperclip size={14} aria-hidden="true" />} onClick={() => setAdding(true)}>
                         {files.length > 0 ? t('attach_another') : t('attach')}
-                    </Button>
+                    </Button>}
                 </div>
             )}
             {adding && (

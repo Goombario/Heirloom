@@ -69,33 +69,34 @@ describe('AttachSourceSidebar Search records tab', () => {
         dataCache.clear();
     });
 
-    it('adds the tab beside Attached and Add source, and keeps edits across tabs', async () => {
+    it('opens from a link under Add a source, and keeps edits across a trip back (#448)', async () => {
         const user = userEvent.setup();
         renderSidebar();
-        await user.click(screen.getAllByRole('button', { name: 'research.tab' })[0]);
+        await user.click(screen.getByRole('button', { name: 'library.search_records_online' }));
         expect(screen.getByRole('link', { name: 'research.open_site:FreeBMD' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'research.leave_out:research.details.given' }));
-        await user.click(screen.getByRole('button', { name: /^library\.tab_attached/ }));
-        await user.click(screen.getAllByRole('button', { name: 'research.tab' })[0]);
+        await user.click(screen.getByRole('button', { name: 'library.back_to_sources' }));
+        await user.click(screen.getByRole('button', { name: 'library.search_records_online' }));
         expect(screen.getByRole('button', { name: 'research.restore_detail:research.details.given' })).toBeInTheDocument();
     });
 
-    it('has no tab without a research subject', () => {
+    it('has no Search records link without a research subject', () => {
         renderSidebar({ research: null });
-        expect(screen.queryByRole('button', { name: 'research.tab' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'library.search_records_online' })).not.toBeInTheDocument();
     });
 
     it('gives a viewer only the search, without citing', async () => {
         const user = userEvent.setup();
         renderSidebar({ canCite: false, initialView: 'search' });
-        expect(screen.getByRole('dialog', { name: 'research.tab' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'library.tab_add_source' })).not.toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Birth' })).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('library.find_in_library')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'library.back_to_sources' })).not.toBeInTheDocument();
         await user.click(screen.getByRole('link', { name: 'research.open_site:FamilySearch' }));
         expect(screen.queryByRole('button', { name: 'research.found_it' })).not.toBeInTheDocument();
     });
 
     async function findIt(user: ReturnType<typeof userEvent.setup>, site: string) {
-        await user.click(screen.getAllByRole('button', { name: 'research.tab' })[0]);
+        await user.click(screen.getByRole('button', { name: 'library.search_records_online' }));
         await user.click(screen.getByRole('link', { name: `research.open_site:${site}` }));
         await user.click(screen.getByRole('button', { name: 'research.found_it' }));
     }
@@ -107,11 +108,12 @@ describe('AttachSourceSidebar Search records tab', () => {
         renderSidebar();
         await findIt(user, 'FreeBMD');
 
-        expect(screen.getByText('· research.cite_from:FreeBMD')).toBeInTheDocument();
+        expect(screen.getByText('research.cite_from:FreeBMD')).toBeInTheDocument();
         expect(document.getElementById('attach-create-title')).toHaveValue('England and Wales Civil Registration Birth Index');
         expect(document.getElementById('attach-create-author')).toHaveValue('');
         await waitFor(() => expect(screen.getByText('library.repo_picker_automatic:FreeBMD')).toBeInTheDocument());
 
+        await user.click(screen.getByRole('button', { name: 'library.add_link' }));
         await user.type(screen.getByLabelText('library.field_record_link'), 'https://www.freebmd.org.uk/cgi/information.pl?r=1');
         await user.click(screen.getByRole('button', { name: 'library.create_attach' }));
 
