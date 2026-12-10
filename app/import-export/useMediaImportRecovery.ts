@@ -18,6 +18,26 @@ interface MediaArchiveSelection {
 // materializer will reject their format. That records `unsupported_media_type`
 // instead of falsely claiming a present file was missing. Destructive overwrite
 // preflight remains limited to ALLOWED_EXTENSIONS below.
+/**
+ * Discovery requests still in flight, by tree. On a phone the page renders its
+ * desktop layout first (the width is only known after hydration) and then the
+ * phone layout, and each mounts this hook, so the same list was fetched twice
+ * at once (#451). A second caller while the first request is out shares it;
+ * once it settles the next caller fetches afresh.
+ */
+const inflightDiscovery = new Map<string, Promise<MediaImportItem[]>>();
+
+function discoverShared(treeId: number | null | undefined): Promise<MediaImportItem[]> {
+  const key = String(treeId ?? '');
+  const pending = inflightDiscovery.get(key);
+  if (pending) return pending;
+  const request = getDataClient()
+    .then((client) => client.gedcom.listUnresolvedImportMedia(treeId))
+    .finally(() => { inflightDiscovery.delete(key); });
+  inflightDiscovery.set(key, request);
+  return request;
+}
+
 const RECOVERY_MEDIA_EXTENSIONS: ReadonlySet<string> = new Set([
   ...ALLOWED_EXTENSIONS,
   '.tif',
@@ -160,10 +180,14 @@ export function useMediaImportRecovery({ treeId = null, initialTreeId, initialIt
 
   const discover = useCallback(async (
     operationTree: number | null | undefined,
+    shared = false,
   ): Promise<{ discovered: MediaImportItem[]; sequence: number }> => {
     const sequence = ++discoverySequenceRef.current;
-    const client = await getDataClient();
-    const discovered = await client.gedcom.listUnresolvedImportMedia(operationTree);
+    // Only the on-mount read may share a request: a refresh after recovering
+    // files must see the list as it is now.
+    const discovered = shared
+      ? await discoverShared(operationTree)
+      : await (await getDataClient()).gedcom.listUnresolvedImportMedia(operationTree);
     return { discovered, sequence };
   }, []);
 
@@ -183,7 +207,7 @@ export function useMediaImportRecovery({ treeId = null, initialTreeId, initialIt
     void (async () => {
       try {
         if (cancelled) return;
-        const result = await discover(treeId);
+        const result = await discover(treeId, true);
         if (
           !cancelled
           && isCurrent(generation, treeId, generationRef.current, treeRef.current)

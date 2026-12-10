@@ -92,6 +92,18 @@ describe('MediaImportRecovery', () => {
     expect(api.listUnresolvedImportMedia).toHaveBeenCalledWith(7);
   });
 
+  it('shares one discovery request between panels that mount together (#451)', async () => {
+    // A phone renders the desktop layout, then the phone layout, each with a panel.
+    const unresolved = item({ originalFilename: 'grandma.jpg' });
+    const api = client({ listUnresolvedImportMedia: vi.fn().mockResolvedValue([unresolved]) });
+    getDataClient.mockResolvedValue({ gedcom: api });
+
+    render(<><MediaImportRecovery treeId={7} /><MediaImportRecovery treeId={7} /></>);
+
+    await waitFor(() => expect(screen.getAllByText('grandma.jpg')).toHaveLength(2));
+    expect(api.listUnresolvedImportMedia).toHaveBeenCalledTimes(1);
+  });
+
   it('recovers an initial archive when null tree scope resolves the default tree', async () => {
     const unresolved = item({ id: 7, importId: 'default-import', treeId: 42 });
     const api = client({
