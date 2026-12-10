@@ -127,13 +127,14 @@ interface AttachSourceSidebarProps {
     citationPicks?: CitationPickGroup[];
 }
 
+/** How many recently cited sources the add panel lists before "Show all". */
+const RECENT_PREVIEW = 3;
+
 type TypeFilter = 'All' | (typeof SOURCE_TYPES)[number];
 
 /** The sidebar's pages: the one-page list (#448), a new source, and Search records. */
 type SidebarView = 'main' | 'create' | 'search';
 
-/** How many of the tree's other sources the add panel lists before "Show all". */
-const ALL_SOURCES_PREVIEW = 6;
 
 const FIELD_LABEL = 'block text-xs font-semibold uppercase tracking-[0.08em] text-text-muted mb-1.5';
 const TEXT_LINK = 'inline-flex items-center gap-1.5 p-0 border-0 bg-transparent text-sm text-link hover:underline cursor-pointer focus-ring rounded-sm pointer-coarse:min-h-11';
@@ -288,12 +289,13 @@ export default function AttachSourceSidebar({
     }, [fetchSources]);
 
     const byType = (list: Source[]) => typeFilter === 'All' ? list : list.filter(s => s.Type === typeFilter);
-    const recent = q ? [] : byType(recentSources);
+    // A short recent group keeps New source and Search records in view; "Show all" lists the rest.
+    const recent = q ? [] : byType(recentSources).slice(0, showAllSources ? undefined : RECENT_PREVIEW);
     const recentIds = new Set(recent.map(s => s.Id));
     const rest = byType(sources).filter(s => !recentIds.has(s.Id));
-    // Before a search the panel stays short: the recent group and a few others, then "Show all".
+    // Before a search the panel stays short: the recent group, then "Show all" for the rest.
     const listingAll = q !== '' || showAllSources || recent.length === 0;
-    const others = listingAll ? rest : rest.slice(0, ALL_SOURCES_PREVIEW);
+    const others = listingAll ? rest : [];
     const hiddenCount = rest.length - others.length;
     const showTypeMenu = q !== '' || showAllSources;
 
@@ -642,7 +644,7 @@ export default function AttachSourceSidebar({
             <li key={c.Id} className="relative border-b border-border last:border-b-0 hover:bg-hover-surface">
                 <div className="flex items-start gap-3 px-4 py-3.5">
                     <span aria-hidden="true" className={NUMBER_CHIP}>{n}</span>
-                    <div className="min-w-0 flex-1 grid gap-1.5">
+                    <div className="min-w-0 flex-1 grid gap-1">
                         {/* The title is the row's control; its ::after stretches over the whole row. */}
                         <button
                             type="button"
@@ -804,7 +806,7 @@ export default function AttachSourceSidebar({
                             )}
                             {hiddenCount > 0 && (
                                 <button type="button" onClick={() => setShowAllSources(true)} className={cx(ROW, 'min-h-11 justify-center text-sm text-link')}>
-                                    {t('show_every_source', { count: rest.length })}
+                                    {t('show_every_source', { count: byType(sources).length })}
                                 </button>
                             )}
                         </>

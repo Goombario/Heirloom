@@ -61,7 +61,7 @@ export function CertaintySegments({ value, onChange, idPrefix = 'quay', labelled
               title={fullLabel}
               onClick={() => onChange(on ? '' : v)}
               className={[
-                'min-h-[30px] px-1 rounded-[6px] text-meta cursor-pointer select-none text-center border-0 focus-ring',
+                'min-h-[30px] px-0.5 rounded-[6px] text-xs cursor-pointer select-none text-center border-0 focus-ring',
                 'pointer-coarse:min-h-11',
                 on
                   ? 'bg-segment-on text-on-segment font-semibold'

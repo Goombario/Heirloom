@@ -186,6 +186,8 @@ describe('AttachSourceSidebar citation editor', () => {
 
         const recent = await screen.findByRole('group', { name: 'recently_cited' });
         expect(recent).toHaveTextContent('1901 Census, household 12');
+        expect(screen.queryByRole('group', { name: 'all_sources' })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'show_every_source' }));
         const all = screen.getByRole('group', { name: 'all_sources' });
         expect(all).toHaveTextContent('Fictional register');
         expect(all).not.toHaveTextContent('1901 Census');
@@ -287,7 +289,7 @@ describe('AttachSourceSidebar one-page layout (#448)', () => {
         expect(screen.getAllByRole('listitem')).toHaveLength(2);
     });
 
-    it('lists a few of the other sources under the recent ones, then all of them on request', async () => {
+    it('lists only the recent sources until all are asked for, then a type menu (#448)', async () => {
         const user = userEvent.setup();
         const many = Array.from({ length: 9 }, (_, i) => ({ Id: 100 + i, Title: `Fictional source ${i}`, Type: 'Other', Author: null, RepositoryName: null }));
         h.listSources.mockResolvedValue({ sources: many });
