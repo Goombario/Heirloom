@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -23,6 +23,8 @@ vi.mock('@/app/components/ProfileImage', () => ({
   default: ({ onSettled }: { onSettled?: () => void }) => { settlePortrait = onSettled; return <img alt="" />; },
 }));
 vi.mock('@/app/components/PersonAvatar', () => ({ default: () => <span /> }));
+const prefetchPerson = vi.fn();
+vi.mock('@/app/people/view/personCache', () => ({ prefetchPerson: (...args: unknown[]) => prefetchPerson(...args) }));
 
 const change = { Action: 'update', Changes: { fields: {} }, CreatedAt: '2026-11-12T10:00:00Z' };
 const anna: ResumedPerson = {
@@ -95,6 +97,16 @@ describe('DesktopHome (#53)', () => {
     expect(kase).toHaveTextContent('Sam Archivist · 2 hours ago');
     expect(kase).toHaveTextContent('“Found her in the 1900 census.”');
     expect(screen.getByRole('link', { name: /Full history/ })).toHaveAttribute('href', '/audit');
+  });
+
+  it('warms a recent person\'s page on hover or focus, so the click paints at once', () => {
+    prefetchPerson.mockClear();
+    wrap(<DesktopHome data={data} phase="ready" datesToCheck={7} duplicates={3} canEdit canRestore treeId={1} />);
+    const johan = screen.getByRole('link', { name: /Johan Lindqvist/ });
+    fireEvent.mouseEnter(johan);
+    expect(prefetchPerson).toHaveBeenLastCalledWith(2, 1);
+    fireEvent.focus(johan);
+    expect(prefetchPerson).toHaveBeenCalledTimes(2);
   });
 
   it('shows each place with its country and the rail foot line', () => {
