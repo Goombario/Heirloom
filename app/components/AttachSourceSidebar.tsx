@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useId, useRef } from 'react';
+import { useState, useEffect, useCallback, useId, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CitationFileField } from '@/app/components/citations/CitationFileField';
 import { useTree } from '@/app/contexts/TreeContext';
@@ -9,11 +9,11 @@ import type { FactTableValue } from '@/lib/db/fact-tables';
 import { errorToastKey } from '@/lib/utils/data-error';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { SourceFields, SourceFormState, emptySourceForm } from '@/app/components/SourceFields';
-import { Button, Badge, fieldClass, cx } from '@/app/components/ui';
-import { QUAY_LABEL_KEY, isQuayValue } from '@/lib/citations/quay';
+import { Button, Card, Select, ScrollArea, citeClass, fieldClass, cx } from '@/app/components/ui';
+import { isQuayValue } from '@/lib/citations/quay';
 import { CertaintySegments } from '@/app/components/citations/CertaintySegments';
-import { quayTone } from '@/app/components/citations/quayTone';
 import { CitationLink } from '@/app/components/citations/CitationLink';
+import type { SourceNumbers } from '@/app/components/citations/factDescriptors';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 import { SearchRecordsPanel } from '@/app/components/research/SearchRecordsPanel';
@@ -22,6 +22,8 @@ import type { FactKind } from '@/lib/research/fact-query';
 import { prefillType } from '@/lib/research/links';
 import type { SiteDefinition } from '@/lib/research/site';
 import { librarySourceHref } from '@/app/library/links';
+import { SOURCE_TYPES, SourceTypeIcon, sourceTypeLabel as typeLabelOf } from '@/app/library/sourceTypes';
+import { ChevronLeft, ChevronRight, Globe, LinkIcon, Plus, Search, X } from '@/lib/icons';
 
 interface Source {
     Id: number;
@@ -94,7 +96,13 @@ interface AttachSourceSidebarProps {
     /** Pass `null` in new-entity flows where the row hasn't been persisted yet. */
     factId: number | null;
     factLabel: string;
+    /** The fact's formatted date, shown in mono amber under the fact name in the header. */
+    factDate?: string;
+    /** The rest of the fact's value (its place), after the date. */
+    factDetail?: string;
     personName?: string;
+    /** The page's footnote numbers, so each citation carries its chip's number. */
+    sourceNumbers?: SourceNumbers;
     onClose: () => void;
     /** Called after a citation is successfully POSTed. Used in edit flows to refetch. */
     onAttached?: () => void;
@@ -103,7 +111,7 @@ interface AttachSourceSidebarProps {
     /** Citations already attached to this fact — seeds the Attached list before the self-fetch resolves. */
     existingCitations?: ExistingCitation[];
     /** Initial workspace state for direct add/edit entry points. */
-    initialView?: SidebarView;
+    initialView?: 'attached' | 'add' | 'editor' | 'search';
     initialCitationId?: number | null;
     /** Citation removal requires owner/edit; contributors may still add and edit evidence. */
     canDetach?: boolean;
@@ -119,21 +127,49 @@ interface AttachSourceSidebarProps {
     citationPicks?: CitationPickGroup[];
 }
 
-const SOURCE_TYPES = ['Census', 'Vital', 'Church', 'Newspaper', 'Oral', 'Document', 'Photo', 'Other'];
-const TYPE_FILTERS = ['All', ...SOURCE_TYPES];
+type TypeFilter = 'All' | (typeof SOURCE_TYPES)[number];
 
-type SidebarView = 'attached' | 'add' | 'editor' | 'search';
+/** The sidebar's pages: the one-page list (#448), a new source, and Search records. */
+type SidebarView = 'main' | 'create' | 'search';
 
+/** How many of the tree's other sources the add panel lists before "Show all". */
+const ALL_SOURCES_PREVIEW = 6;
+
+const FIELD_LABEL = 'block text-xs font-semibold uppercase tracking-[0.08em] text-text-muted mb-1.5';
+const TEXT_LINK = 'inline-flex items-center gap-1.5 p-0 border-0 bg-transparent text-sm text-link hover:underline cursor-pointer focus-ring rounded-sm pointer-coarse:min-h-11';
+/** A citation's number, drawn like the chip on the page; not a control here. */
+const NUMBER_CHIP = cx(citeClass(), 'shrink-0 ml-0 align-middle cursor-[inherit] hover:opacity-100 active:translate-y-0 active:shadow-[0_1px_0_var(--color-evidence-border)]');
+
+/** A white panel on the sidebar's parchment column. */
+function Panel({ className, children }: { className?: string; children: ReactNode }) {
+    return <Card pad={false} className={cx('overflow-hidden shadow-none', className)}>{children}</Card>;
+}
+
+/** The Library table's type tile (#765): a muted square with the type's glyph. */
+function TypeTile({ type, size = 30 }: { type: string | null; size?: number }) {
+    return (
+        <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-md bg-card-alt text-text-muted" style={{ width: size, height: size }}>
+            <SourceTypeIcon sourceType={type} size={16} strokeWidth={1.5} />
+        </span>
+    );
+}
+
+/**
+ * The citation sidebar for one fact (#448, option B): a navy record header, then on
+ * parchment the fact's citations ("Cited here", each opening its editor in place) and
+ * an "Add a source" panel whose pick turns into the new citation form. New source and
+ * Search records open from links in that panel, with a way back. No tab rows.
+ */
 export default function AttachSourceSidebar({
-    factTable, factId, factLabel, personName, onClose, onAttached, onPending, existingCitations,
+    factTable, factId, factLabel, factDate, factDetail, personName, sourceNumbers, onClose, onAttached, onPending, existingCitations,
     initialView, initialCitationId, canDetach = true, research = null, canCite = true, citationPicks,
 }: AttachSourceSidebarProps) {
     const t = useTranslations('library');
     const tr = useTranslations('research');
-    const sourceTypeLabel = (type: string) => t(`type_${type}`);
+    const tc = useTranslations('common');
+    const sourceTypeLabel = (type: string | null) => typeLabelOf(type, t);
     const { activeTreeId } = useTree();
     const isMobile = useIsMobile();
-    const tc = useTranslations('common');
     const { redirectIfUnauthorized } = useErrorToast();
     const isPending = onPending != null;
     const [error, setError] = useState<string | null>(null);
@@ -141,32 +177,30 @@ export default function AttachSourceSidebar({
     // Field ids, so each visible label names its control (#800, EV-8).
     const fieldId = useId();
 
-    // View state machine. Pending (new-entity) flows have no persisted citations to
-    // list/edit, so they open straight on Add-source and never show Attached/Editor.
     // A viewer can only search, so the sidebar opens on (and stays on) Search records.
+    // Pending (new-entity) flows have no persisted citations and no Search records.
     const [view, setView] = useState<SidebarView>(
-        !canCite ? 'search' : isPending ? 'add' : initialCitationId ? 'editor' : (initialView === 'search' && !research ? 'attached' : (initialView ?? 'attached')),
+        !canCite ? 'search' : (initialView === 'search' && research && !isPending && !initialCitationId) ? 'search' : 'main',
     );
-    const [addMode, setAddMode] = useState<'pick' | 'create'>('pick');
     const [editingId, setEditingId] = useState<number | null>(initialCitationId ?? null);
     const [citations, setCitations] = useState<ExistingCitation[]>(existingCitations ?? []);
 
     const [q, setQ] = useState('');
-    const [typeFilter, setTypeFilter] = useState('All');
+    const [typeFilter, setTypeFilter] = useState<TypeFilter>('All');
+    const [showAllSources, setShowAllSources] = useState(false);
     const [sources, setSources] = useState<Source[]>([]);
     // The tree's most recently cited sources, listed first until a search (#799).
     const [recentSources, setRecentSources] = useState<Source[]>([]);
     const [selected, setSelected] = useState<Source | null>(null);
-    // The quick pick the form was prefilled from, if any (#34).
-    const [pickedKey, setPickedKey] = useState<string | null>(null);
     const [page, setPage] = useState('');
     const [quay, setQuay] = useState('');
     const [dataText, setDataText] = useState('');
     const [url, setUrl] = useState('');
+    const [showLink, setShowLink] = useState(false);
     const [attaching, setAttaching] = useState(false);
     const [visible, setVisible] = useState(false);
 
-    // Create-new form state (full set of source fields per design doc §6.6)
+    // New source form state (full set of source fields per design doc §6.6)
     const [newSource, setNewSource] = useState<SourceFormState>(emptySourceForm);
     const [creating, setCreating] = useState(false);
     // "Found it, cite it" (#1029): the site the new source is being cited from, and the sites already cited.
@@ -178,8 +212,10 @@ export default function AttachSourceSidebar({
     const [editQuay, setEditQuay] = useState('');
     const [editDataText, setEditDataText] = useState('');
     const [editUrl, setEditUrl] = useState('');
+    const [editShowLink, setEditShowLink] = useState(false);
     const [savingEdit, setSavingEdit] = useState(false);
     const initialCitationHydrated = useRef<number | null>(null);
+    const editorRef = useRef<HTMLLIElement>(null);
 
     function showMutationError(errorValue: unknown, fallback: string) {
         if (redirectIfUnauthorized(errorValue)) return;
@@ -221,7 +257,10 @@ export default function AttachSourceSidebar({
         setEditQuay(citation.Quay ?? '');
         setEditDataText(citation.DataText ?? '');
         setEditUrl(citation.Url ?? '');
+        setEditShowLink(!!citation.Url);
         initialCitationHydrated.current = initialCitationId;
+        // A deep link opens on that citation: bring its editor into view.
+        requestAnimationFrame(() => editorRef.current?.scrollIntoView?.({ block: 'nearest' }));
     }, [citations, editingId, initialCitationId]);
 
     const fetchSources = useCallback(async () => {
@@ -251,14 +290,19 @@ export default function AttachSourceSidebar({
     const byType = (list: Source[]) => typeFilter === 'All' ? list : list.filter(s => s.Type === typeFilter);
     const recent = q ? [] : byType(recentSources);
     const recentIds = new Set(recent.map(s => s.Id));
-    const filtered = byType(sources).filter(s => !recentIds.has(s.Id));
+    const rest = byType(sources).filter(s => !recentIds.has(s.Id));
+    // Before a search the panel stays short: the recent group and a few others, then "Show all".
+    const listingAll = q !== '' || showAllSources || recent.length === 0;
+    const others = listingAll ? rest : rest.slice(0, ALL_SOURCES_PREVIEW);
+    const hiddenCount = rest.length - others.length;
+    const showTypeMenu = q !== '' || showAllSources;
 
     function resetAddForm() {
-        setSelected(null); setPickedKey(null); setPage(''); setQuay(''); setDataText(''); setUrl('');
+        setSelected(null); setPage(''); setQuay(''); setDataText(''); setUrl(''); setShowLink(false);
         setNewSource(emptySourceForm);
     }
 
-    // Found it, cite it: Add source › Create new, prefilled with only what the
+    // Found it, cite it: the New source page, prefilled with only what the
     // site settles, and the site's repository as the picker's Automatic choice.
     function startCite(site: SiteDefinition, kind: FactKind) {
         resetAddForm();
@@ -270,13 +314,25 @@ export default function AttachSourceSidebar({
             RepositoryName: site.repository.name,
         });
         setError(null);
-        setAddMode('create');
-        setView('add');
+        setView('create');
     }
 
     function leaveCite() {
         setCiteSite(null);
         resetAddForm();
+    }
+
+    function openNewSource() {
+        resetAddForm();
+        setEditingId(null);
+        setError(null);
+        setView('create');
+    }
+
+    function backToList() {
+        if (citeSite) leaveCite();
+        setError(null);
+        setView('main');
     }
 
     // A citation is saved. From a site search, go back to the search with that
@@ -318,7 +374,7 @@ export default function AttachSourceSidebar({
             await refreshCitations();
             // Adding evidence from an empty cite tag is a one-shot action. The
             // caller owns the tag and should close this workspace once the link
-            // has been persisted, rather than leaving the user on Attached.
+            // has been persisted.
             afterAttach();
         } catch (e) {
             showMutationError(e, t('attach_failed'));
@@ -387,8 +443,8 @@ export default function AttachSourceSidebar({
         setEditQuay(c.Quay ?? '');
         setEditDataText(c.DataText ?? '');
         setEditUrl(c.Url ?? '');
+        setEditShowLink(!!c.Url);
         setError(null);
-        setView('editor');
     }
 
     async function handleSaveEdit() {
@@ -401,9 +457,7 @@ export default function AttachSourceSidebar({
             onAttached?.();
             await refreshCitations();
             setEditingId(null);
-            // Editing from a citation preview is also a one-shot flow. Closing
-            // here prevents the parent refresh from returning the user to the
-            // stale Attached view after the save completes.
+            // Editing from a citation preview is also a one-shot flow, so close.
             handleClose();
         } catch (e) {
             showMutationError(e, t('attach_failed'));
@@ -420,7 +474,6 @@ export default function AttachSourceSidebar({
             onAttached?.();
             await refreshCitations();
             setEditingId(null);
-            setView('attached');
         } catch (e) {
             showMutationError(e, t('remove_failed'));
         }
@@ -440,393 +493,443 @@ export default function AttachSourceSidebar({
         return () => document.removeEventListener('keydown', onKey);
     }, [handleClose]);
 
-    const attachLabel = isPending ? t('queue_source') : t('attach_title');
-    // renderEditor falls back to the list until its citation has loaded; the title follows what shows.
-    const isEditing = view === 'editor' && citations.some(c => c.Id === editingId);
+    const attachLabel = isPending ? t('queue_source') : t('cite_this_source');
     const createLabel = isPending ? t('queue_new_source') : t('create_attach');
-    const topTabs: [SidebarView, string, number | undefined][] = [
-        ['attached', t('tab_attached'), citations.length],
-        ['add', t('tab_add_source'), undefined],
-        ...(research ? [['search', tr('tab'), undefined] as [SidebarView, string, undefined]] : []),
-    ];
 
-    const labelStyle = { fontSize: 10, textTransform: 'uppercase' as const, letterSpacing: '0.06em', display: 'block', marginBottom: 4, marginTop: 10 };
-    // Certainty (QUAY) + transcription — optional GEDCOM evidence fields shared by both add modes.
-    const evidenceFields = (
-        <>
-            <label htmlFor={`${fieldId}-record-link`} className="muted" style={labelStyle}>{t('field_record_link')}</label>
-            <input
-                id={`${fieldId}-record-link`}
-                type="url"
-                inputMode="url"
-                autoComplete="off"
-                value={url}
-                onChange={e => setUrl(e.target.value)}
-                className={fieldClass('sm')}
-                placeholder={t('ph_record_link')}
-            />
-            <div id={`${fieldId}-certainty`} className="muted" style={labelStyle}>{t('field_certainty')}</div>
-            <CertaintySegments value={quay} onChange={setQuay} idPrefix="add" labelledBy={`${fieldId}-certainty`} />
-            <label htmlFor={`${fieldId}-transcription`} className="muted" style={labelStyle}>{t('field_transcription')}</label>
-            <textarea
-                id={`${fieldId}-transcription`}
-                value={dataText}
-                onChange={e => setDataText(e.target.value)}
-                rows={2}
-                className={`${fieldClass('sm')} resize-y`}
-                placeholder={t('ph_transcription')}
-            />
-        </>
-    );
+    // Citations in footnote order, each with the number its chip shows on the page.
+    // Without the page's numbers (or before a new source has one), count from 1.
+    const numbersKnown = sourceNumbers != null && citations.every(c => sourceNumbers.has(c.SourceId));
+    const numbered = numbersKnown
+        ? [...citations].sort((a, b) => sourceNumbers.get(a.SourceId)! - sourceNumbers.get(b.SourceId)!).map(c => ({ c, n: sourceNumbers.get(c.SourceId)! }))
+        : citations.map((c, i) => ({ c, n: i + 1 }));
+    const adding = selected != null || view === 'create';
 
-    // Certainty chip for the Attached list — colour + text label (colour-blind safe).
-    function CertaintyChip({ q }: { q?: string | null }) {
-        if (!q || !isQuayValue(q)) return null;
+    function sourceLine(...parts: (string | null | undefined)[]) {
+        return parts.filter(Boolean).join(' · ');
+    }
+
+    function certainty(value?: string | null) {
+        if (!value || !isQuayValue(value)) return null;
         return (
-            <Badge tone={quayTone(q)} className="text-xs py-[1px] px-1.5">
-                {t(QUAY_LABEL_KEY[q])}
-            </Badge>
+            <span className="inline-flex items-center gap-1.5 text-meta font-medium text-text-secondary">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                {t(`certainty_short_${value}`)}
+            </span>
         );
     }
 
+    const linkField = (id: string, value: string, onChange: (v: string) => void, autoFocus: boolean) => (
+        <div>
+            <label htmlFor={id} className={FIELD_LABEL}>{t('field_record_link')}</label>
+            <input
+                id={id}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                autoFocus={autoFocus}
+                value={value}
+                onChange={e => onChange(e.target.value)}
+                className={fieldClass()}
+                placeholder={t('ph_record_link')}
+            />
+        </div>
+    );
+
+    // Citation detail, certainty and transcription: the evidence fields every form shares.
+    function evidenceFields(prefix: string, values: { page: string; quay: string; dataText: string }, set: {
+        page: (v: string) => void; quay: (v: string) => void; dataText: (v: string) => void;
+    }) {
+        return (
+            <>
+                <div>
+                    <label htmlFor={`${fieldId}-${prefix}-page`} className={FIELD_LABEL}>{t('citation_detail')}</label>
+                    <input
+                        id={`${fieldId}-${prefix}-page`}
+                        type="text"
+                        value={values.page}
+                        onChange={e => set.page(e.target.value)}
+                        className={fieldClass()}
+                        placeholder={t('ph_page_optional')}
+                    />
+                </div>
+                <div>
+                    <div id={`${fieldId}-${prefix}-certainty`} className={FIELD_LABEL}>{t('field_certainty')}</div>
+                    <CertaintySegments value={values.quay} onChange={set.quay} idPrefix={`${fieldId}-${prefix}`} labelledBy={`${fieldId}-${prefix}-certainty`} neutral />
+                </div>
+                <div>
+                    <label htmlFor={`${fieldId}-${prefix}-transcription`} className={FIELD_LABEL}>{t('field_transcription')}</label>
+                    <textarea
+                        id={`${fieldId}-${prefix}-transcription`}
+                        value={values.dataText}
+                        onChange={e => set.dataText(e.target.value)}
+                        rows={3}
+                        className={cx(fieldClass(), 'serif italic resize-y')}
+                        placeholder={t('ph_transcription')}
+                    />
+                </div>
+            </>
+        );
+    }
+
+    // A section of the column: its eyebrow, then its panel.
+    // A plain function, not a component: a component declared here would remount its
+    // fields on every render and drop the caret.
+    function section(label: ReactNode, labelId: string, children: ReactNode) {
+        return (
+            <section className="grid gap-2" aria-labelledby={labelId}>
+                <h3 id={labelId} className="eyebrow m-0">{label}</h3>
+                {children}
+            </section>
+        );
+    }
+
+    // ---- Cited here ----
+    function renderCitedRow({ c, n }: { c: ExistingCitation; n: number }) {
+        const title = c.sourceTitle ?? t('untitled_source');
+        if (c.Id === editingId) {
+            return (
+                <li key={c.Id} ref={editorRef} className="border-b border-border last:border-b-0 shadow-[inset_3px_0_0_var(--color-hero-bg)]">
+                    <div className="flex items-start gap-3 px-4 pt-3.5 pb-2.5">
+                        <span aria-hidden="true" className={NUMBER_CHIP}>{n}</span>
+                        <div className="min-w-0 flex-1 grid gap-1">
+                            <h4 className="serif text-md leading-snug font-semibold text-text m-0">{title}</h4>
+                            <div className="text-meta text-text-muted">
+                                {sourceLine(sourceTypeLabel(c.sourceType ?? null), c.sourceRepo)}
+                                {(c.sourceType || c.sourceRepo) && ' · '}
+                                <a href={librarySourceHref(c.SourceId)} className="text-link hover:underline">{t('open_in_library')}</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="grid gap-3 pl-[46px] pr-4 pb-4 pt-1">
+                        {evidenceFields('edit', { page: editPage, quay: editQuay, dataText: editDataText }, { page: setEditPage, quay: setEditQuay, dataText: setEditDataText })}
+                        {editShowLink && linkField(`${fieldId}-edit-record-link`, editUrl, setEditUrl, !c.Url)}
+                        {/* The citation's own file (#47): attached and removed at once, not on Save. */}
+                        <CitationFileField
+                            citationId={c.Id}
+                            treeId={activeTreeId}
+                            page={editPage}
+                            canEdit
+                            targetName={title}
+                            hideEmptyLabel
+                            leading={!editShowLink && (
+                                <Button variant="outline" size="sm" icon={<LinkIcon size={14} aria-hidden="true" />} onClick={() => setEditShowLink(true)}>
+                                    {t('add_link')}
+                                </Button>
+                            )}
+                        />
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                            {canDetach ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => handleDetach(c.Id)}
+                                    className="border-error/40 text-error"
+                                >
+                                    {t('detach')}
+                                </Button>
+                            ) : <span />}
+                            <div className="flex gap-2">
+                                <Button variant="outline" onClick={() => setEditingId(null)}>{t('cancel')}</Button>
+                                <Button variant="primary" onClick={handleSaveEdit} disabled={savingEdit}>
+                                    {savingEdit ? t('saving') : t('save')}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            );
+        }
+        return (
+            <li key={c.Id} className="relative border-b border-border last:border-b-0 hover:bg-hover-surface">
+                <div className="flex items-start gap-3 px-4 py-3.5">
+                    <span aria-hidden="true" className={NUMBER_CHIP}>{n}</span>
+                    <div className="min-w-0 flex-1 grid gap-1.5">
+                        {/* The title is the row's control; its ::after stretches over the whole row. */}
+                        <button
+                            type="button"
+                            aria-expanded={false}
+                            onClick={() => openEditor(c)}
+                            className="serif text-md leading-snug font-semibold text-text text-left p-0 border-0 bg-transparent cursor-pointer focus-ring rounded-sm after:absolute after:inset-0 after:content-['']"
+                        >
+                            {title}
+                        </button>
+                        <div className="text-meta text-text-muted">{sourceLine(sourceTypeLabel(c.sourceType ?? null), c.sourceRepo, c.Page)}</div>
+                        {(isQuayValue(c.Quay ?? '') || c.Url) && (
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                {certainty(c.Quay)}
+                                {/* Above the row's stretched button, so the link stays its own target. */}
+                                {c.Url && <CitationLink url={c.Url} label={t('open_record')} className="relative z-[1]" />}
+                            </div>
+                        )}
+                        {c.DataText && (
+                            <blockquote className="serif text-sm italic leading-relaxed text-text-secondary border-0 border-l-2 border-solid border-evidence-border bg-card-alt m-0 mt-0.5 py-1.5 px-2.5 line-clamp-3">
+                                {c.DataText}
+                            </blockquote>
+                        )}
+                    </div>
+                    <ChevronRight size={16} aria-hidden="true" className="shrink-0 self-center text-text-muted" />
+                </div>
+            </li>
+        );
+    }
+
+    function renderCitedHere() {
+        if (isPending || numbered.length === 0) return null;
+        const label = t('cited_here', { count: numbered.length });
+        if (adding) {
+            // While a citation is being added, the list shrinks to its chips.
+            return (
+                section(label, `${fieldId}-cited`, <>
+                    <Panel className="flex items-center gap-1.5 px-3.5 py-2.5">
+                        {numbered.map(({ c, n }) => <span key={c.Id} aria-hidden="true" className={NUMBER_CHIP}>{n}</span>)}
+                        <span className="ml-1.5 min-w-0 truncate text-meta text-text-muted">
+                            {numbered.map(({ c }) => c.sourceTitle ?? t('untitled_source')).join(', ')}
+                        </span>
+                    </Panel>
+                </>)
+            );
+        }
+        return (
+            section(label, `${fieldId}-cited`, <>
+                <Panel>
+                    <ul className="list-none m-0 p-0">
+                        {numbered.map(renderCitedRow)}
+                    </ul>
+                </Panel>
+            </>)
+        );
+    }
+
+    // ---- Add a source ----
     // A citation to copy: its source, with the form prefilled from it (#34).
     function choosePick(pick: CitationPick) {
+        setEditingId(null);
         setSelected({ Id: pick.sourceId, Title: pick.sourceTitle, Type: pick.sourceType, Author: null, RepositoryName: pick.sourceRepo });
-        setPickedKey(pick.key);
         setPage(pick.page ?? '');
         setQuay(pick.quay ?? '');
         setDataText(pick.dataText ?? '');
         setUrl(pick.url ?? '');
+        setShowLink(!!pick.url);
     }
 
+    function chooseSource(s: Source) {
+        setEditingId(null);
+        setSelected(s);
+    }
+
+    const ROW = 'flex w-full items-center gap-3 text-left px-3.5 py-2.5 min-h-[52px] border-0 border-b border-solid border-border bg-transparent cursor-pointer hover:bg-hover-surface focus-ring-inset';
+
     function renderPickOption(pick: CitationPick) {
-        const detail = [pick.context, pick.page].filter(Boolean).join(' · ');
         return (
-            <button
-                key={pick.key}
-                type="button"
-                aria-pressed={pickedKey === pick.key}
-                onClick={() => choosePick(pick)}
-                className="text-left py-2.5 px-3.5 min-h-11 w-full border-0 border-b border-solid border-border cursor-pointer focus-ring-inset"
-                style={{ background: pickedKey === pick.key ? 'var(--surface-2)' : 'transparent' }}
-            >
-                <div className="flex items-center gap-1.5 mb-0.5">
-                    <Badge className="text-xs">{sourceTypeLabel(pick.sourceType ?? 'Document')}</Badge>
-                    <span className="font-medium text-sm truncate text-text">{pick.sourceTitle ?? t('untitled_source')}</span>
-                </div>
-                {detail && <div className="muted text-xs truncate">{detail}</div>}
+            <button key={pick.key} type="button" aria-pressed={false} onClick={() => choosePick(pick)} className={ROW}>
+                <TypeTile type={pick.sourceType} />
+                <span className="min-w-0 flex-1 grid gap-0.5">
+                    <span className="truncate text-base font-medium text-text">{pick.sourceTitle ?? t('untitled_source')}</span>
+                    <span className="truncate text-meta text-text-muted">{sourceLine(pick.context, pick.page) || sourceTypeLabel(pick.sourceType)}</span>
+                </span>
+            </button>
+        );
+    }
+
+    function renderSourceOption(s: Source) {
+        return (
+            <button key={s.Id} type="button" aria-pressed={false} onClick={() => chooseSource(s)} className={ROW}>
+                <TypeTile type={s.Type} />
+                <span className="min-w-0 flex-1 grid gap-0.5">
+                    <span className="truncate text-base font-medium text-text">{s.Title ?? t('untitled_source')}</span>
+                    <span className="truncate text-meta text-text-muted">{sourceLine(sourceTypeLabel(s.Type), s.Author, s.RepositoryName)}</span>
+                </span>
             </button>
         );
     }
 
     const pickGroups = !q ? (citationPicks ?? []).filter(g => g.picks.length > 0) : [];
 
-    // One row in the Add-source list (search results, or the recent and all-sources groups).
-    function renderSourceOption(s: Source) {
+    function renderAddPanel() {
+        const typeOptions: TypeFilter[] = ['All', ...SOURCE_TYPES];
         return (
-            <button
-                key={s.Id}
-                type="button"
-                aria-pressed={pickedKey == null && selected?.Id === s.Id}
-                onClick={() => { setPickedKey(null); setSelected(s); }}
-                className="text-left py-2.5 px-3.5 min-h-11"
-                style={{
-                    width: '100%',
-                    background: pickedKey == null && selected?.Id === s.Id ? 'var(--surface-2)' : 'transparent',
-                    border: 'none', borderBottom: '1px solid var(--border)', cursor: 'pointer',
-                }}
-            >
-                <div className="flex items-center gap-1.5 mb-0.5">
-                    <Badge className="text-xs">{sourceTypeLabel(s.Type ?? 'Document')}</Badge>
-                    <span className="font-medium text-sm truncate" style={{ color: 'var(--text)' }}>
-                        {s.Title ?? t('untitled_source')}
-                    </span>
-                </div>
-                {(s.Author || s.RepositoryName) && (
-                    <div className="muted text-xs truncate">
-                        {[s.Author, s.RepositoryName].filter(Boolean).join(' · ')}
+            section(t('add_a_source'), `${fieldId}-add`, <>
+                <Panel>
+                    <div className="flex items-center gap-2 p-3 border-0 border-b border-solid border-border">
+                        <div className="relative min-w-0 flex-1">
+                            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-text-muted" />
+                            <input
+                                type="search"
+                                aria-label={t('find_in_library')}
+                                placeholder={t('find_in_library')}
+                                autoFocus={initialView === 'add' && !initialCitationId}
+                                value={q}
+                                onChange={e => setQ(e.target.value)}
+                                className={cx(fieldClass(), 'pl-[34px]')}
+                            />
+                        </div>
+                        {showTypeMenu && (
+                            <Select<TypeFilter>
+                                label={t('filter_type')}
+                                ariaLabel={t('filter_type')}
+                                valueLabel={typeFilter === 'All' ? t('filter_all_types') : sourceTypeLabel(typeFilter)}
+                                options={typeOptions.map(f => ({ key: f, value: f, label: f === 'All' ? t('filter_all_types') : sourceTypeLabel(f) }))}
+                                isSelected={v => v === typeFilter}
+                                onSelect={setTypeFilter}
+                                triggerClassName="min-h-9"
+                                // The menu opens leftwards: the panel sits against the sidebar's right edge.
+                                className="shrink-0 [&>div:last-child]:left-auto [&>div:last-child]:right-0"
+                            />
+                        )}
                     </div>
-                )}
+                    {pickGroups.map(g => (
+                        <div key={g.id} role="group" aria-labelledby={`attach-pick-${g.id}`}>
+                            <div id={`attach-pick-${g.id}`} className="eyebrow pt-3 pb-1 px-3.5">{g.label}</div>
+                            {g.picks.map(renderPickOption)}
+                        </div>
+                    ))}
+                    {recent.length === 0 && others.length === 0 ? (
+                        <div className="text-sm text-text-muted py-5 px-4 text-center border-0 border-b border-solid border-border">
+                            {t('no_sources_found')}
+                        </div>
+                    ) : (
+                        <>
+                            {recent.length > 0 && (
+                                <div role="group" aria-labelledby="attach-recent-heading">
+                                    <div id="attach-recent-heading" className="eyebrow pt-3 pb-1 px-3.5">{t('recently_cited')}</div>
+                                    {recent.map(renderSourceOption)}
+                                </div>
+                            )}
+                            {others.length > 0 && (
+                                <div role={recent.length > 0 ? 'group' : undefined} aria-labelledby={recent.length > 0 ? 'attach-all-heading' : undefined}>
+                                    {recent.length > 0 && (
+                                        <div id="attach-all-heading" className="eyebrow pt-3 pb-1 px-3.5">{t('all_sources')}</div>
+                                    )}
+                                    {others.map(renderSourceOption)}
+                                </div>
+                            )}
+                            {hiddenCount > 0 && (
+                                <button type="button" onClick={() => setShowAllSources(true)} className={cx(ROW, 'min-h-11 justify-center text-sm text-link')}>
+                                    {t('show_every_source', { count: rest.length })}
+                                </button>
+                            )}
+                        </>
+                    )}
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 px-3.5 py-3">
+                        <button type="button" onClick={openNewSource} className={TEXT_LINK}>
+                            <Plus size={15} aria-hidden="true" />{t('new_source_link')}
+                        </button>
+                        {research && !isPending && (
+                            <button type="button" onClick={() => { setEditingId(null); setView('search'); }} className={TEXT_LINK}>
+                                <Globe size={15} aria-hidden="true" />{t('search_records_online')}
+                            </button>
+                        )}
+                    </div>
+                </Panel>
+            </>)
+        );
+    }
+
+    function renderNewCitation() {
+        if (!selected) return null;
+        return (
+            section(t('new_citation'), `${fieldId}-new`, <>
+                <Panel className="grid gap-3.5 p-4">
+                    <div className="flex items-center gap-3 pb-3.5 border-0 border-b border-solid border-border">
+                        <TypeTile type={selected.Type} size={36} />
+                        <div className="min-w-0 flex-1">
+                            <div className="serif text-md leading-snug font-semibold text-text">{selected.Title ?? t('untitled_source')}</div>
+                            <div className="text-meta text-text-muted mt-0.5">{sourceLine(sourceTypeLabel(selected.Type), selected.RepositoryName)}</div>
+                        </div>
+                        <button type="button" onClick={resetAddForm} className={TEXT_LINK}>{t('change_source')}</button>
+                    </div>
+                    {evidenceFields('add', { page, quay, dataText }, { page: setPage, quay: setQuay, dataText: setDataText })}
+                    {showLink ? linkField(`${fieldId}-record-link`, url, setUrl, !url) : (
+                        <button type="button" onClick={() => setShowLink(true)} className={cx(TEXT_LINK, 'self-start text-text-secondary')}>
+                            <Plus size={14} aria-hidden="true" />{t('add_link')}
+                        </button>
+                    )}
+                </Panel>
+            </>)
+        );
+    }
+
+    function footer(primary: ReactNode) {
+        return (
+            <div className="flex items-center justify-end gap-2 px-4 py-3 border-0 border-t border-solid border-border bg-card shrink-0">
+                <Button variant="outline" onClick={handleClose}>{t('cancel')}</Button>
+                {primary}
+            </div>
+        );
+    }
+
+    function backLink(label: string, onClick: () => void) {
+        return (
+            <button type="button" onClick={onClick} className={cx(TEXT_LINK, 'self-start')}>
+                <ChevronLeft size={15} aria-hidden="true" />{label}
             </button>
         );
     }
 
-    // ---- Attached view ----
-    function renderAttached() {
-        if (citations.length === 0) {
-            return (
-                <div className="flex-1 overflow-auto flex flex-col items-center justify-center text-center py-8 px-4 gap-3">
-                    <div className="muted text-sm">{t('no_sources_empty')}</div>
-                    <div className="flex flex-wrap justify-center gap-2">
-                        <Button variant="primary" onClick={() => setView('add')} className="pointer-coarse:min-h-11 text-meta py-1.5 px-3.5">{t('tab_add_source')}</Button>
-                        {research && <Button variant="outline" onClick={() => setView('search')} className="pointer-coarse:min-h-11 text-meta py-1.5 px-3.5">{tr('tab')}</Button>}
-                    </div>
-                </div>
-            );
-        }
+    function renderMain() {
         return (
             <>
-                <div className="flex-1 overflow-auto flex flex-col p-3 gap-2">
-                    {citations.map(c => (
-                        <div key={c.Id} className="flex flex-col rounded-[10px]" style={{ border: '1px solid var(--border)', background: 'var(--card)' }}>
-                        <button
-                            onClick={() => openEditor(c)}
-                            className="flex items-center text-left rounded-[10px] py-[11px] px-[13px] gap-2.5 min-h-11"
-                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', width: '100%' }}
-                        >
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5 mb-1">
-                                    <Badge className="text-xs">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
-                                    <span className="text-sm font-medium truncate" style={{ color: 'var(--text)' }}>
-                                        {c.sourceTitle ?? t('untitled_source')}
-                                    </span>
-                                </div>
-                                <div className="muted text-xs flex items-center gap-1.5">
-                                    {c.Page && <span>{c.Page}</span>}
-                                    <CertaintyChip q={c.Quay} />
-                                </div>
-                                {c.DataText && (
-                                    <div className="muted serif text-xs italic truncate mt-[3px]">
-                                        &ldquo;{c.DataText}&rdquo;
-                                    </div>
-                                )}
-                            </div>
-                            <span aria-hidden className="text-md" style={{ color: 'var(--text-muted)' }}>›</span>
-                        </button>
-                        {/* A sibling of the row button: a link can't sit inside a button. */}
-                        {c.Url && <CitationLink url={c.Url} className="mx-[13px] mb-[11px] -mt-1 self-start pointer-coarse:min-h-11" />}
-                        </div>
-                    ))}
-                </div>
-                <div className="muted text-xs py-2.5 px-4 shrink-0" style={{ borderTop: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                    {t('count_summary', { count: citations.length })}
-                </div>
-            </>
-        );
-    }
-
-    // ---- Editor view ----
-    function renderEditor() {
-        const c = citations.find(x => x.Id === editingId);
-        if (!c) return renderAttached();
-        const idx = citations.findIndex(x => x.Id === c.Id) + 1;
-        return (
-            <>
-                <div className="flex items-center py-[13px] px-4 gap-[9px] shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <button onClick={() => { setEditingId(null); setView('attached'); }} className="inline-flex items-center gap-1.5 text-sm font-semibold pointer-coarse:min-h-11" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)', padding: 0 }}>
-                        <span aria-hidden className="text-md">‹</span>{t('all_sources')}
-                    </button>
-                    <span className="muted text-meta">· {t('source_of', { index: idx, total: citations.length })}</span>
-                </div>
-                <div className="flex-1 overflow-auto p-4">
-                    <div className="rounded-[12px] py-[13px] px-3.5 mb-[18px]" style={{ border: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                        <div className="mb-[7px]">
-                            <Badge className="text-xs">{sourceTypeLabel(c.sourceType ?? 'Document')}</Badge>
-                        </div>
-                        <div className="serif text-md font-semibold mb-1" style={{ lineHeight: 1.2 }}>{c.sourceTitle ?? t('untitled_source')}</div>
-                        <div className="muted text-meta mb-2.5">{c.sourceRepo || t('no_repository')}</div>
-                        <a href={librarySourceHref(c.SourceId)} className="text-meta pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:min-h-11">
-                            {t('open_in_library')}
-                        </a>
+                <ScrollArea className="flex-1 min-h-0 bg-column">
+                    <div className="grid gap-4 p-4">
+                        {renderCitedHere()}
+                        {selected ? renderNewCitation() : renderAddPanel()}
                     </div>
-                    <label htmlFor={`${fieldId}-edit-page`} className="muted" style={{ ...labelStyle, marginTop: 0 }}>{t('citation_detail')}</label>
-                    <input
-                        id={`${fieldId}-edit-page`}
-                        type="text"
-                        value={editPage}
-                        onChange={e => setEditPage(e.target.value)}
-                        className={fieldClass('sm')}
-                        placeholder={t('ph_page_optional')}
-                    />
-                    <label htmlFor={`${fieldId}-edit-record-link`} className="muted" style={labelStyle}>{t('field_record_link')}</label>
-                    <input
-                        id={`${fieldId}-edit-record-link`}
-                        type="url"
-                        inputMode="url"
-                        autoComplete="off"
-                        value={editUrl}
-                        onChange={e => setEditUrl(e.target.value)}
-                        className={fieldClass('sm')}
-                        placeholder={t('ph_record_link')}
-                    />
-                    <div id={`${fieldId}-edit-certainty`} className="muted" style={labelStyle}>{t('field_certainty')}</div>
-                    <CertaintySegments value={editQuay} onChange={setEditQuay} idPrefix="edit" labelledBy={`${fieldId}-edit-certainty`} />
-                    <label htmlFor={`${fieldId}-edit-transcription`} className="muted" style={labelStyle}>{t('field_transcription')}</label>
-                    <textarea
-                        id={`${fieldId}-edit-transcription`}
-                        value={editDataText}
-                        onChange={e => setEditDataText(e.target.value)}
-                        rows={4}
-                        className={`${fieldClass('sm')} resize-y`}
-                        placeholder={t('ph_transcription')}
-                    />
-                    {/* The citation's own file (#47): attached and removed at once, not on Save. */}
-                    <CitationFileField
-                        citationId={c.Id}
-                        treeId={activeTreeId}
-                        page={editPage}
-                        canEdit
-                        targetName={c.sourceTitle ?? t('untitled_source')}
-                        className="mt-3.5"
-                    />
-                </div>
-                <div className="flex items-center justify-between py-3 px-4 shrink-0" style={{ borderTop: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                    {canDetach ? (
-                        <Button
-                            variant="outline"
-                            onClick={() => handleDetach(c.Id)}
-                            className="pointer-coarse:min-h-11 text-meta py-[5px] px-[11px] border-error/40"
-                            style={{ color: 'var(--color-error)' }}
-                            title={t('detach')}
-                        >
-                            {t('detach')}
-                        </Button>
-                    ) : <span />}
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => { setEditingId(null); setView('attached'); }} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">{t('cancel')}</Button>
-                        <Button variant="primary" onClick={handleSaveEdit} disabled={savingEdit} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">
-                            {savingEdit ? t('saving') : t('save')}
-                        </Button>
-                    </div>
-                </div>
-            </>
-        );
-    }
-
-    // ---- Add-source view (Pick / Create sub-tabs) ----
-    function renderAdd() {
-        return (
-            <>
-                {citeSite && (
-                    <div className="flex items-center py-2.5 px-4 gap-[9px] shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
-                        <button onClick={() => { leaveCite(); setView('search'); }} className="inline-flex items-center gap-1.5 text-sm font-semibold pointer-coarse:min-h-11" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text)', padding: 0 }}>
-                            <span aria-hidden className="text-md">‹</span>{tr('back_to_search')}
-                        </button>
-                        <span className="muted text-meta min-w-0 truncate">· {tr('cite_from', { site: citeSite.site.name })}</span>
-                    </div>
+                </ScrollArea>
+                {selected && footer(
+                    <Button variant="primary" onClick={handleAttach} disabled={attaching}>
+                        {attaching ? t('attaching') : attachLabel}
+                    </Button>,
                 )}
-                <div className="flex gap-[18px] py-0 px-4 shrink-0" style={{ background: 'var(--card-alt)', borderBottom: '1px solid var(--border)' }}>
-                    {(['pick', 'create'] as const).map(m => (
-                        <button
-                            key={m}
-                            onClick={() => setAddMode(m)}
-                            className={`pt-2 px-0.5 pb-[7px] text-meta mb-[-1px] pointer-coarse:min-h-11 ${addMode === m ? 'font-semibold' : 'font-medium'}`}
-                            style={{
-                                background: 'none', border: 'none', borderBottom: addMode === m ? '2px solid var(--text)' : '2px solid transparent',
-                                cursor: 'pointer', color: addMode === m ? 'var(--text)' : 'var(--text-muted)',
-                            }}
-                        >
-                            {m === 'pick' ? t('subtab_pick') : t('subtab_create')}
-                        </button>
-                    ))}
-                </div>
-                {addMode === 'pick' ? (
-                    <>
-                        <div className="py-2.5 px-3 shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
-                            <input
-                                type="text"
-                                placeholder={t('search_sources_short')}
-                                value={q}
-                                onChange={e => setQ(e.target.value)}
-                                className={`${fieldClass('sm')} mb-2`}
-                            />
-                            <div className="flex flex-wrap gap-1">
-                                {TYPE_FILTERS.map(f => (
-                                    <button
-                                        key={f}
-                                        onClick={() => setTypeFilter(f)}
-                                        className={cx(
-                                            'inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-xs font-medium whitespace-nowrap cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3 pointer-coarse:text-sm',
-                                            typeFilter === f
-                                                ? 'bg-info-bg text-info-text'
-                                                : 'bg-transparent border border-border text-text-secondary',
-                                        )}
-                                    >
-                                        {f === 'All' ? t('filter_all_types') : sourceTypeLabel(f)}
-                                    </button>
-                                ))}
+            </>
+        );
+    }
+
+    function renderCreate() {
+        return (
+            <>
+                <ScrollArea className="flex-1 min-h-0 bg-column">
+                    <div className="grid gap-4 p-4">
+                        {citeSite
+                            ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                {backLink(tr('back_to_search'), () => { leaveCite(); setView('search'); })}
+                                <span className="text-meta text-text-muted min-w-0 truncate">{tr('cite_from', { site: citeSite.site.name })}</span>
                             </div>
-                        </div>
-                        <div className="flex-1 overflow-auto">
-                            {pickGroups.map(g => (
-                                <div key={g.id} role="group" aria-labelledby={`attach-pick-${g.id}`}>
-                                    <div id={`attach-pick-${g.id}`} className="eyebrow pt-2.5 pb-1 px-3.5">{g.label}</div>
-                                    {g.picks.map(renderPickOption)}
-                                </div>
-                            ))}
-                            {recent.length === 0 && filtered.length === 0 ? (
-                                <div className="muted py-6 px-4 text-center text-sm">
-                                    {t('no_sources_found')}
-                                </div>
-                            ) : (
-                                <>
-                                    {recent.length > 0 && (
-                                        <div role="group" aria-labelledby="attach-recent-heading">
-                                            <div id="attach-recent-heading" className="eyebrow pt-2.5 pb-1 px-3.5">{t('recently_cited')}</div>
-                                            {recent.map(renderSourceOption)}
-                                        </div>
-                                    )}
-                                    {filtered.length > 0 && (
-                                        <div role={recent.length > 0 ? 'group' : undefined} aria-labelledby={recent.length > 0 ? 'attach-all-heading' : undefined}>
-                                            {recent.length > 0 && (
-                                                <div id="attach-all-heading" className="eyebrow pt-3 pb-1 px-3.5">{t('all_sources')}</div>
-                                            )}
-                                            {filtered.map(renderSourceOption)}
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                        {selected && (
-                            <div className="py-3 px-3.5 shrink-0" style={{ borderTop: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                                <div className="muted uppercase text-xs tracking-[0.06em] font-semibold mb-[9px]">
-                                    {t('new_citation_for', { title: selected.Title ?? t('untitled_source') })}
-                                </div>
-                                <label htmlFor={`${fieldId}-page`} className="muted" style={{ ...labelStyle, marginTop: 0 }}>{t('citation_detail')}</label>
-                                <input
-                                    id={`${fieldId}-page`}
-                                    type="text"
-                                    placeholder={t('ph_page_optional')}
-                                    value={page}
-                                    onChange={e => setPage(e.target.value)}
-                                    className={fieldClass('sm')}
+                            : backLink(t('back_to_sources'), backToList)}
+                        {renderCitedHere()}
+                        {section(t('new_source_link'), `${fieldId}-create`, <>
+                            <Panel className="grid gap-3 p-4">
+                                <SourceFields
+                                    value={newSource}
+                                    onChange={patch => setNewSource(prev => ({ ...prev, ...patch }))}
+                                    idPrefix="attach-create"
+                                    treeId={activeTreeId}
+                                    compact
+                                    automaticRepository={citeSite?.site.repository.name}
                                 />
-                                {evidenceFields}
-                                <div className="flex justify-end gap-1.5 mt-3">
-                                    <Button variant="outline" onClick={handleClose} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">{t('cancel')}</Button>
-                                    <Button variant="primary" onClick={handleAttach} disabled={attaching} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">
-                                        {attaching ? t('attaching') : attachLabel}
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="flex-1 overflow-auto flex flex-col p-4 gap-3">
-                        <SourceFields
-                            value={newSource}
-                            onChange={patch => setNewSource(prev => ({ ...prev, ...patch }))}
-                            idPrefix="attach-create"
-                            treeId={activeTreeId}
-                            compact
-                            automaticRepository={citeSite?.site.repository.name}
-                        />
-                        <div>
-                            <label htmlFor={`${fieldId}-page`} className="muted uppercase block text-xs tracking-[0.06em] mb-1">{t('citation_detail')}</label>
-                            <input id={`${fieldId}-page`} type="text" value={page} onChange={e => setPage(e.target.value)} className={fieldClass('sm')} placeholder={t('ph_page_optional')} />
-                            {evidenceFields}
-                        </div>
-                        <div className="flex justify-end gap-1.5 mt-1">
-                            <Button variant="outline" onClick={handleClose} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">{t('cancel')}</Button>
-                            <Button variant="primary" onClick={handleCreate} disabled={creating || !newSource.Title.trim()} className="pointer-coarse:min-h-11 text-meta py-[5px] px-3">
-                                {creating ? t('creating') : createLabel}
-                            </Button>
-                        </div>
+                            </Panel>
+                        </>)}
+                        {section(t('new_citation'), `${fieldId}-create-cite`, <>
+                            <Panel className="grid gap-3.5 p-4">
+                                {evidenceFields('create', { page, quay, dataText }, { page: setPage, quay: setQuay, dataText: setDataText })}
+                                {showLink ? linkField(`${fieldId}-record-link`, url, setUrl, !url) : (
+                                    <button type="button" onClick={() => setShowLink(true)} className={cx(TEXT_LINK, 'self-start text-text-secondary')}>
+                                        <Plus size={14} aria-hidden="true" />{t('add_link')}
+                                    </button>
+                                )}
+                            </Panel>
+                        </>)}
                     </div>
+                </ScrollArea>
+                {footer(
+                    <Button variant="primary" onClick={handleCreate} disabled={creating || !newSource.Title.trim()}>
+                        {creating ? t('creating') : createLabel}
+                    </Button>,
                 )}
             </>
         );
     }
+
+    const eyebrow = personName ? t('evidence_for_name', { name: personName }) : t('evidence_for');
+    const factLine = factDate || factDetail;
 
     return (
         <>
@@ -847,72 +950,56 @@ export default function AttachSourceSidebar({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="attach-source-title"
-                className="flex flex-col shadow-[-4px_0_24px_rgba(0,0,0,0.14)] outline-none"
+                aria-describedby="attach-source-eyebrow"
+                className="flex flex-col bg-column shadow-[-6px_0_28px_rgba(0,0,0,0.16)] outline-none"
                 style={{
                     position: 'fixed', top: 0, right: 0, bottom: 0, left: isMobile ? 0 : 'auto',
-                    width: isMobile ? '100%' : 384, maxWidth: '100vw',
-                    background: 'var(--card)',
+                    width: isMobile ? '100%' : 400, maxWidth: '100vw',
                     zIndex: 50,
                     transform: visible ? 'translateX(0)' : 'translateX(100%)',
                     transition: 'transform 0.28s cubic-bezier(0.4,0,0.2,1)',
                 }}
             >
-                {/* Header */}
-                <div className="pt-4 px-4 pb-3 shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <div className="flex justify-between items-start mb-1">
-                        <div id="attach-source-title" className="text-md font-semibold" style={{ color: 'var(--text)' }}>{isEditing ? t('edit_citation') : canCite ? t('attach_title') : tr('tab')}</div>
-                        <button onClick={handleClose} aria-label={t('cancel')} title={t('cancel')} className="text-lg py-0 px-0.5 pointer-coarse:grid pointer-coarse:place-items-center pointer-coarse:w-11 pointer-coarse:h-11 pointer-coarse:-my-3 pointer-coarse:-mr-3" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1 }}>×</button>
+                {/* Header: a small navy record hero (#448) */}
+                <header className="dark-island flex items-start gap-2 pt-[18px] pb-[18px] pl-5 pr-3 shrink-0 bg-[color:var(--color-hero-bg)]">
+                    <div className="min-w-0 flex-1 grid gap-[5px]">
+                        <div id="attach-source-eyebrow" className="eyebrow text-text-secondary break-words">{eyebrow}</div>
+                        <h2 id="attach-source-title" className="serif text-xl leading-tight font-semibold text-text m-0 break-words">{factLabel}</h2>
+                        {factLine && (
+                            <div className="text-sm text-text-secondary">
+                                {factDate && <span className="date-mono">{factDate}</span>}
+                                {factDate && factDetail && ' · '}
+                                {factDetail}
+                            </div>
+                        )}
                     </div>
-                    <div className="muted text-meta">
-                        {personName && <><strong style={{ color: 'var(--text)' }}>{personName}</strong> · </>}
-                        <em>{factLabel}</em>
-                    </div>
-                </div>
+                    <button type="button" onClick={handleClose} aria-label={tc('close')} title={tc('close')}
+                        className="grid place-items-center w-8 h-8 shrink-0 rounded-btn text-text-secondary hover:text-text hover:bg-surface-2 cursor-pointer focus-ring pointer-coarse:w-11 pointer-coarse:h-11">
+                        <X className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </button>
+                </header>
 
                 {/* Inline error banner */}
                 {error && (
-                    <div
-                        role="alert"
-                        className="text-sm py-2.5 px-4 shrink-0"
-                        style={{ background: 'var(--color-error-bg, #fee2e2)', color: 'var(--color-error, #b91c1c)', borderBottom: '1px solid var(--border)' }}
-                    >
+                    <div role="alert" className="text-sm py-2.5 px-4 shrink-0 bg-error-bg text-error border-0 border-b border-solid border-border">
                         {error}
-                    </div>
-                )}
-
-                {/* Top tabs — hidden in the editor, in pending (new-entity) mode and for a viewer */}
-                {!isPending && canCite && view !== 'editor' && (
-                    <div className="flex shrink-0" style={{ borderBottom: '1px solid var(--border)', background: 'var(--card-alt)' }}>
-                        {topTabs.map(([id, label, count]) => (
-                            <button
-                                key={id}
-                                onClick={() => { if (citeSite) leaveCite(); setView(id); }}
-                                className={`flex-1 pt-[11px] px-2 pb-2.5 text-sm min-h-11 ${view === id ? 'font-semibold' : 'font-medium'}`}
-                                style={{
-                                    background: 'transparent', border: 'none', cursor: 'pointer',
-                                    borderBottom: view === id ? '2px solid var(--text)' : '2px solid transparent',
-                                    color: view === id ? 'var(--text)' : 'var(--text-muted)',
-                                }}
-                            >
-                                {label}{count !== undefined && <span className="muted font-normal"> ({count})</span>}
-                            </button>
-                        ))}
                     </div>
                 )}
 
                 {/* Body */}
                 <div className="flex-1 min-h-0 flex flex-col">
-                    {view === 'editor' ? renderEditor() : view === 'attached' ? renderAttached() : view === 'add' ? renderAdd() : null}
-                    {/* Kept mounted, so edited details and opened sites survive a trip to another tab. */}
+                    {view === 'main' ? renderMain() : view === 'create' ? renderCreate() : null}
+                    {/* Kept mounted, so edited details and opened sites survive a trip back to the list. */}
                     {research && (
-                        <div hidden={view !== 'search'} className="flex-1 min-h-0 overflow-auto">
+                        <ScrollArea hidden={view !== 'search'} className="flex-1 min-h-0 bg-column">
+                            {canCite && <div className="px-4 pt-4">{backLink(t('back_to_sources'), backToList)}</div>}
                             <SearchRecordsPanel
                                 subject={research}
                                 canCite={canCite && !isPending}
                                 cited={cited}
                                 onFound={startCite}
                             />
-                        </div>
+                        </ScrollArea>
                     )}
                 </div>
             </div>

@@ -26,14 +26,55 @@ interface Props {
   idPrefix?: string;
   /** Id of the visible label naming the group; without it the group names itself. */
   labelledBy?: string;
+  /**
+   * The neutral look (#448): a hairline track whose selected segment takes the
+   * ink fill, like Sex and Status in Add person. Without it, each level keeps
+   * its own colour.
+   */
+  neutral?: boolean;
 }
 
 /**
  * Certainty (GEDCOM QUAY) picker — colour AND text label so it stays legible for
  * colour-blind users. Clicking the active segment clears it back to unset.
  */
-export function CertaintySegments({ value, onChange, idPrefix = 'quay', labelledBy }: Props) {
+export function CertaintySegments({ value, onChange, idPrefix = 'quay', labelledBy, neutral = false }: Props) {
   const t = useTranslations('library');
+  if (neutral) {
+    return (
+      <div
+        role="radiogroup"
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : t('field_certainty')}
+        className="grid grid-cols-4 gap-0.5 p-[3px] rounded-btn border border-border bg-card">
+        {QUAY_VALUES.map((v) => {
+          const on = value === v;
+          const fullLabel = t(QUAY_LABEL_KEY[v]);
+          return (
+            <button
+              key={v}
+              type="button"
+              id={`${idPrefix}-${v}`}
+              role="radio"
+              aria-checked={on}
+              aria-label={fullLabel}
+              title={fullLabel}
+              onClick={() => onChange(on ? '' : v)}
+              className={[
+                'min-h-[30px] px-1 rounded-[6px] text-meta cursor-pointer select-none text-center border-0 focus-ring',
+                'pointer-coarse:min-h-11',
+                on
+                  ? 'bg-segment-on text-on-segment font-semibold'
+                  : 'bg-transparent text-text-secondary font-medium hover:bg-hover-surface',
+              ].join(' ')}
+            >
+              {t(QUAY_SHORT_KEY[v])}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div
       role="radiogroup"
