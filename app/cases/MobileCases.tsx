@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchCase } from '@/app/cases/view/caseCache';
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -107,7 +109,7 @@ export function MobileCases(p: MobileCasesProps) {
                                 <span>{tm('recent_activity')}</span>
                             </div>
                             <ul className="m-0 p-0 list-none">
-                                {p.visible.map((c, i) => <CaseRow key={c.Id} c={c} divided={i > 0} />)}
+                                {p.visible.map((c, i) => <CaseRow key={c.Id} c={c} divided={i > 0} treeId={p.treeId} />)}
                             </ul>
                         </>
                     )}
@@ -117,7 +119,7 @@ export function MobileCases(p: MobileCasesProps) {
                                 <span className="flex justify-between">{t('closed_recently')}<span className="font-mono normal-case tracking-normal">{p.counts.closed}</span></span>
                             </MobileListDivider>
                             <ul className="m-0 p-0 list-none">
-                                {p.closedRecent.map((c, i) => <CaseRow key={c.Id} c={c} divided={i > 0} />)}
+                                {p.closedRecent.map((c, i) => <CaseRow key={c.Id} c={c} divided={i > 0} treeId={p.treeId} />)}
                             </ul>
                         </section>
                     )}
@@ -146,14 +148,14 @@ export function MobileCases(p: MobileCasesProps) {
     );
 }
 
-function CaseRow({ c, divided }: { c: CaseWithRelations; divided: boolean }) {
+function CaseRow({ c, divided, treeId }: { c: CaseWithRelations; divided: boolean; treeId: number | null }) {
     const t = useTranslations('cases');
     const { activityTime } = useTimestamp();
     const closed = c.Status === 'closed';
     const conclusion = closed && c.latestComment?.Kind === 'conclusion' ? c.latestComment.Body : null;
     return (
         <li className={divided ? 'border-t border-border' : undefined}>
-            <Link href={`/cases/view?id=${c.Id}`}
+            <Link href={`/cases/view?id=${c.Id}`} {...intentProps(() => prefetchCase(c.Id, treeId))}
                 className="flex items-start gap-3 min-h-[60px] px-4 py-[11px] no-underline text-inherit active:bg-surface-2 focus-ring-inset">
                 <span className="flex-1 min-w-0 grid gap-0.5">
                     <span className="serif text-md font-semibold leading-snug text-text line-clamp-2">

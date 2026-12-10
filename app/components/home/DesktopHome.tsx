@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchCase } from '@/app/cases/view/caseCache';
 import StorageNotice from '@/app/components/backup/StorageNotice';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -170,7 +171,7 @@ export function DesktopHome({ data, phase, settingUp = false, datesToCheck, dupl
             {/* The person page's cream sheet behind the main column (#131). */}
             <DetailBody divided sheet rail={rail}>
                 <RecentlyEdited people={data?.recentPeople ?? []} treeId={treeId} canEdit={canEdit} loading={phase === 'loading'} />
-                <Research cases={data?.openCases ?? []} loading={phase === 'loading'} canEdit={canEdit} />
+                <Research cases={data?.openCases ?? []} loading={phase === 'loading'} canEdit={canEdit} treeId={treeId} />
             </DetailBody>
         </div>
     );
@@ -328,7 +329,7 @@ function RecentlyEdited({ people, treeId, canEdit, loading }: { people: RecentPe
     );
 }
 
-function Research({ cases, loading, canEdit }: { cases: OpenCase[]; loading: boolean; canEdit: boolean }) {
+function Research({ cases, loading, canEdit, treeId }: { cases: OpenCase[]; loading: boolean; canEdit: boolean; treeId: number | null }) {
     const t = useTranslations('home');
     const { activityTime } = useTimestamp();
     return (
@@ -342,7 +343,7 @@ function Research({ cases, loading, canEdit }: { cases: OpenCase[]; loading: boo
                 <ul className="rows-enter m-0 grid list-none p-0">
                     {cases.map((c) => (
                         <li key={c.Id}>
-                            <GuardedLink href={`/cases/view?id=${c.Id}`}
+                            <GuardedLink href={`/cases/view?id=${c.Id}`} {...intentProps(() => prefetchCase(c.Id, treeId))}
                                 className="grid gap-1.5 border-t border-border-light px-2 py-3.5 text-text no-underline transition-colors hover:bg-hover-surface focus-ring">
                                 <span className="serif text-md font-semibold">{c.Title}</span>
                                 {c.LastComment ? (

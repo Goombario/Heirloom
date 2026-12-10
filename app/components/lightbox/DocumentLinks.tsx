@@ -95,7 +95,7 @@ function useLinkRow() {
     const tm = useTranslations('ownerMedia');
     const tp = useTranslations('places');
     const tc = useTranslations('common');
-    return (owner: MediaLinkOwner): { name: string; detail: ReactNode; href: string; source: boolean; warm?: { person: number } | { family: number } } => {
+    return (owner: MediaLinkOwner): { name: string; detail: ReactNode; href: string; source: boolean; warm?: { person: number } | { family: number } | { source: number } } => {
         const factLabel = owner.OwnerFact === 'Birth' ? tm('fact_birth')
             : owner.OwnerFact === 'Death' ? tm('fact_death')
             : owner.OwnerFact === 'Marriage' ? tm('fact_marriage')
@@ -105,7 +105,7 @@ function useLinkRow() {
         );
         switch (owner.OwnerTable) {
             case 'Sources':
-                return { name: owner.SourceTitle || t('link_source'), detail: t('link_source'), href: librarySourceHref(owner.OwnerId), source: true };
+                return { name: owner.SourceTitle || t('link_source'), detail: t('link_source'), href: librarySourceHref(owner.OwnerId), source: true, warm: { source: owner.OwnerId } };
             case 'Citation':
                 // A citation's file (#47) names its source, with the page it cites.
                 return {
@@ -113,6 +113,7 @@ function useLinkRow() {
                     detail: owner.CitationPage ? <>{t('link_citation')} · {owner.CitationPage}</> : t('link_citation'),
                     href: owner.CitationSourceId != null ? librarySourceHref(owner.CitationSourceId) : '#',
                     source: true,
+                    warm: owner.CitationSourceId != null ? { source: owner.CitationSourceId } : undefined,
                 };
             case 'Families': {
                 const partner2 = displayFullName({ FirstName: owner.Partner2FirstName, LastName: owner.Partner2LastName });

@@ -55,6 +55,7 @@ vi.mock('@/app/components/useErrorToast', () => ({
 // Import AFTER mocks are set up
 import { useLibrarySources } from '@/app/library/useLibrarySources';
 import { useSourceEditor } from '@/app/library/useSourceEditor';
+import { dataCache } from '@/lib/data/cache';
 import { emptySourceForm } from '@/app/components/SourceFields';
 
 // ---- Fixtures -----------------------------------------------------------
@@ -307,6 +308,8 @@ const FIXTURE_CITED_BY: CitedByRow[] = [
 
 describe('useSourceEditor', () => {
   beforeEach(() => {
+    // Sources are cached across opens; each test starts from a cold cache.
+    dataCache.clear();
     getSourceMock.mockResolvedValue(FIXTURE_SOURCE_DETAIL);
     citedByMock.mockResolvedValue(FIXTURE_CITED_BY);
     createSourceMock.mockResolvedValue({ ...FIXTURE_SOURCE_DETAIL, Id: 100 });
@@ -639,5 +642,37 @@ describe('useSourceEditor', () => {
     const { result } = renderHook(() => useSourceEditor(null, 99));
     act(() => result.current.setForm({ Title: 'New Source' }));
     expect(result.current.isDirty).toBe(true);
+  });
+});
+
+describe('useSourceEditor cache', () => {
+  beforeEach(() => {
+    dataCache.clear();
+    getSourceMock.mockReset().mockResolvedValue(FIXTURE_SOURCE_DETAIL);
+    citedByMock.mockReset().mockResolvedValue(FIXTURE_CITED_BY);
+  });
+
+  it('opens a source read earlier with no loading state, then refreshes it', async () => {
+    const first = renderHook(() => useSourceEditor(FIXTURE_SOURCE_DETAIL.Id, null));
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+
+    const again = renderHook(() => useSourceEditor(FIXTURE_SOURCE_DETAIL.Id, null));
+    expect(again.result.current.loading).toBe(false);
+    expect(again.result.current.source?.Title).toBe(FIXTURE_SOURCE_DETAIL.Title);
+    await waitFor(() => expect(getSourceMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps what the reader typed when the refresh finds nothing changed', async () => {
+    const first = renderHook(() => useSourceEditor(FIXTURE_SOURCE_DETAIL.Id, null));
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+
+    let finish!: (s: typeof FIXTURE_SOURCE_DETAIL) => void;
+    getSourceMock.mockReturnValueOnce(new Promise((r) => { finish = r; }));
+    const again = renderHook(() => useSourceEditor(FIXTURE_SOURCE_DETAIL.Id, null));
+    act(() => { again.result.current.setForm({ Title: 'Typed' }); });
+    await act(async () => { finish(FIXTURE_SOURCE_DETAIL); });
+    expect(again.result.current.form.Title).toBe('Typed');
   });
 });

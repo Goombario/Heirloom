@@ -1,5 +1,6 @@
 'use client';
 
+import { getCachedCase, loadCase } from './caseCache';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -55,8 +56,11 @@ export function useCaseDetail(options?: { forceDraft?: boolean }) {
     const tCommon = useTranslations('common');
     const { redirectIfUnauthorized } = useErrorToast();
 
-    const [caseData, setCaseData] = useState<CaseWithRelations | null>(null);
-    const [loading, setLoading] = useState(true);
+    // A case warmed by a hover, or seen earlier this session, paints at once (no
+    // skeleton) and is refreshed in the background by fetchCase.
+    const [seed] = useState(() => (startedAsDraft || !paramId ? undefined : getCachedCase(paramId, activeTreeId)));
+    const [caseData, setCaseData] = useState<CaseWithRelations | null>(seed ?? null);
+    const [loading, setLoading] = useState(!seed);
     const [saving, setSaving] = useState(false);
     const [fetchError, setFetchError] = useState<string | null>(null);
     // A missing case renders RecordNotFound; it never falls back to the list (#697).
@@ -65,13 +69,13 @@ export function useCaseDetail(options?: { forceDraft?: boolean }) {
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
     // Edit state
-    const [titleValue, setTitleValue] = useState('');
-    const [descValue, setDescValue] = useState('');
-    const [statusValue, setStatusValue] = useState('in_progress');
+    const [titleValue, setTitleValue] = useState(seed?.Title ?? '');
+    const [descValue, setDescValue] = useState(seed?.Description ?? '');
+    const [statusValue, setStatusValue] = useState(seed?.Status ?? 'in_progress');
     const [tagInput, setTagInput] = useState('');
 
     // People picker (PersonPicker value state, kept in sync with caseData)
-    const [casePeople, setCasePeople] = useState<PersonResult[]>([]);
+    const [casePeople, setCasePeople] = useState<PersonResult[]>(() => (seed ? toPersonResults(seed.people) : []));
 
     // Citations — attach a library Source via the shared sidebar
     const [showAttachSource, setShowAttachSource] = useState(false);
@@ -142,10 +146,7 @@ export function useCaseDetail(options?: { forceDraft?: boolean }) {
             return;
         }
         if (currentUserId === null) return;
-        try {
-            const client = await getDataClient();
-            const c = await client.cases.get(Number(id), activeTreeId);
-            if (fetchGeneration.current !== generation) return;
+        const apply = (c: CaseWithRelations) => {
             setCaseData(c);
             setFetchError(null);
             setNotFound(false);
@@ -157,6 +158,18 @@ export function useCaseDetail(options?: { forceDraft?: boolean }) {
                 setDescValue(c.Description ?? '');
             }
             setStatusValue(c.Status);
+        };
+        // Cache first: another case opened on this same route paints at once
+        // instead of showing the last one until its read lands.
+        const cached = getCachedCase(id, activeTreeId);
+        if (cached) {
+            apply(cached);
+            setLoading(false);
+        }
+        try {
+            const c = await loadCase(Number(id), activeTreeId);
+            if (fetchGeneration.current !== generation) return;
+            apply(c);
         } catch (err) {
             if (fetchGeneration.current !== generation) return;
             if (redirectIfUnauthorized(err)) return;

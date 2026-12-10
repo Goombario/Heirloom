@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchSource } from '@/app/library/sourceCache';
 import { createContext, useContext, type ComponentProps } from 'react';
 import GuardedLink from '@/app/components/GuardedLink';
 import { intentProps } from '@/app/components/intent';
@@ -12,7 +13,7 @@ export const LightboxTreeContext = createContext<number | null>(null);
 type LightboxLinkProps = Omit<ComponentProps<typeof GuardedLink>, 'href'> & {
     href: string;
     /** The record the link opens, warmed on hover, focus or touch. */
-    warm?: { person: number } | { family: number };
+    warm?: { person: number } | { family: number } | { source: number };
 };
 
 /**
@@ -26,7 +27,8 @@ export function LightboxLink({ href, warm, onMouseEnter, onMouseLeave, onFocus, 
     const intent = warm
         ? intentProps(() => {
             if ('person' in warm) prefetchPerson(warm.person, treeId);
-            else prefetchFamily(warm.family, treeId);
+            else if ('family' in warm) prefetchFamily(warm.family, treeId);
+            else prefetchSource(warm.source, treeId);
         })
         : null;
     return (

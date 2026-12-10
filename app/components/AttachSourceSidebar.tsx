@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchSource } from '@/app/library/sourceCache';
 import { useState, useEffect, useCallback, useId, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CitationFileField } from '@/app/components/citations/CitationFileField';
@@ -599,7 +601,7 @@ export default function AttachSourceSidebar({
                             <div className="text-meta text-text-muted">
                                 {sourceLine(sourceTypeLabel(c.sourceType ?? null), c.sourceRepo)}
                                 {(c.sourceType || c.sourceRepo) && ' · '}
-                                <GuardedLink href={librarySourceHref(c.SourceId)} className="text-link hover:underline">{t('open_in_library')}</GuardedLink>
+                                <GuardedLink href={librarySourceHref(c.SourceId)} {...intentProps(() => prefetchSource(c.SourceId, activeTreeId))} className="text-link hover:underline">{t('open_in_library')}</GuardedLink>
                             </div>
                         </div>
                     </div>
