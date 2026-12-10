@@ -10,6 +10,7 @@ import { createSourceService } from '@/lib/services/sources';
 import { createCitationService } from '@/lib/services/citations';
 import { addCommentService, createCaseService } from '@/lib/services/cases';
 import { getDashboardService } from '@/lib/services/dashboard';
+import { addLeadService, changeLeadService } from '@/lib/services/case-workspace';
 import { getPersonNextSteps } from '@/lib/db/queries/home';
 
 vi.mock('@/lib/db/connection', async () => await import('@/lib/db/connection.pglite'));
@@ -90,6 +91,30 @@ describe('desktop home data (#53)', () => {
     expect(dash.openCases[0]).toMatchObject({ LastComment: 'Found her in the 1900 census.', LastCommentAuthor: 'Sam Archivist', LastCommentUserId: USER_ID });
     expect(dash.openCases[0].LastCommentAt).toBeTruthy();
     expect(dash.resumedPerson?.nextSteps.total).toBeGreaterThanOrEqual(0);
+  });
+
+  it("returns a logged lead line's kind and lead, and a settle's note over its logged line (#440)", async () => {
+    const scope = { requestedTreeId: treeId, requestedOwnerId: null, currentUserId: USER_ID };
+    const open = async (title: string) => {
+      const k = await createCaseService({ ...ctx(), body: { Title: title } });
+      await query('UPDATE "Cases" SET "Status" = \'in_progress\' WHERE "Id" = $1', [k.Id]);
+      return k.Id;
+    };
+    const plain = await open('Settled without a note');
+    const plainLead = (await addLeadService({ caseId: plain, ...scope, body: { question: 'Who were Anna’s parents?' } })).id!;
+    await changeLeadService({ caseId: plain, leadId: plainLead, ...scope, body: { action: 'settle' } });
+    const noted = await open('Settled with a note');
+    const notedLead = (await addLeadService({ caseId: noted, ...scope, body: { question: 'Where was she baptised?' } })).id!;
+    // The note is written in the same transaction, so it shares the logged line's time.
+    await changeLeadService({ caseId: noted, leadId: notedLead, ...scope, body: { action: 'settle', note: 'The register names the parish.' } });
+
+    const dash = await getDashboardService(ctx());
+    expect(dash.openCases.find((c) => c.Id === plain)).toMatchObject({
+      LastComment: 'settled', LastCommentKind: 'lead', LastCommentLeadId: plainLead, LastCommentLead: 'Who were Anna’s parents?',
+    });
+    expect(dash.openCases.find((c) => c.Id === noted)).toMatchObject({
+      LastComment: 'The register names the parish.', LastCommentKind: null, LastCommentLeadId: null, LastCommentLead: null,
+    });
   });
 
   it('shows the person the tree opens at when no person was edited (#127)', async () => {

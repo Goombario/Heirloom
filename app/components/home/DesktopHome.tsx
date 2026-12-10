@@ -13,6 +13,7 @@ import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
 import type { LoadPhase } from '@/app/components/useLoadPhase';
 import { SettingUpLine } from './SettingUpLine';
+import { loggedEntryText } from '@/app/cases/view/case-detail-helpers';
 import type { CardPerson, DashboardData, OpenCase, RecentPerson, ResumedPerson } from '@/lib/data/types';
 import type { NextStep } from '@/lib/db/queries/home';
 import { EVENT_TYPES, getEventDisplayType } from '@/lib/db/schema';
@@ -322,8 +323,24 @@ function RecentlyEdited({ people, treeId, canEdit, loading }: { people: RecentPe
     );
 }
 
+/**
+ * The case card's last journal line. A researcher's note shows as a quote; a line
+ * the app logged (a status change, a lead settled…) stores a code, so it reads as
+ * the journal shows it, e.g. Settled lead: “Who were Ada’s parents?” (#440).
+ */
+function lastCommentLine(c: OpenCase, tCases: (key: string, values?: Record<string, string>) => string): ReactNode {
+    const logged = c.LastCommentKind
+        ? loggedEntryText({ Kind: c.LastCommentKind, Body: c.LastComment ?? '', leadIds: c.LastCommentLeadId != null ? [c.LastCommentLeadId] : [] },
+            tCases, () => c.LastCommentLead)
+        : null;
+    return logged
+        ? <span className="text-sm text-text-secondary line-clamp-2">{logged}</span>
+        : <span className="serif italic text-sm text-text-secondary line-clamp-2">“{c.LastComment}”</span>;
+}
+
 function Research({ cases, loading, canEdit }: { cases: OpenCase[]; loading: boolean; canEdit: boolean }) {
     const t = useTranslations('home');
+    const tCases = useTranslations('cases');
     const { activityTime } = useTimestamp();
     return (
         <section aria-labelledby="home-research">
@@ -348,7 +365,7 @@ function Research({ cases, loading, canEdit }: { cases: OpenCase[]; loading: boo
                                             <span className="text-meta text-text-muted">
                                                 {t('comment_by', { name: c.LastCommentAuthor ?? t('someone'), time: c.LastCommentAt ? activityTime(c.LastCommentAt) : '' })}
                                             </span>
-                                            <span className="serif italic text-sm text-text-secondary line-clamp-2">“{c.LastComment}”</span>
+                                            {lastCommentLine(c, tCases)}
                                         </span>
                                     </span>
                                 ) : (

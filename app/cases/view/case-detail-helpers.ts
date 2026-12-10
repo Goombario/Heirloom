@@ -54,7 +54,7 @@ export function caseCitationAsCitation(c: CaseCitation): Citation {
  * line names its lead ("Settled lead: “Who were Ada’s parents?”").
  */
 export function loggedEntryText(
-    c: CaseComment,
+    c: Pick<CaseComment, 'Kind' | 'Body' | 'leadIds'>,
     t: (key: string, values?: Record<string, string>) => string,
     /** A lead's question by id; a lead line names the lead it is about when it resolves. */
     leadName?: (id: number) => string | null | undefined,
