@@ -68,6 +68,12 @@ beforeEach(() => {
 });
 
 describe('PostgreSQL pool lifecycle', () => {
+  it('turns JIT off for its connections (#436)', async () => {
+    const { query } = await freshConnection();
+    await query('SELECT 1');
+    expect(FakePool.instances[0].config.options).toBe('-c jit=off');
+  });
+
   it('reads int8 as a number, as PGlite does (#868)', async () => {
     const { query } = await freshConnection();
     await query('SELECT 1');

@@ -14,6 +14,7 @@ import { primaryPhotoJoin } from './media-tags';
 import { likeContains } from './like-pattern';
 import { liveChildLinkSql } from '@/lib/db/queries/live-owner';
 import { childRelationshipsOf, type ChildRelationshipInput, type ChildRelationships } from '@/lib/child-relationship';
+import { sortableYearSql } from '@/lib/db/queries/sortable-year';
 
 /**
  * Get all families in a specific tree
@@ -107,7 +108,7 @@ export async function getAllFamiliesWithSpouses(treeId: number): Promise<FamilyW
                    COUNT(*)::int AS child_count,
                    COUNT(*) FILTER (
                        WHERE cp."BirthDate" IS NOT NULL AND cp."DeathDate" IS NOT NULL
-                         AND "SortableYear"(cp."DeathDate") - "SortableYear"(cp."BirthDate") < 18
+                         AND ${sortableYearSql('cp."DeathDate"')} - ${sortableYearSql('cp."BirthDate"')} < 18
                    )::int AS young_death_count
               FROM "FamilyPerson" fp
               -- Inner join: a deleted child's stranded link doesn't count (#881).
@@ -183,7 +184,7 @@ export async function getAllFamiliesWithSpouses(treeId: number): Promise<FamilyW
             -- and qualifiers compare chronologically rather than lexically, and a
             -- phrase date — which has no year at all — sinks to the end instead of
             -- being ordered by a digit run inside its prose. Id breaks ties.
-            ORDER BY "SortableYear"(ev."Date") DESC NULLS LAST, ev."Id" DESC
+            ORDER BY ${sortableYearSql('ev."Date"')} DESC NULLS LAST, ev."Id" DESC
             LIMIT 1
         ) ee ON true
         ${primaryPhotoJoin('p1', 'r."TreeId"', 'p1m')}
@@ -764,7 +765,7 @@ export async function getFamilyEndDates(treeId: number): Promise<Map<number, str
            FROM "Events" ev
           WHERE ev."TreeId" = $1 AND ev."FamilyId" IS NOT NULL
             AND ev."Type" IN ('DIV', 'ANUL') AND ev."Date" IS NOT NULL
-          ORDER BY ev."FamilyId", "SortableYear"(ev."Date") ASC NULLS LAST, ev."Id"`,
+          ORDER BY ev."FamilyId", ${sortableYearSql('ev."Date"')} ASC NULLS LAST, ev."Id"`,
         [treeId]
     );
     return new Map((result.rows as { FamilyId: number; Date: string }[]).map((r) => [r.FamilyId, r.Date]));

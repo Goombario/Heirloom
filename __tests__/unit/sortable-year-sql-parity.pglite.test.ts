@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
 import { sortableYear } from '@/lib/date-utils';
+import { sortableYearSql } from '@/lib/db/queries/sortable-year';
 
 vi.mock('@/lib/db/connection', async () => await import('@/lib/db/connection.pglite'));
 
@@ -61,6 +62,23 @@ describe('SortableYear: SQL mirrors TypeScript', () => {
     const r = await query('SELECT "SortableYear"($1) AS fast, "SortableYearFull"($1) AS full', [value]);
     const row = r.rows[0] as { fast: number | null; full: number | null };
     expect(row.fast).toBe(row.full);
+  });
+
+  // #436: the call-site ISO shortcut must give the function's answer on every
+  // value, ISO or not, so swapping one for the other changes no result.
+  const ISO_CASES = [
+    '1850-03-11', '1850-03', '2024-12-31', '1000-01-01', '9999-99-99',
+    '0870-03-11', '870-03-11', ' 1850-03-11', '1850-03-11 ', '1850-3-11', '1850-03-11-01', '1850/03/11',
+  ];
+  it.each([...CASES, ...ISO_CASES])('the ISO shortcut agrees with "SortableYear" on %j', async (value) => {
+    const r = await query(`SELECT ${sortableYearSql('d')} AS fast, "SortableYear"(d) AS fn FROM (SELECT $1::text AS d) t`, [value]);
+    const row = r.rows[0] as { fast: number | null; fn: number | null };
+    expect(row.fast).toBe(row.fn);
+  });
+
+  it('the ISO shortcut returns null for a NULL date', async () => {
+    const r = await query(`SELECT ${sortableYearSql('d')} AS y FROM (SELECT NULL::text AS d) t`);
+    expect((r.rows[0] as { y: number | null }).y).toBeNull();
   });
 
   it('returns null for a NULL date', async () => {

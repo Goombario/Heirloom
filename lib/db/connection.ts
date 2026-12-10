@@ -39,6 +39,11 @@ function getPool(): Pool {
         const created = new Pool({
             connectionString,
             types: poolTypes,
+            // No JIT: Postgres compiled the large list and tree queries on every
+            // call, which cost more than running them (1.4 s of a 1.43 s people
+            // search on a 10,000-person tree, #436). These queries are many short
+            // per-row lookups, which JIT does not speed up.
+            options: '-c jit=off',
             max: 20,
             idleTimeoutMillis: 30000,
             // 2000 was too tight to survive a blip: every checkout failed at once and
