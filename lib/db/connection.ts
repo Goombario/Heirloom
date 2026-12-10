@@ -24,6 +24,17 @@ const poolTypes = {
             : types.getTypeParser(oid, format as 'text')) as typeof types.getTypeParser,
 };
 
+/**
+ * Most connections the pool opens. 20 was far more than one family's server
+ * uses at once, and each open connection is a Postgres process of its own: a
+ * burst of requests opened all 20 and took Postgres from about 30 MB to 220 MB
+ * until they idled out (#451). `DATABASE_POOL_MAX` overrides the default of 8.
+ */
+function poolMax(): number {
+    const n = Number(process.env.DATABASE_POOL_MAX);
+    return Number.isInteger(n) && n >= 1 ? n : 8;
+}
+
 // Singleton connection pool
 let pool: Pool | null = null;
 let schemaInitialized = false;
@@ -44,7 +55,7 @@ function getPool(): Pool {
             // search on a 10,000-person tree, #436). These queries are many short
             // per-row lookups, which JIT does not speed up.
             options: '-c jit=off',
-            max: 20,
+            max: poolMax(),
             idleTimeoutMillis: 30000,
             // 2000 was too tight to survive a blip: every checkout failed at once and
             // every route 500'd together (2026-07-27). A slow connect is worth waiting

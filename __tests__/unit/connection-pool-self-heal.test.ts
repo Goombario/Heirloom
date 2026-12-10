@@ -68,6 +68,20 @@ beforeEach(() => {
 });
 
 describe('PostgreSQL pool lifecycle', () => {
+  it.each([
+    [undefined, 8], ['3', 3], ['0', 8], ['abc', 8], ['2.5', 8],
+  ])('opens at most %s -> %i connections (DATABASE_POOL_MAX, #451)', async (env, max) => {
+    if (env === undefined) delete process.env.DATABASE_POOL_MAX;
+    else process.env.DATABASE_POOL_MAX = env;
+    try {
+      const { query } = await freshConnection();
+      await query('SELECT 1');
+      expect(FakePool.instances[0].config.max).toBe(max);
+    } finally {
+      delete process.env.DATABASE_POOL_MAX;
+    }
+  });
+
   it('turns JIT off for its connections (#436)', async () => {
     const { query } = await freshConnection();
     await query('SELECT 1');
