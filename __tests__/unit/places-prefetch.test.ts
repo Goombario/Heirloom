@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { dataCache } from '@/lib/data/cache';
-import { placeDetailKey, prefetchPlaceDetail } from '@/lib/places/prefetch';
+import { loadPlaceDetail, placeDetailKey, prefetchPlaceDetail } from '@/lib/places/prefetch';
 import type { PlaceDetail } from '@/lib/data/types';
 
 const detailMock = vi.fn();
@@ -80,5 +80,30 @@ describe('prefetchPlaceDetail', () => {
     detailMock.mockRejectedValue(new Error('network down'));
     await expect(prefetchPlaceDetail('Boston, MA', 3)).resolves.toBeUndefined();
     expect(dataCache.get(placeDetailKey(3, 'Boston, MA'))).toBeUndefined();
+  });
+});
+
+describe('loadPlaceDetail', () => {
+  beforeEach(() => {
+    dataCache.clear();
+    detailMock.mockReset();
+  });
+
+  it('joins a hover prefetch still in flight instead of reading again', async () => {
+    let finish!: (d: PlaceDetail) => void;
+    detailMock.mockReturnValueOnce(new Promise<PlaceDetail>((r) => { finish = r; }));
+    const warming = prefetchPlaceDetail('Boston, MA', 7);
+    const opening = loadPlaceDetail('Boston, MA', 7);
+    await Promise.resolve();
+    finish(makeDetail('Boston, MA'));
+    await warming;
+    expect((await opening).name).toBe('Boston, MA');
+    expect(detailMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches a place opened by name under its id too', async () => {
+    detailMock.mockResolvedValueOnce(makeDetail('Boston, MA'));
+    await loadPlaceDetail('Boston, MA', 7);
+    expect(dataCache.get(placeDetailKey(7, 1))).toMatchObject({ name: 'Boston, MA' });
   });
 });

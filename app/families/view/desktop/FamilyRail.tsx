@@ -1,5 +1,7 @@
 'use client';
 
+import { prefetchFamily } from '@/app/families/view/familyCache';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
@@ -110,6 +112,7 @@ export function FamilyRail({ family, partner1, partner2, partner1Families, partn
               <div key={partner.Id}>
                 <PersonRow
                   href={`/people/view?id=${partner.Id}`}
+                  onIntent={() => prefetchPerson(partner.Id, treeId)}
                   name={partnerName(partner) || tc('unknown')}
                   initials={getInitials(partner.FirstName, partner.LastName)}
                   sex={partner.Sex}
@@ -135,6 +138,7 @@ export function FamilyRail({ family, partner1, partner2, partner1Families, partn
                         density="desktop"
                         arrow={false}
                         href={`/families/view?id=${s.family.Id}`}
+                        onIntent={() => prefetchFamily(s.family.Id, treeId)}
                         title={t('with_partner', { name: partnerName(s.person) || tc('unknown') })}
                         sub={[
                           tk(`kind_${kindKey(s.family.Type)}`),

@@ -1,5 +1,6 @@
 'use client';
 
+import { getCachedSource, loadSource } from './sourceCache';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { getDataClient } from '@/lib/data';
@@ -107,13 +108,16 @@ export function useSourceEditor(
   sourceId: number | null,
   treeId: number | null,
 ): UseSourceEditorResult {
-  const [source, setSource] = useState<Source | null>(null);
-  const [citedBy, setCitedBy] = useState<CitedByRow[]>([]);
-  const [form, setFormState] = useState<SourceFormState>(emptySourceForm);
+  // A source warmed by a hover, or opened earlier this session, shows at once and
+  // is refreshed in the background by the load effect.
+  const [seed] = useState(() => getCachedSource(sourceId, treeId));
+  const [source, setSource] = useState<Source | null>(seed?.source ?? null);
+  const [citedBy, setCitedBy] = useState<CitedByRow[]>(seed?.citedBy ?? []);
+  const [form, setFormState] = useState<SourceFormState>(() => (seed ? sourceToForm(seed.source) : emptySourceForm));
   // Snapshot of form as it was when last loaded or saved — used for isDirty.
-  const [savedForm, setSavedForm] = useState<SourceFormState>(emptySourceForm);
-  // Start loading immediately when a sourceId is known; skip for new mode.
-  const [loading, setLoading] = useState(sourceId !== null);
+  const [savedForm, setSavedForm] = useState<SourceFormState>(() => (seed ? sourceToForm(seed.source) : emptySourceForm));
+  // Start loading immediately when a sourceId is known and not cached; skip for new mode.
+  const [loading, setLoading] = useState(sourceId !== null && !seed);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +127,7 @@ export function useSourceEditor(
   resourceKeyRef.current = resourceKey;
   const saveGeneration = useRef(0);
   const deleteGeneration = useRef(0);
-  const [loadedKey, setLoadedKey] = useState<string | null>(sourceId === null ? resourceKey : null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(sourceId === null || seed ? resourceKey : null);
   const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
   const [notFoundKey, setNotFoundKey] = useState<string | null>(null);
   const t = useTranslations('library');
@@ -157,7 +161,17 @@ export function useSourceEditor(
     }
 
     let cancelled = false;
-    setLoading(true);
+    // Cache first: show a source read earlier at once, then refresh it below.
+    const cached = getCachedSource(sourceId, treeId);
+    if (cached) {
+      const mapped = sourceToForm(cached.source);
+      setSource(cached.source);
+      setCitedBy(cached.citedBy);
+      setFormState(mapped);
+      setSavedForm(mapped);
+      setLoadedKey(resourceKey);
+    }
+    setLoading(!cached);
     setError(null);
     setLoadError(false);
     setLoadErrorKey(null);
@@ -165,12 +179,11 @@ export function useSourceEditor(
 
     void (async () => {
       try {
-        const client = await getDataClient();
-        const [loadedSource, loadedCitedBy] = await Promise.all([
-          client.sources.get(sourceId, treeId),
-          client.sources.citedBy(sourceId, treeId),
-        ]);
+        const { source: loadedSource, citedBy: loadedCitedBy } = await loadSource(sourceId, treeId);
         if (cancelled) return;
+        // Unchanged since the cached copy: keep the form as it is, so a reader
+        // who started typing in the meantime keeps what they typed.
+        if (cached && JSON.stringify(cached) === JSON.stringify({ source: loadedSource, citedBy: loadedCitedBy })) return;
         const mapped = sourceToForm(loadedSource);
         setSource(loadedSource);
         setCitedBy(loadedCitedBy);

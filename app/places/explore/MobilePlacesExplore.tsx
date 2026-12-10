@@ -6,6 +6,7 @@
 // page. A drilled level starts with an "Open <place>" row for the place itself. Explore
 // is the only phone view; Cards and List stay on desktop.
 
+import { intentProps } from '@/app/components/intent';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -154,7 +155,7 @@ export function MobilePlacesExplore({ roots }: { roots: PlaceTreeNode[] }) {
                     {body}
                   </button>
                 ) : (
-                  <GuardedLink href={placeHref(node)} className={cls} onFocus={() => prefetch(node.id ?? node.name)} onTouchStart={() => prefetch(node.id ?? node.name)}>
+                  <GuardedLink href={placeHref(node)} className={cls} {...intentProps(() => prefetch(node.id ?? node.name))}>
                     {body}
                   </GuardedLink>
                 )}

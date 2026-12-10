@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import { useTranslations } from 'next-intl';
 import type { Note } from '@/lib/data/types';
 import type { FamilyType, Media } from '@/lib/db/schema';
@@ -162,7 +164,7 @@ export function SplitPortrait({ halves, treeId, addPartner }: {
           );
         }
         return (
-          <GuardedLink key={i} href={`/people/view?id=${h.id}`} className="split-portrait__half focus-ring" aria-label={tk('open_person', { name: h.name })}>
+          <GuardedLink key={i} href={`/people/view?id=${h.id}`} {...intentProps(() => prefetchPerson(h.id, treeId))} className="split-portrait__half focus-ring" aria-label={tk('open_person', { name: h.name })}>
             {h.mediaId ? (
               <ProfileImage mediaId={h.mediaId} treeId={treeId} alt="" focalX={h.focalX ?? 50} focalY={h.focalY ?? 50} focalRadius={h.focalRadius ?? null}
                 containerWidth={160} containerHeight={240} fillParent thumbSize={512} circular={false} />

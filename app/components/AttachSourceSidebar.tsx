@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchSource } from '@/app/library/sourceCache';
 import { useState, useEffect, useCallback, useId, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CitationFileField } from '@/app/components/citations/CitationFileField';
@@ -24,6 +26,7 @@ import type { SiteDefinition } from '@/lib/research/site';
 import { librarySourceHref } from '@/app/library/links';
 import { SOURCE_TYPES, SourceTypeIcon, sourceTypeLabel as typeLabelOf } from '@/app/library/sourceTypes';
 import { ChevronLeft, ChevronRight, Globe, LinkIcon, Plus, Search, X } from '@/lib/icons';
+import GuardedLink from '@/app/components/GuardedLink';
 
 interface Source {
     Id: number;
@@ -598,7 +601,7 @@ export default function AttachSourceSidebar({
                             <div className="text-meta text-text-muted">
                                 {sourceLine(sourceTypeLabel(c.sourceType ?? null), c.sourceRepo)}
                                 {(c.sourceType || c.sourceRepo) && ' · '}
-                                <a href={librarySourceHref(c.SourceId)} className="text-link hover:underline">{t('open_in_library')}</a>
+                                <GuardedLink href={librarySourceHref(c.SourceId)} {...intentProps(() => prefetchSource(c.SourceId, activeTreeId))} className="text-link hover:underline">{t('open_in_library')}</GuardedLink>
                             </div>
                         </div>
                     </div>

@@ -8,14 +8,14 @@
 // chevron beside the name. Body is TWO columns: People (clickable → profile, warmed on hover, one entry per
 // person with its linking facts stacked beneath the name) / Events + Place details stacked.
 
+import { intentProps } from '@/app/components/intent';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { getDataClient } from '@/lib/data';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { initialsFromName } from '@/lib/utils/initials';
 import { useCachedResource } from '@/app/components/useCachedResource';
-import { placeDetailKey } from '@/lib/places/prefetch';
+import { loadPlaceDetail, placeDetailKey } from '@/lib/places/prefetch';
 import { eventTypeLabel } from '@/lib/places/eventTypes';
 import { factTally } from '@/app/places/factTally';
 import { usePlaceFactReason } from '../usePlaceFactReason';
@@ -70,10 +70,7 @@ export function ExploreDetail({ placeName, placeId, treeId, onPickPlace, onColla
   // is also the key the hover prefetch warms, so selection now paints instantly.
   const { data, loading } = useCachedResource<PlaceDetail>(
     placeName ? placeDetailKey(treeId, placeId ?? placeName) : null,
-    async () => {
-      const client = await getDataClient();
-      return client.places.detail(placeId ?? placeName!, treeId);
-    },
+    () => loadPlaceDetail(placeId ?? placeName!, treeId),
   );
   const detail = data ?? null;
 
@@ -178,8 +175,7 @@ export function ExploreDetail({ placeName, placeId, treeId, onPickPlace, onColla
                 <Link
                   key={group.personId}
                   href={`/people/view?id=${group.personId}`}
-                  onMouseEnter={() => prefetchPerson(group.personId, treeId)}
-                  onFocus={() => prefetchPerson(group.personId, treeId)}
+                  {...intentProps(() => prefetchPerson(group.personId, treeId))}
                   className="flex items-start gap-2.5 -mx-2 px-2 py-2 min-h-[44px] rounded-lg hover:bg-[color:var(--color-hover-surface)] transition-colors focus-ring"
                 >
                   {/* PersonAvatar, not Avatar: these people carry a primary

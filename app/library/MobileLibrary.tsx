@@ -5,6 +5,7 @@
 // Repository chip (and their own Manage repositories page), and the Faces queue opens
 // from a row above the photo grid. A source or repository opens its own page.
 
+import { prefetchSource } from '@/app/library/sourceCache';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -289,9 +290,11 @@ export function SourceRow({ source: s, divided, leave = false }: { source: Sourc
     const t = useTranslations('library');
     const tm = useTranslations('mobileLibrary');
     const where = s.RepositoryName;
+    const { activeTreeId } = useTree();
     return (
         <MobileRow
             href={sourceHref(s.Id)}
+            onIntent={() => prefetchSource(s.Id, activeTreeId)}
             divided={divided}
             end={leave ? 'leave' : 'none'}
             className="min-h-[62px] py-2.5"

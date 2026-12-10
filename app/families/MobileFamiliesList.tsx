@@ -11,6 +11,7 @@ import {
     MobileListChip, MobileListDivider, MobileListFilters, MobileListMeta, MobileListPager, MobileRow,
     SortSheet, StatusMark,
 } from '@/app/components/ui';
+import { prefetchFamily } from '@/app/families/view/familyCache';
 import {
     coupleName, endedYear, familyDurationYears, isActive, sortSurname,
     type CoupleName, type FamilyFilterKey, type FamilySortKey,
@@ -291,6 +292,7 @@ function FamilyListRow({ family: f, treeId, column, divided }: {
     return (
         <MobileRow
             href={`/families/view?id=${f.Id}`}
+            onIntent={() => prefetchFamily(f.Id, treeId)}
             divided={divided}
             className="min-h-[62px] py-2.5"
             lead={(

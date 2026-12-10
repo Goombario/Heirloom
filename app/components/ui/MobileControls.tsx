@@ -5,6 +5,7 @@ import GuardedLink from '@/app/components/GuardedLink';
 import { ArrowUpRight, Check, ChevronRight, Plus } from '@/lib/icons';
 import { useHideOnScroll } from '@/app/hooks/useHideOnScroll';
 import { cx } from './cx';
+import { intentProps } from '@/app/components/intent';
 
 /*
  * The mobile control vocabulary (#1057, design-system.md → Mobile → Controls and Rows):
@@ -153,7 +154,7 @@ export function MobileRow({
     </>
   );
   if (href) {
-    return <GuardedLink href={href} className={cls} aria-label={ariaLabel} onTouchStart={onIntent} onFocus={onIntent} onMouseEnter={onIntent}>{body}</GuardedLink>;
+    return <GuardedLink href={href} className={cls} aria-label={ariaLabel} {...(onIntent ? intentProps(onIntent) : {})}>{body}</GuardedLink>;
   }
   return (
     <button

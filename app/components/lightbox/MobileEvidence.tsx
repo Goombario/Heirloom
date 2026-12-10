@@ -8,6 +8,7 @@ import { tagPersonName } from './types';
 import type { EvidencePanelProps } from './EvidencePanel';
 import { PhotoDateLine } from './PhotoDate';
 import { SheetLinkedTo } from './DocumentLinks';
+import { LightboxLink } from './LightboxLink';
 
 /** What only the phone sheet shows (#1121). */
 export interface PhoneEvidenceProps {
@@ -130,7 +131,7 @@ export default function MobileEvidence(props: EvidencePanelProps & PhoneEvidence
                             <li key={tag.Id} className="border-t border-white/10 first:border-t-0">
                                 {canEdit
                                     ? <button type="button" onClick={() => onOpenTag(tag.Id)} disabled={busy} className={ROW}>{inner}</button>
-                                    : <a href={`/people/view?id=${tag.PersonId}`} className={`${ROW} text-inherit`}>{inner}</a>}
+                                    : <LightboxLink href={`/people/view?id=${tag.PersonId}`} warm={{ person: tag.PersonId }} className={`${ROW} text-inherit`}>{inner}</LightboxLink>}
                             </li>
                         );
                     })}

@@ -1,5 +1,6 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -629,8 +630,7 @@ export function ChildrenList({
                                     href={`/people/view?id=${c.Id}`}
                                     className="row row-lift gap-3 py-3 px-4 no-underline flex-1 min-w-0"
                                     style={{ color: 'inherit' }}
-                                    onMouseEnter={() => prefetchPerson(c.Id, treeId)}
-                                    onFocus={() => prefetchPerson(c.Id, treeId)}
+                                    {...intentProps(() => prefetchPerson(c.Id, treeId))}
                                 >
                                     <span className="muted tabular-nums text-meta w-5.5 shrink-0">{i + 1}.</span>
                                     <PersonAvatar mediaId={c.PrimaryMediaId} treeId={treeId} name={name} initials={getInitials(c.FirstName, c.LastName)} sex={c.Sex} size={36} focalX={c.FocalX} focalY={c.FocalY} focalRadius={c.FocalRadius} />
@@ -735,8 +735,7 @@ export function OtherPartnerships({ pf, currentFamilyId, treeId }: { pf: Partner
                                         href={`/families/view?id=${s.family.Id}`}
                                         className="font-medium flex-1 no-underline text-link hover:underline"
                                         style={{ color: 'inherit' }}
-                                        onMouseEnter={() => prefetchFamily(s.family.Id, treeId)}
-                                        onFocus={() => prefetchFamily(s.family.Id, treeId)}
+                                        {...intentProps(() => prefetchFamily(s.family.Id, treeId))}
                                     >
                                         {sorted.length > 1 ? `${i + 1}. ` : ''}{t('with_partner', { name: otherName })}
                                     </Link>

@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -72,7 +74,7 @@ export function PlaceRail({ detail, people, placeName, treeId, canEdit, pinned, 
                             const life = lives.get(p.personId);
                             return (
                                 <li key={p.personId} className="min-w-0">
-                                    <Link href={`/people/view?id=${p.personId}`} className="group grid justify-items-center gap-1.5 text-center rounded-card p-1 no-underline focus-ring">
+                                    <Link href={`/people/view?id=${p.personId}`} {...intentProps(() => prefetchPerson(p.personId, treeId))} className="group grid justify-items-center gap-1.5 text-center rounded-card p-1 no-underline focus-ring">
                                         <PersonAvatar decorative
                                             as="span"
                                             mediaId={p.primaryMediaId}
@@ -113,8 +115,7 @@ export function PlaceRail({ detail, people, placeName, treeId, canEdit, pinned, 
                             <li key={c.id} className="border-b border-border-light last:border-0">
                                 <Link
                                     href={placeHref(c)}
-                                    onMouseEnter={() => onPrefetchPlace(c.name)}
-                                    onFocus={() => onPrefetchPlace(c.name)}
+                                    {...intentProps(() => onPrefetchPlace(c.name))}
                                     className="flex items-center gap-2 py-2 text-sm text-text no-underline hover:underline focus-ring rounded-sm"
                                 >
                                     <MapPin size={14} className="text-text-muted shrink-0" aria-hidden="true" />

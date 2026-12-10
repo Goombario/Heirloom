@@ -1,5 +1,7 @@
 'use client';
 
+import { prefetchPerson } from '@/app/people/view/personCache';
+import { intentProps } from '@/app/components/intent';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button, IconButton } from '@/app/components/ui';
@@ -14,11 +16,13 @@ import { sharedAncestor, wholePathRoot, type RelatePair } from '@/lib/tree/relat
  * runs through someone this view doesn't draw, it says who and offers a view that
  * draws the whole path; the tree never switches view by itself.
  */
-export function TreeRelateCard({ pair, result, drawn, nameOf, onClear, onShowWhole }: {
+export function TreeRelateCard({ pair, result, drawn, nameOf, treeId, onClear, onShowWhole }: {
     pair: RelatePair;
     result: RelationshipResult | null;
     drawn: Set<number>;
     nameOf: (id: number) => string;
+    /** The tree shown, which keys the warmed person pages. */
+    treeId: number | null;
     onClear: () => void;
     /** Re-roots the tree on Descendants of this person, keeping the comparison. */
     onShowWhole: (rootId: number) => void;
@@ -51,7 +55,7 @@ export function TreeRelateCard({ pair, result, drawn, nameOf, onClear, onShowWho
                 <ol aria-label={tRel('path_heading')} className="tree-relate-chain">
                     {path.map((step, i) => (
                         <li key={step.id}>
-                            <Link href={`/people/view?id=${step.id}`} className="tree-relate-chip focus-ring">{step.name}</Link>
+                            <Link href={`/people/view?id=${step.id}`} {...intentProps(() => prefetchPerson(step.id, treeId))} className="tree-relate-chip focus-ring">{step.name}</Link>
                             {i < path.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-text-muted" aria-hidden="true" />}
                         </li>
                     ))}

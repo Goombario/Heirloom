@@ -14,6 +14,8 @@ import type { SpouseRelation } from '@/lib/db/schema';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
 import { getDataClient } from '@/lib/data';
 import { dataCache } from '@/lib/data/cache';
+import { sharedLoad } from '@/lib/data/shared-load';
+import { loadPerson } from '@/app/people/view/personCache';
 import type { FamilyDetailsResponse, PartnerFamilies, CitationMap } from './useFamilyDetail';
 
 // null treeId = the current user's default tree — a legit, stable scope of its own.
@@ -44,10 +46,14 @@ export function getFamilySummary(id: string | number, treeId: number | null): Fa
 }
 
 export async function loadFamily(id: number, treeId: number | null): Promise<FamilyDetailsResponse> {
-    const client = await getDataClient();
-    const data = await client.families.get(id, treeId) as unknown as FamilyDetailsResponse;
-    dataCache.set(familyKey(treeId, id), data);
-    return data;
+    // Shared with a hover prefetch still in flight, so a quick hover-then-click
+    // joins that request instead of sending its own (as the person loaders do).
+    return sharedLoad(familyKey(treeId, id), async () => {
+        const client = await getDataClient();
+        const data = await client.families.get(id, treeId) as unknown as FamilyDetailsResponse;
+        dataCache.set(familyKey(treeId, id), data);
+        return data;
+    });
 }
 
 /**
@@ -59,8 +65,9 @@ export type PartnerFamiliesResult = PartnerFamilies & { error?: unknown };
 
 export async function loadPartnerFamilies(personId: number, treeId: number | null): Promise<PartnerFamiliesResult> {
     try {
-        const client = await getDataClient();
-        const p = await client.people.get(personId, treeId);
+        // Through the person loader: it shares an in-flight read and leaves the
+        // partner's own record cached, so opening the partner from here paints at once.
+        const p = await loadPerson(personId, treeId);
         const value: PartnerFamilies = {
             person: p ?? null,
             spouses: (p?.spouses as SpouseRelation[] | undefined) ?? [],
@@ -75,10 +82,12 @@ export async function loadPartnerFamilies(personId: number, treeId: number | nul
 }
 
 export async function loadFamilyCitations(id: number, treeId: number | null): Promise<CitationMap> {
-    const client = await getDataClient();
-    const value = await client.citations.listForFamily(id, treeId);
-    dataCache.set(familyCitationsKey(treeId, id), value);
-    return value;
+    return sharedLoad(familyCitationsKey(treeId, id), async () => {
+        const client = await getDataClient();
+        const value = await client.citations.listForFamily(id, treeId);
+        dataCache.set(familyCitationsKey(treeId, id), value);
+        return value;
+    });
 }
 
 // Dedupe concurrent prefetches of the same family — hover/focus fire repeatedly.

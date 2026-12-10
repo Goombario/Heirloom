@@ -9,6 +9,7 @@ import type { LightboxTag } from './types';
 import { tagPersonName } from './types';
 import { PhotoDateField, PhotoDateLine } from './PhotoDate';
 import { RailLinkedTo, type DocumentRail } from './DocumentLinks';
+import { LightboxLink } from './LightboxLink';
 
 export interface EvidencePanelProps {
     /** Permit metadata and face-tag mutation controls. */
@@ -171,12 +172,12 @@ export default function EvidencePanel(props: EvidencePanelProps) {
                                         looked clickable and wasn't (#457). The avatar and name are
                                         now one link; the remove button stays a sibling, since a
                                         button nested inside an anchor is invalid. */}
-                                    <a href={`/people/view?id=${tag.PersonId}`}
+                                    <LightboxLink href={`/people/view?id=${tag.PersonId}`} warm={{ person: tag.PersonId }}
                                         onFocus={() => onHoverTag(tag.Id)} onBlur={() => onHoverTag(null)}
                                         className="flex items-center gap-[9px] flex-1 min-w-0 rounded-md no-underline text-inherit focus-ring">
                                         <Avatar name={name} size={28} />
                                         <span className="serif text-base flex-1 min-w-0 truncate">{name}</span>
-                                    </a>
+                                    </LightboxLink>
                                     {isPrimaryFace && <span title={t('current_profile_picture')} aria-label={t('current_profile_picture')} role="img" className="inline-flex"><Star className="w-3.25 h-3.25 text-white/80" aria-hidden="true" /></span>}
                                     {canEdit && <div className="flex items-center shrink-0">
                                         <button type="button" onClick={() => onStartRedraw(tag.Id)} disabled={busy}

@@ -1,5 +1,7 @@
 'use client';
 
+import { intentProps } from '@/app/components/intent';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -70,7 +72,7 @@ function RecordPeople({ record, treeId }: { record: PlaceRecord; treeId: number 
     return (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
             {record.people.map((p) => (
-                <Link key={p.id} href={`/people/view?id=${p.id}`} className="inline-flex items-center gap-2 serif text-base font-semibold text-text hover:underline rounded focus-ring">
+                <Link key={p.id} href={`/people/view?id=${p.id}`} {...intentProps(() => prefetchPerson(p.id, treeId))} className="inline-flex items-center gap-2 serif text-base font-semibold text-text hover:underline rounded focus-ring">
                     <PersonAvatar decorative mediaId={p.mediaId} focalX={p.focalX ?? undefined} focalY={p.focalY ?? undefined} focalRadius={p.focalRadius ?? undefined} treeId={treeId} sex={p.sex === 'M' || p.sex === 'F' ? p.sex : null} name={p.name} initials={initialsFromName(p.name)} size={26} />
                     {p.name || '?'}
                 </Link>
@@ -419,7 +421,7 @@ function Lanes({ records, people, placeId, placeName, canEdit, treeId, onSelectP
                 </div>
                 <div>
                     {shownRows.map((lane) => (
-                        <Link key={lane.personId} href={`/people/view?id=${lane.personId}`} className="place-lanes__name focus-ring-inset">
+                        <Link key={lane.personId} href={`/people/view?id=${lane.personId}`} {...intentProps(() => prefetchPerson(lane.personId, treeId))} className="place-lanes__name focus-ring-inset">
                             <LaneFace lane={lane} treeId={treeId} />
                             <span className="grid min-w-0">
                                 <span className="place-lanes__nm">{lane.name || '?'}</span>

@@ -5,6 +5,7 @@ import { Link2Off, Pencil } from '@/lib/icons';
 import { cx } from './cx';
 import { PersonIdentity } from './PersonIdentity';
 import { RowAction, RowActions } from './RowActions';
+import { intentProps } from '@/app/components/intent';
 
 interface RowCommand { label: string; onClick: () => void }
 
@@ -35,7 +36,7 @@ export function PersonRow({ href, edit, unlink, className, onIntent, ...identity
     <div className={cx('person-row row-host flex items-center gap-2 rounded-btn transition-colors', href && 'hover:bg-hover-surface', className)}>
       {href ? (
         <GuardedLink href={href} className="flex flex-1 min-w-0 items-center px-2 py-1.5 text-text no-underline focus-ring rounded-btn"
-          onMouseEnter={onIntent} onFocus={onIntent} onTouchStart={onIntent}>
+          {...(onIntent ? intentProps(onIntent) : {})}>
           {body}
         </GuardedLink>
       ) : (
