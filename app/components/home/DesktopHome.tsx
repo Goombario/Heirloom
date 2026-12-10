@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import GuardedLink from '@/app/components/GuardedLink';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import ProfileImage from '@/app/components/ProfileImage';
+import { prefetchPerson } from '@/app/people/view/personCache';
 import { ActionLink, Button, CoverBand, DetailBody, DetailRail, Lifespan, OpenInTreeRow, SectionHeader, TileLink, cx } from '@/app/components/ui';
 import { useActiveTreeName } from '@/app/hooks/useActiveTreeName';
 import { useTimestamp } from '@/app/hooks/useTimestamp';
@@ -298,7 +299,7 @@ function RecentlyEdited({ people, treeId, canEdit, loading }: { people: RecentPe
                         const { change, time } = changeParts(p.lastChange, p);
                         return (
                             <li key={p.Id}>
-                                <GuardedLink href={`/people/view?id=${p.Id}`}
+                                <GuardedLink href={`/people/view?id=${p.Id}`} onMouseEnter={() => prefetchPerson(p.Id, treeId)} onFocus={() => prefetchPerson(p.Id, treeId)}
                                     className="flex items-center gap-3 border-t border-border-light px-2 py-3 text-text no-underline transition-colors hover:bg-hover-surface focus-ring">
                                     <PersonAvatar decorative as="span" size={36} mediaId={p.PrimaryMediaId} treeId={treeId} name={name} sex={p.Sex}
                                         initials={getInitials(p.FirstName, p.LastName)} focalX={p.FocalX} focalY={p.FocalY} focalRadius={p.FocalRadius} />
