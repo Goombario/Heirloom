@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.4.1",
+    "items": [
+      {
+        "en": "Adding a source to a fact now opens on one page, with the fact, its date and place at the top and your three most recent sources first.",
+        "fr": "L'ajout d'une source à un fait s'ouvre désormais sur une seule page, avec le fait, sa date et son lieu en haut, et vos trois sources les plus récentes en premier.",
+        "ru": "Добавление источника к факту теперь открывается на одной странице: вверху факт, его дата и место, а первыми идут три последних источника."
+      },
+      {
+        "en": "Case journals, Members, storage and a place's events now filter with a Filters button instead of a row of chips.",
+        "fr": "Les journaux de dossier, les membres, le stockage et les événements d'un lieu se filtrent désormais avec un bouton Filtres au lieu d'une rangée de puces.",
+        "ru": "Журналы дел, участники, хранилище и события места теперь фильтруются кнопкой «Фильтры», а не рядом меток."
+      },
+      {
+        "en": "The separate Relationships page is gone; the tree still shows how two people are related.",
+        "fr": "La page Parentés séparée a été retirée ; l'arbre indique toujours le lien entre deux personnes.",
+        "ru": "Отдельная страница «Родство» убрана; древо по-прежнему показывает, кем приходятся друг другу два человека."
+      },
+      {
+        "en": "Pages load faster, especially in large trees.",
+        "fr": "Les pages se chargent plus vite, surtout dans les grands arbres.",
+        "ru": "Страницы загружаются быстрее, особенно в больших древах."
+      }
+    ]
+  },
+  {
     "version": "1.4.0",
     "items": [
       {
