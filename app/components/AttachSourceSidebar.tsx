@@ -777,7 +777,8 @@ export default function AttachSourceSidebar({
                                 onSelect={setTypeFilter}
                                 triggerClassName="min-h-9"
                                 // The menu opens leftwards: the panel sits against the sidebar's right edge.
-                                className="shrink-0 [&>div:last-child]:left-auto [&>div:last-child]:right-0"
+                                align="end"
+                                className="shrink-0"
                             />
                         )}
                     </div>
