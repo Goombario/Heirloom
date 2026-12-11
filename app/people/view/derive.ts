@@ -205,6 +205,51 @@ export interface DescendantsTreeNode {
     name: string;
     lifespan?: TreeLifespan;
     children?: DescendantsTreeNode[];
+    /** The tree endpoint's descendants mode sends these too (#471). */
+    photoMediaId?: number | null;
+    focalX?: number;
+    focalY?: number;
+    focalRadius?: number | null;
+    sex?: string | null;
+    spouses?: { id: number; name: string }[];
+    /** A link to the person above that isn't by birth or step. */
+    childLink?: 'Adoption' | 'Foster' | 'Guardian';
+    /** A stepchild of the person above. */
+    step?: true;
+}
+
+/** How a descendant is linked to the person above, when not by birth (#471). */
+export function descendantLinkMark(node: DescendantsTreeNode): 'Adoption' | 'Foster' | 'Guardian' | 'Step' | null {
+    return node.childLink ?? (node.step ? 'Step' : null);
+}
+
+/**
+ * The descendants drawer's header line (#471): how many descendants, how many
+ * generations they span, and the first and last birth years among them, all
+ * within `maxGenerations` of the root (the root itself is not counted).
+ */
+export function summarizeDescendants(root: DescendantsTreeNode, maxGenerations: number): { count: number; generations: number; firstYear: number | null; lastYear: number | null } {
+    let count = 0;
+    let generations = 0;
+    let firstYear: number | null = null;
+    let lastYear: number | null = null;
+    const seen = new Set<number>([root.id]);
+    const walk = (node: DescendantsTreeNode, depth: number) => {
+        for (const c of node.children ?? []) {
+            if (depth > maxGenerations || seen.has(c.id)) continue;
+            seen.add(c.id);
+            count += 1;
+            generations = Math.max(generations, depth);
+            const year = Number(/\b(\d{4})\b/.exec(c.lifespan?.birth ?? '')?.[1]);
+            if (year) {
+                firstYear = firstYear == null ? year : Math.min(firstYear, year);
+                lastYear = lastYear == null ? year : Math.max(lastYear, year);
+            }
+            walk(c, depth + 1);
+        }
+    };
+    walk(root, 1);
+    return { count, generations, firstYear, lastYear };
 }
 
 /**

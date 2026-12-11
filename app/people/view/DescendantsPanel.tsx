@@ -4,14 +4,15 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { TreeCardLifespan } from '@/app/components/tree/TreeCardLifespan';
 import { useTranslations } from 'next-intl';
-import { Network, X } from '@/lib/icons';
+import { Network } from '@/lib/icons';
 import type { PersonWithRelations } from '@/lib/db/schema';
-import { Badge, Button, MobileRow, fieldClass } from '@/app/components/ui';
+import { MobileRow } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { getDataClient } from '@/lib/data';
-import { countTreeDescendants, type DescendantsTreeNode } from './derive';
+import { countTreeDescendants, fullName, type DescendantsTreeNode } from './derive';
+import { DescendantsDrawer } from './desktop/DescendantsDrawer';
 import { intentProps } from '@/app/components/intent';
 import { prefetchPerson } from './personCache';
 
@@ -48,38 +49,6 @@ export function DescendantsPanel({ person, treeId, onClose }: DescendantsPanelPr
         const q = filter.trim().toLowerCase();
         if (node.name.toLowerCase().includes(q)) return true;
         return (node.children ?? []).some(matches);
-    }
-
-    function renderNode(node: DescendantsTreeNode, depth: number): React.ReactNode {
-        if (depth > MAX_DESCENDANT_GENERATIONS) return null;
-        if (!matches(node)) return null;
-        const visibleChildren = (node.children ?? []).filter(matches);
-        const descendantCount = countTreeDescendants(node);
-        return (
-            <div key={node.id} className={depth === 0 ? 'ml-0 pl-0' : 'ml-3.5 border-l border-l-[color:var(--border-light)] pl-2.5'}>
-                <Link
-                    href={`/people/view?id=${node.id}`}
-                    {...intentProps(() => prefetchPerson(node.id, treeId))}
-                    style={{ color: 'var(--text)' }}
-                    className="hover:bg-card-alt flex items-center justify-between gap-2 py-1.5 px-2 text-sm no-underline rounded-[4px]"
-                >
-                    <div className="flex-1 min-w-0">
-                        <div className={depth === 0 ? 'font-semibold' : 'font-medium'}>{node.name}</div>
-                        {node.lifespan && <div className="text-xs"><TreeCardLifespan lifespan={node.lifespan} /></div>}
-                    </div>
-                    {descendantCount > 0 && (
-                        <Badge className="shrink-0" title={t('descendant_count_title', { count: descendantCount })}>
-                            +{descendantCount}
-                        </Badge>
-                    )}
-                </Link>
-                {depth < MAX_DESCENDANT_GENERATIONS && visibleChildren.length > 0 && (
-                    <div className="mt-0.5">
-                        {visibleChildren.map(c => renderNode(c, depth + 1))}
-                    </div>
-                )}
-            </div>
-        );
     }
 
     const totalCount = (() => {
@@ -143,49 +112,16 @@ export function DescendantsPanel({ person, treeId, onClose }: DescendantsPanelPr
         );
     }
 
+    // Desktop: the branch-cards drawer (#471).
     return (
-        <div className="fixed top-14 right-0 bottom-0 w-[380px] bg-card border-l border-border shadow-[-4px_0_16px_rgba(0,0,0,0.04)] flex flex-col z-30">
-            <div className="py-3.5 px-4 border-b border-b-[color:var(--border)] flex items-center justify-between">
-                <div>
-                    <div className="serif text-md font-semibold">{t('descendants_of', { name: person.FirstName ?? '—' })}</div>
-                    <div className="muted text-xs">
-                        {loading ? t('loading_lower') : t('descendants_summary', { count: totalCount, max: MAX_DESCENDANT_GENERATIONS })}
-                    </div>
-                </div>
-                <Button variant="ghost" onClick={onClose} aria-label={t('close_descendants')} className="!p-1.5">
-                    <X className="w-4 h-4" aria-hidden="true" />
-                </Button>
-            </div>
-
-            <div className="py-2.5 px-3.5 border-b border-b-[color:var(--border)]">
-                <input
-                    type="text"
-                    className={fieldClass('sm')}
-                    placeholder={t('filter_by_name')}
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                    style={{ width: '100%' }}
-                />
-            </div>
-
-            <div className="flex-1 overflow-auto py-2 px-3">
-                {loading ? (
-                    <div className="muted py-6 px-4 text-center text-sm">{t('loading_descendants')}</div>
-                ) : !tree || (tree.children ?? []).length === 0 ? (
-                    <div className="muted py-6 px-4 text-center text-sm">
-                        {t('no_descendants')}
-                    </div>
-                ) : (
-                    <>
-                        {(tree.children ?? []).map(c => renderNode(c, 1))}
-                    </>
-                )}
-            </div>
-
-            <div className="py-2.5 px-4 border-t border-t-[color:var(--border)] text-xs flex justify-between">
-                <span className="muted">{t('click_to_open')}</span>
-                <Link href={`/tree?rootId=${person.Id}`} className="no-underline text-link hover:underline">{t('open_as_tree')}</Link>
-            </div>
-        </div>
+        <DescendantsDrawer
+            personName={fullName(person, t('unknown'))}
+            personId={person.Id}
+            treeId={treeId}
+            tree={tree}
+            loading={loading}
+            maxGenerations={MAX_DESCENDANT_GENERATIONS}
+            onClose={onClose}
+        />
     );
 }
