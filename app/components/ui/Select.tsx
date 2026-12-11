@@ -37,19 +37,100 @@ interface SelectProps<T> {
   className?: string;
   /** A muted note under the options, outside the listbox. */
   footer?: React.ReactNode;
+  /** Which trigger edge the list lines up with: `end` opens it leftwards. */
+  align?: 'start' | 'end';
 }
 
-const PANEL = 'absolute top-[calc(100%+6px)] left-0 z-[41] min-w-[190px] p-1.5 bg-card border border-border rounded-[10px]';
+// Portalled with fixed positioning so a clipping parent (an `overflow-hidden` card, a
+// scrolling sidebar) can't cut the list off. `pointer-events-auto` as for FIELD_PANEL.
+const PANEL = 'fixed z-[90] pointer-events-auto min-w-[190px] overflow-y-auto overscroll-contain p-1.5 bg-card border border-border rounded-[10px]';
 const OPTION = 'flex items-center justify-between gap-2 w-full text-left px-2.5 py-1.5 rounded-[7px] text-sm cursor-pointer hover:bg-[color:var(--color-hover-surface)] focus-visible:outline-none focus-visible:bg-[color:var(--color-hover-surface)]';
+/** The tallest the list grows before it scrolls, room permitting. */
+const SELECT_PANEL_MAX = 360;
+/** Clearance kept from the viewport's edges. */
+const EDGE = 8;
+
+type PanelPos = { top?: number; bottom?: number; left?: number; right?: number; maxHeight: number };
 
 /**
  * A compact label + value dropdown — the trigger-button + popover-listbox pattern
  * the audit filter bar hand-rolled (`DROPDOWN_STYLE`/`OPT_STYLE`) for its Action/Who
  * filters (#175 Wave 4). Adds `listbox`/`option` roles the originals lacked; closes
  * on outside-click and Escape.
+ *
+ * The list is portalled to `<body>` with fixed positioning, so it isn't clipped by
+ * the card or panel it sits in: it opens below the trigger, or above when there's
+ * more room there, scrolls past the room it has, and follows the trigger through
+ * scrolls and resizes. Because it no longer follows the trigger in the DOM, opening
+ * it moves focus to the selected option; ↑/↓/Home/End walk the options, and Escape
+ * or Tab close it and return focus to the trigger.
  */
-export function Select<T>({ label, valueLabel, options, isSelected, onSelect, icon, ariaLabel, optionClassName = '', triggerClassName = '', className = '', footer }: SelectProps<T>) {
+export function Select<T>({ label, valueLabel, options, isSelected, onSelect, icon, ariaLabel, optionClassName = '', triggerClassName = '', className = '', footer, align = 'start' }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<PanelPos | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
+  const place = React.useCallback(() => {
+    const r = triggerRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const below = window.innerHeight - r.bottom - 6 - EDGE;
+    const above = r.top - 6 - EDGE;
+    const x = align === 'end' ? { right: Math.max(EDGE, window.innerWidth - r.right) } : { left: Math.max(EDGE, r.left) };
+    setPos(below < SELECT_PANEL_MAX && above > below
+      ? { ...x, bottom: window.innerHeight - r.top + 6, maxHeight: Math.min(SELECT_PANEL_MAX, above) }
+      : { ...x, top: r.bottom + 6, maxHeight: Math.min(SELECT_PANEL_MAX, below) });
+  }, [align]);
+
+  const close = React.useCallback((returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) triggerRef.current?.focus();
+  }, []);
+
+  // Opening moves focus into the list: the selected option, else the first.
+  useEffect(() => {
+    if (!open || !pos) return;
+    const panel = panelRef.current;
+    if (!panel || panel.contains(document.activeElement)) return;
+    (panel.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')
+      ?? panel.querySelector<HTMLElement>('[role="option"]'))?.focus();
+  }, [open, pos]);
+
+  useEffect(() => {
+    if (!open) return;
+    // A pointer dismissal leaves focus where the pointer went.
+    const onPointer = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) setOpen(false);
+    };
+    const onScroll = (e: Event) => { if (!panelRef.current?.contains(e.target as Node)) place(); };
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', place);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, place]);
+
+  function onPanelKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Tab') { e.preventDefault(); close(true); return; }
+    // Stop here so an enclosing modal's document-level Escape doesn't also close it.
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
+    if (items.length === 0) return;
+    e.preventDefault();
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next =
+      e.key === 'Home' ? 0
+      : e.key === 'End' ? items.length - 1
+      : e.key === 'ArrowDown' ? (at + 1) % items.length
+      : (at <= 0 ? items.length : at) - 1;
+    items[next]?.focus();
+  }
+
   // Consecutive options with the same `group` sit in one labelled group.
   const groups: Array<{ label?: string; options: SelectOption<T>[] }> = [];
   for (const opt of options) {
@@ -65,7 +146,8 @@ export function Select<T>({ label, valueLabel, options, isSelected, onSelect, ic
         type="button"
         role="option"
         aria-selected={active}
-        onClick={() => { onSelect(opt.value); setOpen(false); }}
+        tabIndex={-1}
+        onClick={() => { onSelect(opt.value); close(true); }}
         className={cx(OPTION, optionClassName, active && 'bg-surface-2')}
       >
         <span className="inline-flex items-center gap-2">{opt.label}</span>
@@ -76,11 +158,33 @@ export function Select<T>({ label, valueLabel, options, isSelected, onSelect, ic
       </button>
     );
   };
+  const panel = open && pos && typeof document !== 'undefined' ? createPortal(
+    <div
+      ref={panelRef}
+      className={PANEL}
+      style={{ top: pos.top, bottom: pos.bottom, left: pos.left, right: pos.right, maxHeight: pos.maxHeight, boxShadow: 'var(--shadow-lg)' }}
+      onKeyDown={onPanelKeyDown}
+    >
+      <div role="listbox" aria-label={label}>
+        {groups.map((g, i) => g.label == null
+          ? g.options.map(renderOption)
+          : (
+            <div key={`${g.label}-${i}`} role="group" aria-label={g.label}>
+              <div aria-hidden="true" className="eyebrow font-bold text-text-secondary px-2.5 pt-2 pb-1">{g.label}</div>
+              {g.options.map(renderOption)}
+            </div>
+          ))}
+      </div>
+      {footer && <div className="mt-1.5 border-t border-border px-2.5 pt-2 pb-1 text-meta text-text-muted">{footer}</div>}
+    </div>,
+    document.body,
+  ) : null;
   return (
     <div className={cx('relative', className)}>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { if (open) { setOpen(false); return; } place(); setOpen(true); }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -91,28 +195,7 @@ export function Select<T>({ label, valueLabel, options, isSelected, onSelect, ic
         <span className="font-semibold">{valueLabel}</span>
         <ChevronDown size={14} aria-hidden className="text-text-muted" />
       </button>
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} className="fixed inset-0 z-40" aria-hidden="true" />
-          <div
-            className={PANEL}
-            style={{ boxShadow: 'var(--shadow-lg)' }}
-            onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
-          >
-            <div role="listbox" aria-label={label}>
-              {groups.map((g, i) => g.label == null
-                ? g.options.map(renderOption)
-                : (
-                  <div key={`${g.label}-${i}`} role="group" aria-label={g.label}>
-                    <div aria-hidden="true" className="eyebrow font-bold text-text-secondary px-2.5 pt-2 pb-1">{g.label}</div>
-                    {g.options.map(renderOption)}
-                  </div>
-                ))}
-            </div>
-            {footer && <div className="mt-1.5 border-t border-border px-2.5 pt-2 pb-1 text-meta text-text-muted">{footer}</div>}
-          </div>
-        </>
-      )}
+      {panel}
     </div>
   );
 }
