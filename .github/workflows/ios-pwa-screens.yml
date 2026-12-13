@@ -1,0 +1,122 @@
+# Screenshots the static build as an iOS Home Screen web app in the iOS Simulator, to check
+# the iOS 26+ status-bar blur without a phone. Everything is served inside the runner on
+# localhost: nothing is deployed and no site address is used. Not a gate: it runs on the
+# claude/pwa-* branches that touch the app or this harness, or by hand.
+name: iOS PWA screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/pwa-*']
+    paths:
+      - 'app/**'
+      - 'scripts/ios-sim/**'
+      - '.github/workflows/ios-pwa-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pwa-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:static
+      - uses: actions/upload-artifact@v7
+        with:
+          name: static-out
+          path: out
+          include-hidden-files: true
+          retention-days: 1
+
+  screens:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SHOTS: ${{ github.workspace }}/screens
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: static-out
+          path: out
+      - name: Tools and versions
+        run: |
+          mkdir -p "$SHOTS"
+          brew install xcodegen
+          { sw_vers; xcodebuild -version; xcrun simctl list runtimes; } | tee "$SHOTS/versions.txt"
+      - name: Serve the static build on localhost
+        run: |
+          nohup python3 -m http.server 8080 --bind 127.0.0.1 --directory out > "$SHOTS/serve.log" 2>&1 &
+          sleep 2
+          curl -sf -o /dev/null http://127.0.0.1:8080/
+      - name: Boot the newest iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          key = lambda k: [int(x) for x in k.split("iOS-")[1].split("-")]
+          for rt in sorted((k for k in d if "iOS-" in k), key=key, reverse=True):
+              phones = [x for x in d[rt] if x["name"].startswith("iPhone")]
+              pick = [x for x in phones if x["name"].endswith(" Pro")] or phones
+              if pick:
+                  print(rt, pick[0]["name"], file=sys.stderr)
+                  print(pick[0]["udid"])
+                  break
+          ' 2>> "$SHOTS/versions.txt")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          tail -1 "$SHOTS/versions.txt"
+      - name: Build the UI tests
+        working-directory: scripts/ios-sim
+        run: |
+          xcodegen
+          xcodebuild build-for-testing -project PwaShots.xcodeproj -scheme UITests \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -quiet
+      - name: Safari, then add to the Home Screen (light)
+        run: |
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl openurl "$UDID" http://localhost:8080/
+          sleep 10
+          xcrun simctl io "$UDID" screenshot "$SHOTS/light-safari.png"
+          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=light \
+          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:UITests/PwaTopEdgeTests/testInstallWebApp
+      - name: Web app (light)
+        run: |
+          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=light \
+          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:UITests/PwaTopEdgeTests/testCaptureWebApp
+      - name: Safari and web app (dark)
+        run: |
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl openurl "$UDID" http://localhost:8080/
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$SHOTS/dark-safari.png"
+          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=dark \
+          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:UITests/PwaTopEdgeTests/testCaptureWebApp
+      - name: Last screen on failure
+        if: failure()
+        run: xcrun simctl io "$UDID" screenshot "$SHOTS/failure-last.png" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-pwa-screens
+          path: screens
+          retention-days: 7

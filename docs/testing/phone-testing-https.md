@@ -61,11 +61,10 @@ DEV_ALLOWED_ORIGINS=192.168.1.20
 Then start the server on all interfaces:
 
 ```bash
-npx cross-env BUILD_TARGET=static NEXT_PUBLIC_DATA_MODE=local \
-  next dev -p 3010 -H 0.0.0.0 --experimental-https \
-  --experimental-https-key certificates/dev-key.pem \
-  --experimental-https-cert certificates/dev.pem
+npm run dev:static:https
 ```
+
+It runs the static dev server on port 3010 over HTTPS with the certificate from step 2.
 
 If the phone can't reach the laptop at all, the firewall may be blocking the port.
 On Fedora, open it until the next reboot with
