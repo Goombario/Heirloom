@@ -17,12 +17,16 @@ final class PwaTopEdgeTests: XCTestCase {
     var prefix: String { ProcessInfo.processInfo.environment["SHOT_PREFIX"] ?? "shot" }
 
     override func setUp() {
-        continueAfterFailure = false
+        continueAfterFailure = true
     }
 
+    /// Best effort: on a busy runner XCUIScreen can time out, which XCTest records as a
+    /// failure. The screenshots that matter are taken by the workflow with simctl.
     func shot(_ name: String) {
-        let png = XCUIScreen.main.screenshot().pngRepresentation
-        try? png.write(to: outDir.appendingPathComponent("\(prefix)-\(name).png"))
+        XCTExpectFailure("Screenshot is best effort", options: .nonStrict()) {
+            let png = XCUIScreen.main.screenshot().pngRepresentation
+            try? png.write(to: outDir.appendingPathComponent("\(prefix)-\(name).png"))
+        }
     }
 
     func dump(_ app: XCUIApplication, _ name: String) {
@@ -125,11 +129,12 @@ final class PwaTopEdgeTests: XCTestCase {
             for _ in 0..<3 where tapFirst(app, ["Got it"], timeout: 3) { sleep(1) }
         }
         try? log.write(to: outDir.appendingPathComponent("\(prefix)-webapp-hosts.txt"), atomically: true, encoding: .utf8)
-        sleep(1)
-        shot("webapp-top")
+    }
+
+    /// Scrolls the web app in front; the workflow screenshots before and after.
+    func testScrollWebApp() throws {
         let from = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         from.press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
         sleep(2)
-        shot("webapp-scrolled")
     }
 }

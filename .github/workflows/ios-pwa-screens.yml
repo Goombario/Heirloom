@@ -96,21 +96,14 @@ jobs:
             -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
             -only-testing:UITests/PwaTopEdgeTests/testInstallWebApp
       - name: Web app (light)
-        run: |
-          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=light \
-          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
-            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:UITests/PwaTopEdgeTests/testCaptureWebApp
+        run: scripts/ios-sim/capture-webapp.sh light
       - name: Safari and web app (dark)
         run: |
           xcrun simctl ui "$UDID" appearance dark
           xcrun simctl openurl "$UDID" http://localhost:8080/
           sleep 8
           xcrun simctl io "$UDID" screenshot "$SHOTS/dark-safari.png"
-          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=dark \
-          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
-            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:UITests/PwaTopEdgeTests/testCaptureWebApp
+          scripts/ios-sim/capture-webapp.sh dark
       - name: Last screen on failure
         if: failure()
         run: xcrun simctl io "$UDID" screenshot "$SHOTS/failure-last.png" || true
