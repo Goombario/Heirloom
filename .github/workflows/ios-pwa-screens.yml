@@ -84,17 +84,14 @@ jobs:
         run: |
           xcodegen
           xcodebuild build-for-testing -project PwaShots.xcodeproj -scheme UITests \
-            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -quiet
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -quiet
       - name: Safari, then add to the Home Screen (light)
         run: |
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl openurl "$UDID" http://localhost:8080/
           sleep 10
           xcrun simctl io "$UDID" screenshot "$SHOTS/light-safari.png"
-          TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX=light \
-          xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
-            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:UITests/PwaTopEdgeTests/testInstallWebApp
+          scripts/ios-sim/run-test.sh testInstallWebApp light
       - name: Web app (light)
         run: scripts/ios-sim/capture-webapp.sh light
       - name: Safari and web app (dark)

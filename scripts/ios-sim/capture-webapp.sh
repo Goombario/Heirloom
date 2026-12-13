@@ -4,12 +4,7 @@
 # times out. Usage: capture-webapp.sh <prefix>; needs UDID and SHOTS in the environment.
 set -euo pipefail
 prefix=$1
-run_test() {
-  TEST_RUNNER_SCREENS_DIR="$SHOTS" TEST_RUNNER_SHOT_PREFIX="$prefix" \
-  xcodebuild test-without-building -project scripts/ios-sim/PwaShots.xcodeproj -scheme UITests \
-    -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -quiet \
-    -only-testing:"UITests/PwaTopEdgeTests/$1"
-}
+run_test() { scripts/ios-sim/run-test.sh "$1" "$prefix"; }
 run_test testCaptureWebApp
 sleep 2
 xcrun simctl io "$UDID" screenshot "$SHOTS/$prefix-webapp-top.png"
