@@ -9,6 +9,7 @@ import XCTest
 final class PwaTopEdgeTests: XCTestCase {
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    static let webAppHosts = ["com.apple.webapp", "com.apple.WebSheet", "com.apple.mobilesafari", "com.apple.SafariViewService", "com.apple.webapp1"]
 
     var outDir: URL {
         URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS_DIR"] ?? NSTemporaryDirectory())
@@ -83,10 +84,18 @@ final class PwaTopEdgeTests: XCTestCase {
             XCTFail("No Add to Home Screen action")
             return
         }
-        sleep(2)
+        // The sheet opens empty with Add disabled and fills in (name, icon, "Open as Web
+        // App") once it has read the page; Add enables then.
+        let add = safari.buttons.matching(NSPredicate(format: "label == 'Add'")).firstMatch
+        let enabled = expectation(for: NSPredicate(format: "exists == true AND enabled == true"), evaluatedWith: add)
+        let ready = XCTWaiter().wait(for: [enabled], timeout: 45) == .completed
         dump(safari, "add-sheet")
         shot("install-add-sheet")
-        XCTAssertTrue(tapFirst(safari, ["Add"], timeout: 5), "No Add button")
+        guard ready else {
+            XCTFail("Add stayed disabled")
+            return
+        }
+        add.tap()
         sleep(4)
         dump(springboard, "home")
         shot("install-home")
@@ -104,6 +113,19 @@ final class PwaTopEdgeTests: XCTestCase {
         }
         icon.tap()
         sleep(10)
+        // First launch shows the static build's storage notices ("Got it" on each). The
+        // web app's host process has no documented bundle id, so try the likely ones and
+        // record which is in front.
+        var log = ""
+        for id in Self.webAppHosts {
+            let app = XCUIApplication(bundleIdentifier: id)
+            log += "\(id): state \(app.state.rawValue)\n"
+            guard app.state == .runningForeground else { continue }
+            dump(app, "webapp-\(id)")
+            for _ in 0..<3 where tapFirst(app, ["Got it"], timeout: 3) { sleep(1) }
+        }
+        try? log.write(to: outDir.appendingPathComponent("\(prefix)-webapp-hosts.txt"), atomically: true, encoding: .utf8)
+        sleep(1)
         shot("webapp-top")
         let from = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         from.press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
