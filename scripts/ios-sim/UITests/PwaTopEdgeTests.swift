@@ -115,6 +115,13 @@ final class PwaTopEdgeTests: XCTestCase {
             XCTFail("No Heirloom icon on the Home Screen")
             return
         }
+        // A new icon lands on the last Home Screen page; page right until it shows.
+        var pages = 0
+        while !icon.isHittable && pages < 6 {
+            springboard.swipeLeft()
+            sleep(1)
+            pages += 1
+        }
         icon.tap()
         sleep(10)
         // First launch shows the static build's storage notices ("Got it" on each). The
