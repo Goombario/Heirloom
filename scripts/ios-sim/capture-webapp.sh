@@ -10,3 +10,8 @@ sleep 2
 xcrun simctl io "$UDID" screenshot "$SHOTS/$prefix-webapp-top.png"
 run_test testScrollWebApp
 xcrun simctl io "$UDID" screenshot "$SHOTS/$prefix-webapp-scrolled.png"
+# A page under the app top bar, long enough to scroll content up to the status bar.
+run_test testOpenOptions || echo "Options did not open"
+xcrun simctl io "$UDID" screenshot "$SHOTS/$prefix-options-top.png"
+run_test testScrollWebApp
+xcrun simctl io "$UDID" screenshot "$SHOTS/$prefix-options-scrolled.png"

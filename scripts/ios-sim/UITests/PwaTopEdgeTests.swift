@@ -9,7 +9,8 @@ import XCTest
 final class PwaTopEdgeTests: XCTestCase {
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-    static let webAppHosts = ["com.apple.webapp", "com.apple.WebSheet", "com.apple.mobilesafari", "com.apple.SafariViewService", "com.apple.webapp1"]
+    /// The process that hosts a Home Screen web app on iOS 26.
+    let webApp = XCUIApplication(bundleIdentifier: "com.apple.webapp")
 
     var outDir: URL {
         URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS_DIR"] ?? NSTemporaryDirectory())
@@ -124,18 +125,23 @@ final class PwaTopEdgeTests: XCTestCase {
         }
         icon.tap()
         sleep(10)
-        // First launch shows the static build's storage notices ("Got it" on each). The
-        // web app's host process has no documented bundle id, so try the likely ones and
-        // record which is in front.
-        var log = ""
-        for id in Self.webAppHosts {
-            let app = XCUIApplication(bundleIdentifier: id)
-            log += "\(id): state \(app.state.rawValue)\n"
-            guard app.state == .runningForeground else { continue }
-            dump(app, "webapp-\(id)")
-            for _ in 0..<3 where tapFirst(app, ["Got it"], timeout: 3) { sleep(1) }
+        // First launch shows the static build's storage notices; tap "Got it" on each once
+        // the page has loaded (the web view is empty for a while after launch).
+        let deadline = Date().addingTimeInterval(45)
+        var dismissed = 0
+        while Date() < deadline && dismissed < 2 {
+            if tapFirst(webApp, ["Got it"], timeout: 3) { dismissed += 1; sleep(1) }
         }
-        try? log.write(to: outDir.appendingPathComponent("\(prefix)-webapp-hosts.txt"), atomically: true, encoding: .utf8)
+        dump(webApp, "webapp")
+    }
+
+    /// Opens Options (a long page under the app top bar) from the menu.
+    func testOpenOptions() throws {
+        XCTAssertTrue(tapFirst(webApp, ["Toggle menu"], timeout: 10), "No menu button")
+        sleep(1)
+        dump(webApp, "menu")
+        XCTAssertTrue(tapFirst(webApp, ["Options"], timeout: 10), "No Options link")
+        sleep(4)
     }
 
     /// Scrolls the web app in front; the workflow screenshots before and after.
