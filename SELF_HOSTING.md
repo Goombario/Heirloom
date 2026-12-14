@@ -40,6 +40,7 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 | `AUTH_OIDC_TRUST_EMAIL` | no | `true` when that login only hands out addresses its organization controls |
 | `NEXTAUTH_URL` | yes | Your public URL, e.g. `https://heirloom.example.com` |
 | `AUTH_TRUST_HOST` | behind a proxy | `true` on Railway and most PaaS hosts |
+| `AUTH_REDIRECT_TO_CANONICAL` | no | `true` sends visits on any other address (an old domain after a move) to the same page on `NEXTAUTH_URL`, the only address sign-in works on |
 | `AUTH_BOOTSTRAP_EMAIL` | first start | The email address of the first admin (see [First sign-in](#first-sign-in)) |
 | `DATA_DIR` | no | Media folder, and `backups/` inside it. The Docker image already sets `/data`. |
 | `PG_BIN_DIR` | no | Folder holding `pg_dump` and `pg_restore`, when they aren't on the `PATH`. The Docker image has them. |
