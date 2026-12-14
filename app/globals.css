@@ -217,11 +217,11 @@
   --color-hero-tint: #3E5677;
   --color-hero-select: #172131;
   /* The phone slim bar in light mode (#1099): slate 700, a step under the nav's slate so it
-     reads as a sub-bar, and dark enough for the hero amber (5.06:1). Dark mode sets it
-     transparent, so the bar keeps the hero gradient. */
+     reads as a sub-bar, and dark enough for the hero amber (5.06:1). Dark mode swaps in
+     its own solid umber. */
   --color-slim-bar: #334155;
-  /* The slim bar as one solid colour (light: the slate; dark: the hero's top-left stop),
-     for the notch tint, which can't read a gradient. */
+  /* The slim bar as one solid colour (light: the slate; dark: the hero gradient's
+     midpoint), for the notch tint, which can't read a gradient. */
   --color-slim-bar-solid: #334155;
 
   /* Legacy aliases (keep for gradual migration) */
@@ -534,8 +534,11 @@ html.dark {
   --color-hero-tint: #8a6034;
   --color-hero-select: #2A2320;
   --shadow-hero: 0 14px 28px -14px rgba(58, 40, 28, 0.38), 0 3px 8px -4px rgba(0, 0, 0, 0.2);
-  --color-slim-bar: transparent;
-  --color-slim-bar-solid: color-mix(in srgb, var(--color-hero-bg) 70%, var(--color-hero-tint));
+  /* Dark: one solid umber, the middle of the hero gradient, for the phone bars and the
+     notch band alike. The band behind the status bar can only be one colour, so a bar
+     that kept the gradient never merged with it: its lighter left read as a seam. */
+  --color-slim-bar-solid: color-mix(in srgb, color-mix(in srgb, var(--color-hero-bg) 70%, var(--color-hero-tint)), color-mix(in srgb, var(--color-hero-bg) 90%, #000));
+  --color-slim-bar: var(--color-slim-bar-solid);
   /* Explore elevation (4a) — see the light values in section 2. */
   --map-well-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   --map-well-bg: #100D0C;
@@ -2183,8 +2186,8 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
     --hero-fg-dim: rgba(255, 255, 255, 0.45);
     --hero-fg-faint: rgba(255, 255, 255, 0.3);
   }
-  /* The phone slim bar (#1099): solid slate in light mode, laid over the hero gradient,
-     which shows through in dark mode where --color-slim-bar is transparent. */
+  /* The phone slim bar (#1099): one solid colour laid over the hero gradient, slate in
+     light mode and umber in dark, so it merges with the status-bar band above it. */
   .hero-dark.mp-slim-bar {
     /* A solid colour under the layers too: Safari 26 tints the notch from the top fixed
        or sticky bar's background colour, and an image alone leaves it transparent. */
@@ -2700,7 +2703,7 @@ html.dark .react-flow__minimap-mask {
   html[data-own-header="hero"] { --nav-h: 0px; }
   html[data-own-header="hero"] .mp-root { --mp-sat: var(--sat); --mp-bar-h: calc(48px + var(--sat)); }
 }
-/* The notch tint in a Safari 26 tab (#1099). Safari ignores theme-color there. It
+/* The notch tint in a Safari 26 tab and the home-screen app (#1099). Safari ignores theme-color there. It
    hit-tests the top edge's midpoint 4px down, walks up from what it hits to the first
    fixed or sticky element at least 90% of the viewport wide, and takes the first
    background-color on the way from a box over 10px tall (WebKit
@@ -2710,10 +2713,12 @@ html.dark .react-flow__minimap-mask {
    on every phone screen: always there, the slim bar's one solid colour, over the bars
    (z-30 / z-40) and under sheets and dialogs (z-50), which tint or dim the bar while
    open. Safari reads its background-color whatever its opacity, as long as that is 0.1
-   or more, so at 0.12 it barely shows. Browser tabs only: the home-screen app draws the
-   page itself under the status bar. */
+   or more, so at 0.12 it barely shows. The home-screen app (statusBarStyle 'default' in
+   app/layout.tsx) starts the page below an opaque status bar but picks that bar's colour
+   the same way, so the strip applies there too: without it the bar over the home band
+   took the page's surface colour. */
 .top-edge-tint { display: none; }
-@media (width < 48rem) and (display-mode: browser) {
+@media (width < 48rem) {
   html[data-own-header] .top-edge-tint {
     display: block;
     position: fixed;

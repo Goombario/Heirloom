@@ -774,12 +774,15 @@ under `PageShell` above until their screen issue lands.
 - A slim bar fades in once the hero has scrolled under it: thumbnail, name by the cascade
   rule, years in amber mono, the same actions as plain icons. 180ms, none with reduced motion.
   In light mode it is solid slate 700 (`--color-slim-bar`, #1099), a step under the nav's
-  slate; in dark mode it keeps the hero gradient. The home band and the list headers take
-  the same `mp-slim-bar` fill. Safari 26 tints a tab's status bar from the fixed or sticky
+  slate; in dark mode it is one solid umber, the hero gradient's midpoint, so it merges with
+  the status-bar band. The home band and the list headers take the same `mp-slim-bar` fill. Safari 26 tints a tab's status bar from the fixed or sticky
   element under the top edge, so one fixed `.top-edge-tint` strip (12px, opacity 0.12,
-  `--color-slim-bar-solid`, rendered once in the root layout) owns that edge on every phone
-  screen with its own header: the bar stays one colour while heroes scroll, the slim bar
-  fades and the page bounces.
+  `--color-slim-bar-solid`, dark: the hero gradient's midpoint, rendered once in the root
+  layout) owns that edge on every phone screen with its own header: the bar stays one colour
+  while heroes scroll, the slim bar fades and the page bounces. The home-screen app starts
+  the page below an opaque status bar (`statusBarStyle: "default"`), because iOS 26 blurs
+  any page content under a translucent one, and no element can turn that off. That opaque
+  bar takes its colour from the same strip.
 - Dates on the island use the hero amber `#E9A94F`.
 - Records without a photo (source, repository, case) use `RecordBand` (`app/components/mobile/RecordBand.tsx`, #1119): Back and the pencil as glass buttons, an eyebrow, the title in serif 24 and one line under it, slate in light mode like the slim bar, with the same slim bar once it scrolls away.
 - Vitals strip (person, family): three cells under the hero. Years are mono 16 in amber; Age

@@ -15,6 +15,8 @@
     "dev:webpack": "NEXT_PRIVATE_DISABLE_TURBOPACK=1 next dev",
     "predev:static": "npm run maplibre:copy-worker && npm run licenses:third-party && npm run pglite:seed",
     "dev:static": "cross-env BUILD_TARGET=static NEXT_PUBLIC_DATA_MODE=local next dev -p 3010",
+    "predev:static:https": "npm run maplibre:copy-worker && npm run licenses:third-party && npm run pglite:seed",
+    "dev:static:https": "cross-env BUILD_TARGET=static NEXT_PUBLIC_DATA_MODE=local next dev -p 3010 -H 0.0.0.0 --experimental-https --experimental-https-key certificates/dev-key.pem --experimental-https-cert certificates/dev.pem",
     "dev:clean": "node scripts/dev-clean.mjs",
     "dev:static:clean": "node scripts/dev-clean.mjs static",
     "backup:railway": "bash scripts/backup-railway.sh",

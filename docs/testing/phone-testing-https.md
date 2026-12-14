@@ -1,7 +1,8 @@
 # Testing the static build on a phone over the LAN
 
-> **Not yet tested.** These steps haven't been tried end to end on a real phone.
-> If you follow them, update this doc with what worked or what you had to change.
+> Tested end to end on an iPhone (December 2026), including adding the LAN build to the
+> Home Screen as a web app. `mkcert -install` needs sudo to trust the authority on the
+> laptop itself; the phone doesn't need that step, only `rootCA.pem`.
 
 The static build keeps its database in the browser with PGlite. PGlite's worker
 uses the Web Locks API (`navigator.locks`), and browsers only provide it in a
@@ -61,11 +62,10 @@ DEV_ALLOWED_ORIGINS=192.168.1.20
 Then start the server on all interfaces:
 
 ```bash
-npx cross-env BUILD_TARGET=static NEXT_PUBLIC_DATA_MODE=local \
-  next dev -p 3010 -H 0.0.0.0 --experimental-https \
-  --experimental-https-key certificates/dev-key.pem \
-  --experimental-https-cert certificates/dev.pem
+npm run dev:static:https
 ```
+
+It runs the static dev server on port 3010 over HTTPS with the certificate from step 2.
 
 If the phone can't reach the laptop at all, the firewall may be blocking the port.
 On Fedora, open it until the next reboot with

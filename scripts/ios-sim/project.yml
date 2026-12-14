@@ -1,0 +1,39 @@
+# XcodeGen spec for the iOS Simulator screenshot harness (.github/workflows/ios-pwa-screens.yml).
+# HostApp is an empty app that only exists because a UI-test bundle needs a target app;
+# the tests drive Safari and the Home Screen, not HostApp.
+name: PwaShots
+options:
+  bundleIdPrefix: dev.heirloom.sim
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    SWIFT_VERSION: "5.0"
+targets:
+  HostApp:
+    type: application
+    platform: iOS
+    sources: [HostApp]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: HostApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HostApp
+schemes:
+  UITests:
+    build:
+      targets:
+        HostApp: all
+        UITests: [test]
+    test:
+      targets: [UITests]
