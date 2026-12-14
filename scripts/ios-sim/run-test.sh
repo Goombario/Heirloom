@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs one PwaTopEdgeTests method on the booted simulator. Retries once: on a busy
-# runner xcodebuild sometimes can't see the simulator for a moment ("Unable to find a
-# device"). Usage: run-test.sh <method> <prefix>; needs UDID and SHOTS in the environment.
+# Runs one PwaTopEdgeTests method on the booted simulator. Retries the two hiccups a busy
+# runner shows before a test has done anything: xcodebuild not seeing the simulator for
+# a moment ("Unable to find a device") and an app launch timing out. Usage: run-test.sh <method> <prefix>; needs UDID and SHOTS in the environment.
 set -uo pipefail
 for attempt in 1 2 3; do
   xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -12,8 +12,8 @@ for attempt in 1 2 3; do
   code=$?
   tail -5 "$SHOTS/xcodebuild-$2-$1-$attempt.log"
   [ $code -eq 0 ] && exit 0
-  grep -q "Unable to find a device" "$SHOTS/xcodebuild-$2-$1-$attempt.log" || exit $code
-  echo "Simulator not visible to xcodebuild yet; retrying ($attempt)"
+  grep -qE "Unable to find a device|Timed out attempting to launch app" "$SHOTS/xcodebuild-$2-$1-$attempt.log" || exit $code
+  echo "Simulator or app not ready; retrying ($attempt)"
   sleep 15
 done
 exit 1
