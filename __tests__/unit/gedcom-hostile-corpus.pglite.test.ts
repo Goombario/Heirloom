@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -193,14 +194,14 @@ describe('hostile GEDCOM corpus (#865)', () => {
         if (fixture.exported) {
           const out = await exportGedcomService({ requestedTreeId: treeId, requestedOwnerId: null, currentUserId: USER_ID, includeMedia: false });
           if (out.kind !== 'ged') throw new Error(`expected a .ged, got ${out.kind}`);
-          const text = out.content.split(/\r?\n/).join('\n');
+          const text = gedcomFileText(out.lines).split(/\r?\n/).join('\n');
           for (const run of fixture.exported) expect(text).toContain(run);
         }
         if (fixture.places) {
           expect(after.places).toEqual(fixture.places);
           const out = await exportGedcomService({ requestedTreeId: treeId, requestedOwnerId: null, currentUserId: USER_ID, includeMedia: false });
           if (out.kind !== 'ged') throw new Error(`expected a .ged, got ${out.kind}`);
-          await importGedcomService({ file: new File([out.content], 'tree.ged'), mode: 'overwrite', currentUserId: USER_ID });
+          await importGedcomService({ file: new File([gedcomFileText(out.lines)], 'tree.ged'), mode: 'overwrite', currentUserId: USER_ID });
           expect((await treeState()).places).toEqual(fixture.places);
         }
       });

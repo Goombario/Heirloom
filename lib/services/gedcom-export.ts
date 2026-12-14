@@ -32,7 +32,7 @@ import { getAllNameVariants } from '@/lib/db/queries/name-variants';
 import { buildSourcesSidecar } from '@/lib/gedcom/sources-sidecar';
 import { buildPlacesSidecar, collectFactPlaces } from '@/lib/gedcom/places-sidecar';
 import { getDataDir } from '@/lib/data-dir';
-import { assembleGedcomExport } from '@/lib/services/gedcom-export-core';
+import { assembleGedcomExport, gedcomFileText } from '@/lib/services/gedcom-export-core';
 import type { MediaExportPreflight } from '@/lib/data/types';
 import { normalizeArchivePath } from '@/lib/gedcom/media-match';
 import { archiveMediaPath } from '@/lib/gedcom/media-archive-name';
@@ -53,7 +53,9 @@ export interface ExportGedcomParams {
 export type ExportGedcomResult =
     | { kind: 'preflight'; preflight: MediaExportPreflight }
     | { kind: 'blocked'; preflight: MediaExportPreflight }
-    | { kind: 'ged'; content: string; preflight: MediaExportPreflight }
+    // The .ged's lines: write them out with gedcomFileChunks, or gedcomFileText
+    // for a small file (#453).
+    | { kind: 'ged'; lines: readonly string[]; preflight: MediaExportPreflight }
     /**
      * The zip as a stream (#29): nothing is buffered, and the caller pipes it to the
      * response. A media file that can't be read part-way through destroys the
@@ -268,18 +270,8 @@ export async function exportGedcomService(params: ExportGedcomParams): Promise<E
         return { kind: 'blocked', preflight: assembly.preflight };
     }
 
-    // UTF-8 BOM (Q8). HEAD.CHAR declares the encoding *inside* the file, after
-    // the bytes a reader must already have decoded to find it. The BOM is legal,
-    // optional per Unicode for UTF-8, and FamilySearch's own 5.5.1 product has
-    // written one since 2000.
-    //
-    // Applied here rather than in the route because .ged bytes leave the app by
-    // two paths — the bare response and the copy inside the media zip below —
-    // and both must carry it.
-    const gedcomOutput = '﻿' + assembly.gedcom;
-
     if (!includeMedia) {
-        return { kind: 'ged', content: gedcomOutput, preflight: assembly.preflight };
+        return { kind: 'ged', lines: assembly.gedcomLines, preflight: assembly.preflight };
     }
 
     // --- Zip bundle --------------------------------------------------------
@@ -294,7 +286,7 @@ export async function exportGedcomService(params: ExportGedcomParams): Promise<E
     archive.on('warning', fail);
     archive.on('error', fail);
 
-    archive.append(gedcomOutput, { name: 'family_tree.ged', date: archiveDate });
+    archive.append(gedcomFileText(assembly.gedcomLines), { name: 'family_tree.ged', date: archiveDate });
 
     // DB person id → GEDCOM xref for the sidecar person pointers. MUST come from
     // the same assignment the generator uses — deriving it by array index here is

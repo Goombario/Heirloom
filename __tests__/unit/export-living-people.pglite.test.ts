@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import { PGlite } from '@electric-sql/pglite';
 import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb, dumpDatabaseLogical, logicalToDatadir } from '@/lib/db/connection.pglite';
@@ -75,14 +76,14 @@ describe('living people on each export surface (#866, ADR 0002)', () => {
   it('GEDCOM: a living person goes out in full, marked _LIVING Y, with no DEAT', async () => {
     const result = await exportGedcomService({ requestedTreeId: treeId, requestedOwnerId: null, currentUserId: OWNER, includeMedia: false });
     if (result.kind !== 'ged') throw new Error(result.kind);
-    const lena = indiRecord(result.content, 'Lena');
+    const lena = indiRecord(gedcomFileText(result.lines), 'Lena');
     expect(lena).toEqual(expect.arrayContaining(['1 _LIVING Y', '1 BIRT', '2 DATE 6 MAY 1990', '2 PLAC Lyon', '1 NAME Lena Former', '2 TYPE maiden']));
     expect(lena.some((line) => line.startsWith('1 DEAT'))).toBe(false);
     // Deceased: DEAT, never _LIVING. Unknown: neither marker.
-    const dora = indiRecord(result.content, 'Dora');
+    const dora = indiRecord(gedcomFileText(result.lines), 'Dora');
     expect(dora).toContain('1 DEAT');
     expect(dora).not.toContain('1 _LIVING Y');
-    const una = indiRecord(result.content, 'Una');
+    const una = indiRecord(gedcomFileText(result.lines), 'Una');
     expect(una.filter((line) => line === '1 _LIVING Y' || line.startsWith('1 DEAT'))).toEqual([]);
   });
 

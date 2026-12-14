@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { parseIdParam } from '@/lib/utils/parse-id';
 import { handleApiError } from '@/lib/api/handle-error';
 import { exportGedcomService } from '@/lib/services/gedcom-export';
+import { gedcomFileChunks } from '@/lib/services/gedcom-export-core';
 
 /**
  * GET /api/export/gedcom — HTTP shell only. Auth, rate limiting, query parsing,
@@ -49,7 +50,19 @@ export async function GET(request: NextRequest) {
             );
         }
         if (result.kind === 'ged') {
-            return new NextResponse(result.content, {
+            // Written out a piece at a time (#453): the file is never one string
+            // or one buffer. All of it is generated before the first byte, so
+            // nothing can fail part way through.
+            const chunks = gedcomFileChunks(result.lines);
+            const encoder = new TextEncoder();
+            const body = new ReadableStream<Uint8Array>({
+                pull(controller) {
+                    const next = chunks.next();
+                    if (next.done) controller.close();
+                    else controller.enqueue(encoder.encode(next.value));
+                },
+            });
+            return new NextResponse(body, {
                 headers: {
                     'Content-Type': 'text/plain; charset=utf-8',
                     'Content-Disposition': 'attachment; filename="family_tree.ged"',

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { FamilyWithRelations, Media, PersonWithRelations } from '@/lib/db/schema';
 import {
   assembleGedcomExport,
+  gedcomFileChunks,
+  gedcomFileText,
   type GedcomExportAssemblyInput,
 } from '@/lib/services/gedcom-export-core';
 import { resolveHostedMediaFile } from '@/lib/services/gedcom-export';
@@ -121,12 +123,12 @@ describe('GEDCOM export preflight and shared assembly', () => {
 
     expect(result.preflight.byReason).toMatchObject({ pending: 0, missing: 0, failed: 1 });
     expect(result.media.map((m) => m.Id)).toEqual([1, 2, 4]);
-    expect(result.gedcom).toContain('1 FILE C:\\FTM\\pending.jpg');
-    expect(result.gedcom).toContain('1 FILE http://x.org/missing.jpg');
-    expect(result.gedcom).not.toContain('photos/failed.jpg');
+    expect(result.gedcomLines.join('\n')).toContain('1 FILE C:\\FTM\\pending.jpg');
+    expect(result.gedcomLines.join('\n')).toContain('1 FILE http://x.org/missing.jpg');
+    expect(result.gedcomLines.join('\n')).not.toContain('photos/failed.jpg');
     // A line break in the stored text goes out as CONT, never as a raw record.
-    expect(result.gedcom).toContain('1 FILE http://x.org/a\n2 CONT 0 @I9@ INDI');
-    expect(result.gedcom).not.toMatch(/^0 @I9@ INDI/m);
+    expect(result.gedcomLines.join('\n')).toContain('1 FILE http://x.org/a\n2 CONT 0 @I9@ INDI');
+    expect(result.gedcomLines.join('\n')).not.toMatch(/^0 @I9@ INDI/m);
   });
 
   it('filters omitted media, links, and tags before assigning deterministic xrefs', () => {
@@ -140,9 +142,9 @@ describe('GEDCOM export preflight and shared assembly', () => {
     expect(result.mediaLinks.map((link) => link.MediaId)).toEqual([20]);
     expect(result.mediaTags.map((tag) => tag.MediaId)).toEqual([20]);
     expect([...result.mediaIdToXref]).toEqual([[20, '@O1@']]);
-    expect(result.gedcom).toContain('0 @O1@ OBJE');
-    expect(result.gedcom).not.toContain('one.jpg');
-    expect(result.gedcom).not.toContain('@O2@');
+    expect(result.gedcomLines.join('\n')).toContain('0 @O1@ OBJE');
+    expect(result.gedcomLines.join('\n')).not.toContain('one.jpg');
+    expect(result.gedcomLines.join('\n')).not.toContain('@O2@');
   });
 
   it('emits no multimedia records or pointers for a plain GEDCOM export', () => {
@@ -151,8 +153,8 @@ describe('GEDCOM export preflight and shared assembly', () => {
       people: [{ ...person(1), RawGedcom: '1 OBJE @O99@\n2 FILE forgotten.jpg' }],
     }));
 
-    expect(result.gedcom).not.toMatch(/^0 @O\d+@ OBJE$/m);
-    expect(result.gedcom).not.toMatch(/^\d+ OBJE(?: |$)/m);
+    expect(result.gedcomLines.join('\n')).not.toMatch(/^0 @O\d+@ OBJE$/m);
+    expect(result.gedcomLines.join('\n')).not.toMatch(/^\d+ OBJE(?: |$)/m);
     expect(result.media).toEqual([]);
     expect(result.mediaLinks).toEqual([]);
     expect(result.mediaTags).toEqual([]);
@@ -207,4 +209,25 @@ describe('GEDCOM export preflight and shared assembly', () => {
       ],
     }))).toThrow(/duplicate media import lineage/i);
   });
+});
+
+describe('GEDCOM file text and pieces (#453)', () => {
+    const lines = ['0 HEAD', ...Array.from({ length: 300 }, (_, i) => `1 NOTE line ${i} — ü`), '0 TRLR'];
+
+    it('the pieces join to exactly the whole-file text', () => {
+        const pieces = [...gedcomFileChunks(lines, 100)];
+        expect(pieces.length).toBeGreaterThan(10);
+        expect(pieces.join('')).toBe(gedcomFileText(lines));
+        expect(gedcomFileText(lines)).toBe(`﻿${lines.join('\n')}\n`);
+    });
+
+    it('never splits a line across pieces', () => {
+        for (const piece of gedcomFileChunks(lines, 100)) {
+            expect(piece.endsWith('\n')).toBe(true);
+        }
+    });
+
+    it('an empty file is just the BOM', () => {
+        expect([...gedcomFileChunks([])].join('')).toBe('﻿');
+    });
 });

@@ -98,6 +98,20 @@ describe('GET /api/export/gedcom hosted media preflight', () => {
         await expect(response.arrayBuffer()).rejects.toThrow();
     });
 
+    it('writes the plain .ged out in pieces, BOM first, multi-byte text intact (#453)', async () => {
+        // Enough lines for several 64 KB pieces, with non-ASCII names so a
+        // piece boundary falls between multi-byte characters' lines.
+        const lines = ['0 HEAD', ...Array.from({ length: 5000 }, (_, i) => `1 NAME Zoë Ёлкина ${i}`), '0 TRLR'];
+        exportGedcomService.mockResolvedValue({ kind: 'ged', lines, preflight });
+
+        const response = await GET(new NextRequest('http://localhost/api/export/gedcom'));
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+        expect(response.headers.get('content-disposition')).toContain('family_tree.ged');
+        expect(Buffer.from(await response.arrayBuffer()).toString('utf8')).toBe(`\uFEFF${lines.join('\n')}\n`);
+    });
+
     it('does not treat a near-miss policy token as an override', async () => {
         exportGedcomService.mockResolvedValue({ kind: 'blocked', preflight });
 

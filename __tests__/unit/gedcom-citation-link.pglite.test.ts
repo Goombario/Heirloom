@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import { PGlite } from '@electric-sql/pglite';
 import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
@@ -41,7 +42,7 @@ async function rows() {
 async function exported() {
   const out = await exportGedcomService({ requestedTreeId: treeId, requestedOwnerId: null, currentUserId: USER_ID, includeMedia: false });
   if (out.kind !== 'ged') throw new Error(`expected a .ged, got ${out.kind}`);
-  return out.content.split(/\r?\n/);
+  return gedcomFileText(out.lines).split(/\r?\n/);
 }
 
 const load = (text: string, mode: 'overwrite' | 'merge' = 'overwrite') =>

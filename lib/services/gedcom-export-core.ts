@@ -1,4 +1,4 @@
-import { generateGedcomWithReport, assignMediaXrefs } from '@/lib/gedcom/generator';
+import { generateGedcomLinesWithReport, assignMediaXrefs } from '@/lib/gedcom/generator';
 import type {
     FamilyWithRelations,
     MediaImportItem,
@@ -36,7 +36,8 @@ export type GedcomExportAssemblyInput = Omit<GedcomExportExtras, 'media' | 'medi
 };
 
 export interface GedcomExportAssembly {
-    gedcom: string;
+    /** The .ged's lines, BOM and terminators not included: see {@link gedcomFileText} and {@link gedcomFileChunks}. */
+    gedcomLines: string[];
     media: GedcomExportMedia[];
     mediaLinks: GedcomExportMediaLink[];
     mediaTags: SidecarTagInput[];
@@ -150,9 +151,42 @@ function classifyMedia(
     };
 }
 
+/**
+ * UTF-8 BOM (Q8). HEAD.CHAR declares the encoding *inside* the file, after the
+ * bytes a reader must already have decoded to find it. The BOM is legal,
+ * optional per Unicode for UTF-8, and FamilySearch's own 5.5.1 product has
+ * written one since 2000. Every .ged the app writes starts with it: the bare
+ * download and the copy inside the media zip, hosted and local alike.
+ */
+const GEDCOM_BOM = '\uFEFF';
+
+/** The whole .ged as one string, BOM included. For small files and tests; large exports use {@link gedcomFileChunks}. */
+export function gedcomFileText(lines: readonly string[]): string {
+    return [...gedcomFileChunks(lines, Infinity)].join('');
+}
+
+/**
+ * The same text as {@link gedcomFileText}, in pieces of about `chunkChars`
+ * characters, so a large export is written out without ever being one string
+ * (#453). Lines are never split across pieces.
+ */
+export function* gedcomFileChunks(lines: readonly string[], chunkChars = 64 * 1024): Generator<string> {
+    let batch: string[] = [GEDCOM_BOM];
+    let size = 0;
+    for (const line of lines) {
+        batch.push(line, '\n');
+        size += line.length + 1;
+        if (size >= chunkChars) {
+            yield batch.join('');
+            batch = [];
+            size = 0;
+        }
+    }
+    if (batch.length > 0) yield batch.join('');
+}
+
 /** Remove any preserved multimedia subtree when the artifact has no bytes. */
-function stripMultimediaSubtrees(gedcom: string): string {
-    const lines = gedcom.split('\n');
+function stripMultimediaSubtrees(lines: readonly string[]): string[] {
     const kept: string[] = [];
     let skippedAtLevel: number | null = null;
     for (const line of lines) {
@@ -168,7 +202,7 @@ function stripMultimediaSubtrees(gedcom: string): string {
         }
         kept.push(line);
     }
-    return kept.join('\n');
+    return kept;
 }
 
 /**
@@ -194,7 +228,7 @@ export function assembleGedcomExport(input: GedcomExportAssemblyInput): GedcomEx
         : [];
     const mediaIdToXref = assignMediaXrefs(includedMedia);
 
-    const { gedcom: renderedGedcom, staleMediaPointers } = generateGedcomWithReport(
+    const { lines: renderedLines, staleMediaPointers } = generateGedcomLinesWithReport(
         input.people,
         input.families,
         input.coords,
@@ -202,7 +236,7 @@ export function assembleGedcomExport(input: GedcomExportAssemblyInput): GedcomEx
             ? { ...extras, media: includedMedia, mediaLinks: includedLinks }
             : extras,
     );
-    const gedcom = includeMedia ? renderedGedcom : stripMultimediaSubtrees(renderedGedcom);
+    const gedcomLines = includeMedia ? renderedLines : stripMultimediaSubtrees(renderedLines);
 
     const omissionReport: MediaExportOmissionReport = {
         version: 1,
@@ -214,7 +248,7 @@ export function assembleGedcomExport(input: GedcomExportAssemblyInput): GedcomEx
     };
 
     return {
-        gedcom,
+        gedcomLines,
         media: includedMedia,
         mediaLinks: includedLinks,
         mediaTags: includedTags,

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import { PGlite } from '@electric-sql/pglite';
 import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb, dumpDatabaseLogical, logicalToDatadir } from '@/lib/db/connection.pglite';
@@ -58,7 +59,7 @@ describe('a data check confirmation survives re-reading the tree (#869)', () => 
     it("after a merge of the tree's own export", async () => {
         const exported = await exportGedcomService({ requestedTreeId: treeId, requestedOwnerId: null, currentUserId: OWNER, includeMedia: false });
         if (exported.kind !== 'ged') throw new Error(`unexpected export kind ${exported.kind}`);
-        await importFile(exported.content, 'merge');
+        await importFile(gedcomFileText(exported.lines), 'merge');
         expect(await confirmation()).toBe('Baptism register says so');
         expect((await query('SELECT count(*)::int AS n FROM "People" WHERE "TreeId" = $1', [treeId])).rows[0]).toEqual({ n: 2 });
     });
