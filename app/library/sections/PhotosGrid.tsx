@@ -150,6 +150,11 @@ export default function PhotosGrid({
           const isDocument = isPdfMedia(m);
           // A document names no faces; its people are the ones it is linked to (#510).
           const people = isDocument ? m.LinkedPersonCount ?? 0 : m.TaggedPersonNames?.length ?? 0;
+          // One person is named outright; two or more stay a count (#477).
+          const onlyName = people === 1
+            ? (isDocument ? m.LinkedPersonNames?.[0] : m.TaggedPersonNames?.[0])?.trim() || null
+            : null;
+          const peopleLabel = onlyName ?? t('photo_people', { count: people });
           return (
           <div key={m.Id}>
           <div className="relative min-h-11">
@@ -277,18 +282,18 @@ export default function PhotosGrid({
           {!phone && (
             <div className="mt-1.5 px-px" data-testid={`photo-caption-${m.Id}`}>
               {m.Title && <div className="line-clamp-2 text-sm leading-snug text-text">{m.Title}</div>}
-              <div className="mt-0.5 text-xs tabular-nums text-text-muted">
+              <div className="mt-0.5 truncate text-xs tabular-nums text-text-muted" title={onlyName ?? undefined}>
                 {year != null && <>{sortYearLabel(year)} · </>}
                 {isDocument ? (
                   <>
                     {tDocuments('pdf')}
                     <DocumentPageCount mediaId={m.Id} treeId={treeId} prefix=" · " />
                     {people > 0
-                      ? <> · {t('photo_people', { count: people })}</>
+                      ? <> · {peopleLabel}</>
                       : (m.LinkCount ?? 0) === 0 && <> · <span className="text-evidence">{tDocuments('not_linked')}</span></>}
                   </>
                 ) : people > 0
-                  ? t('photo_people', { count: people })
+                  ? peopleLabel
                   : <span className="text-evidence">{t('photo_filter_untagged')}</span>}
               </div>
             </div>

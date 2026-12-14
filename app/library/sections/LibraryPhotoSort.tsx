@@ -16,6 +16,8 @@ export default function LibraryPhotoSort({ sort, setSort, isMobile = false }: Li
   const t = useTranslations('library');
   const options = [
     { key: 'recent', value: 'recent' as const, label: t('photo_sort_recent') },
+    { key: 'date-asc', value: 'date-asc' as const, label: t('photo_sort_date_asc') },
+    { key: 'date-desc', value: 'date-desc' as const, label: t('photo_sort_date_desc') },
     { key: 'title-asc', value: 'title-asc' as const, label: t('photo_sort_title_asc') },
     { key: 'title-desc', value: 'title-desc' as const, label: t('photo_sort_title_desc') },
     { key: 'size-desc', value: 'size-desc' as const, label: t('photo_sort_largest') },

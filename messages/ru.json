@@ -2578,6 +2578,8 @@
     "photo_filter_untagged": "Без тегов",
     "photo_sort_label": "Порядок фотографий",
     "photo_sort_recent": "Недавно добавленные",
+    "photo_sort_date_asc": "Дата: сначала старые",
+    "photo_sort_date_desc": "Дата: сначала новые",
     "photo_sort_title_asc": "Название А–Я",
     "photo_sort_title_desc": "Название Я–А",
     "photo_sort_largest": "Сначала самые большие",

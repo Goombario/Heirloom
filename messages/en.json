@@ -2578,6 +2578,8 @@
     "photo_filter_untagged": "Untagged",
     "photo_sort_label": "Photo order",
     "photo_sort_recent": "Recently added",
+    "photo_sort_date_asc": "Date, oldest first",
+    "photo_sort_date_desc": "Date, newest first",
     "photo_sort_title_asc": "Title A-Z",
     "photo_sort_title_desc": "Title Z-A",
     "photo_sort_largest": "Largest first",
