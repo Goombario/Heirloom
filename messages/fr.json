@@ -2578,6 +2578,8 @@
     "photo_filter_untagged": "Non taguées",
     "photo_sort_label": "Ordre des photos",
     "photo_sort_recent": "Ajoutées récemment",
+    "photo_sort_date_asc": "Date, plus anciennes d'abord",
+    "photo_sort_date_desc": "Date, plus récentes d'abord",
     "photo_sort_title_asc": "Titre A-Z",
     "photo_sort_title_desc": "Titre Z-A",
     "photo_sort_largest": "Plus volumineuses d'abord",

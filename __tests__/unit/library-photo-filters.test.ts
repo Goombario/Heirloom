@@ -88,6 +88,36 @@ describe('usePhotoFilters tag membership', () => {
 });
 
 describe('usePhotoFilters sorting', () => {
+  it('sorts by date both ways, by year then month then day, with undated items last', () => {
+    const dated = [
+      makePhoto({ Id: 1, Title: 'Undated', Date: null }),
+      makePhoto({ Id: 2, Title: 'Spring', Date: '1920-03-15' }),
+      makePhoto({ Id: 3, Title: 'About', Date: 'ABT 1910' }),
+      makePhoto({ Id: 4, Title: 'Year only', Date: '1920' }),
+      makePhoto({ Id: 5, Title: 'Phrase', Date: '(the year of the fire)' }),
+      makePhoto({ Id: 6, Title: 'Between', Date: 'BET 1890 AND 1900' }),
+      makePhoto({ Id: 7, Title: 'Winter', Date: '1920-12' }),
+    ];
+    const { result } = renderHook(() => usePhotoFilters(dated, ''));
+
+    act(() => result.current.setSort('date-asc'));
+    expect(result.current.visiblePhotos.map(photo => photo.Id)).toEqual([6, 3, 4, 2, 7, 5, 1]);
+
+    act(() => result.current.setSort('date-desc'));
+    expect(result.current.visiblePhotos.map(photo => photo.Id)).toEqual([7, 2, 4, 3, 6, 5, 1]);
+  });
+
+  it('breaks date ties by title', () => {
+    const dated = [
+      makePhoto({ Id: 1, Title: 'Beta', Date: '1950' }),
+      makePhoto({ Id: 2, Title: 'Alpha', Date: '1950' }),
+    ];
+    const { result } = renderHook(() => usePhotoFilters(dated, ''));
+
+    act(() => result.current.setSort('date-desc'));
+    expect(result.current.visiblePhotos.map(photo => photo.Id)).toEqual([2, 1]);
+  });
+
   it('sorts Recent by descending Id', () => {
     const { result } = renderHook(() => usePhotoFilters(PHOTOS, ''));
 

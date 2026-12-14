@@ -186,3 +186,40 @@ describe('PhotosGrid selection', () => {
     expect(screen.getByTestId('failure-selection-check')).toBeInTheDocument();
   });
 });
+
+describe('PhotosGrid captions', () => {
+  const props = {
+    loading: false,
+    treeId: 1,
+    canEdit: false,
+    canDelete: false,
+    onPrimaryChanged: vi.fn(),
+    emptyState: <p>no photos</p>,
+  };
+  const photo = { UserId: 1, FilePath: 'a.jpg', Format: 'jpg', ContentType: 'image/jpeg', FileSize: 0 };
+
+  it('names the one tagged person and counts two or more', () => {
+    render(<PhotosGrid {...props} photos={[
+      { ...photo, Id: 1, Title: 'One', TaggedPersonNames: ['Clara Thornbury'] },
+      { ...photo, Id: 2, Title: 'Two', TaggedPersonNames: ['Clara Thornbury', 'Bob Smith'] },
+    ]} />);
+    expect(screen.getByTestId('photo-caption-1')).toHaveTextContent('Clara Thornbury');
+    expect(screen.getByTestId('photo-caption-1')).not.toHaveTextContent('photo_people');
+    expect(screen.getByTestId('photo-caption-2')).toHaveTextContent('photo_people');
+    expect(screen.getByTestId('photo-caption-2')).not.toHaveTextContent('Clara Thornbury');
+  });
+
+  it('names the one person a document is linked to', () => {
+    render(<PhotosGrid {...props} photos={[
+      { ...photo, Id: 3, Title: 'Will', FilePath: 'will.pdf', Format: 'pdf', ContentType: 'application/pdf', LinkedPersonCount: 1, LinkedPersonNames: ['Ada Lovelace'], LinkCount: 1 },
+    ]} />);
+    expect(screen.getByTestId('photo-caption-3')).toHaveTextContent('Ada Lovelace');
+  });
+
+  it('falls back to the count when the one name is missing', () => {
+    render(<PhotosGrid {...props} photos={[
+      { ...photo, Id: 4, Title: 'Doc', FilePath: 'doc.pdf', Format: 'pdf', ContentType: 'application/pdf', LinkedPersonCount: 1, LinkCount: 1 },
+    ]} />);
+    expect(screen.getByTestId('photo-caption-4')).toHaveTextContent('photo_people');
+  });
+});
