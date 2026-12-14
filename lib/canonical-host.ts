@@ -17,8 +17,21 @@ type Env = Record<string, string | undefined>;
 /** The request's public host: the proxy's forwarded host, else the Host header. */
 function requestHost(headers: Headers): string | null {
   const raw = headers.get('x-forwarded-host') ?? headers.get('host');
-  const host = raw?.split(',')[0]?.trim().toLowerCase();
+  const host = raw?.split(',')[0]?.trim();
   return host || null;
+}
+
+/**
+ * Whether a request host names the canonical one. Parsed with the canonical
+ * scheme so case and a spelled-out default port (`host:443`) still match: a
+ * proxy that sends one must not get every request redirected to itself.
+ */
+function isCanonicalHost(host: string, canonical: URL): boolean {
+  try {
+    return new URL(`${canonical.protocol}//${host}`).host === canonical.host;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -44,7 +57,7 @@ export function canonicalRedirectUrl(
   }
 
   const host = requestHost(headers);
-  if (!host || host === canonical.host.toLowerCase()) return null;
+  if (!host || isCanonicalHost(host, canonical)) return null;
   // Set the parts, never resolve the path against the origin: a path such as
   // `//evil.example` would resolve to another host (an open redirect).
   const target = new URL(canonical.origin);

@@ -26,6 +26,15 @@ describe('canonicalRedirectUrl', () => {
     expect(canonicalRedirectUrl(headers({ host: '10.0.0.5:8080', 'x-forwarded-host': 'new.example.com' }), at('/'), ON)).toBeNull();
   });
 
+  it('treats a spelled-out default port as the canonical host', () => {
+    expect(canonicalRedirectUrl(headers({ host: 'new.example.com:443' }), at('/'), ON)).toBeNull();
+    expect(canonicalRedirectUrl(headers({ host: 'new.example.com:8443' }), at('/'), ON)?.host).toBe('new.example.com');
+  });
+
+  it('sends a malformed host to the canonical address', () => {
+    expect(canonicalRedirectUrl(headers({ 'x-forwarded-host': 'bad host/x' }), at('/'), ON)?.host).toBe('new.example.com');
+  });
+
   it('uses the first forwarded host', () => {
     const h = headers({ host: 'new.example.com', 'x-forwarded-host': 'old.example.com, new.example.com' });
     expect(canonicalRedirectUrl(h, at('/'), ON)?.host).toBe('new.example.com');

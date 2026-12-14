@@ -25,9 +25,14 @@ export default proxy((req) => {
   }
 
   // Opt-in: send other addresses to NEXTAUTH_URL, the only one sign-in works on.
+  // A 308 is cacheable by default, and the decision rests on a request header,
+  // so keep it out of shared caches: a CDN keyed on the URL alone could
+  // otherwise store a spoofed-header redirect and serve everyone a loop.
   const canonical = canonicalRedirectUrl(req.headers, req.nextUrl);
   if (canonical) {
-    return NextResponse.redirect(canonical, 308);
+    const res = NextResponse.redirect(canonical, 308);
+    res.headers.set('Cache-Control', 'private, no-store');
+    return res;
   }
 
   // A published AUTH_SECRET makes every session forgeable: serve nothing, sign-in included.
