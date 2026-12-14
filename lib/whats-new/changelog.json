@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.4.2",
+    "items": [
+      {
+        "en": "On a computer, a person's Descendants panel now shows each child as a card you can open to see their branch, with a name filter and Expand all.",
+        "fr": "Sur ordinateur, le panneau Descendants d'une personne présente chaque enfant sous forme de carte que l'on ouvre pour voir sa branche, avec un filtre par nom et Tout déplier.",
+        "ru": "На компьютере панель «Потомки» показывает каждого ребёнка карточкой, которую можно раскрыть, чтобы увидеть его ветвь; есть фильтр по имени и кнопка «Развернуть все»."
+      },
+      {
+        "en": "The Library can sort media by date, oldest or newest first, and names the person when only one is tagged.",
+        "fr": "La Bibliothèque peut trier les médias par date, du plus ancien ou du plus récent, et nomme la personne quand une seule est identifiée.",
+        "ru": "В библиотеке материалы можно сортировать по дате, сначала старые или новые, а если отмечен один человек, показывается его имя."
+      }
+    ]
+  },
+  {
     "version": "1.4.1",
     "items": [
       {
