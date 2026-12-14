@@ -2703,7 +2703,7 @@ html.dark .react-flow__minimap-mask {
   html[data-own-header="hero"] { --nav-h: 0px; }
   html[data-own-header="hero"] .mp-root { --mp-sat: var(--sat); --mp-bar-h: calc(48px + var(--sat)); }
 }
-/* The notch tint in a Safari 26 tab (#1099). Safari ignores theme-color there. It
+/* The notch tint in a Safari 26 tab and the home-screen app (#1099). Safari ignores theme-color there. It
    hit-tests the top edge's midpoint 4px down, walks up from what it hits to the first
    fixed or sticky element at least 90% of the viewport wide, and takes the first
    background-color on the way from a box over 10px tall (WebKit

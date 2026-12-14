@@ -66,13 +66,14 @@ export const metadata: Metadata = {
   description: "Organize your family tree securely and privately",
   // PWA: the manifest is served dynamically from app/manifest.ts. appleWebApp
   // makes iOS "Add to Home Screen" launch standalone (no Safari chrome).
-  // statusBarStyle 'default' keeps the page below an opaque status bar.
-  // 'black-translucent' put the page under the status bar,
-  // and since iOS 26 the home-screen app draws a dark blur over whatever sits there
-  // (the nav's title and buttons), which no page element can turn off. With
-  // 'default' the top safe-area inset is 0, so --sat and the nav padding collapse.
-  // iOS reads this at install time: an installed app keeps its old style until it
-  // is removed and added to the Home Screen again.
+  // statusBarStyle 'default' keeps the page below an opaque status bar, which iOS
+  // colours from the .top-edge-tint strip or the top bar (see globals.css).
+  // 'black-translucent' put the page under the status bar, and since iOS 26 the
+  // home-screen app draws a dark blur over whatever sits there (the nav's title and
+  // buttons), which no page element can turn off. With 'default' the top safe-area
+  // inset is 0, so --sat and the nav padding collapse. iOS reads this at install
+  // time: an installed app keeps its old style until it is removed and added to the
+  // Home Screen again.
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Heirloom" },
   // Explicit apple-touch-icon link (Next doesn't auto-link assets from public/).
