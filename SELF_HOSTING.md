@@ -74,13 +74,20 @@ then on Heirloom knows them by that sign-in, not by the address.
    - **Audience:** choose **External**. While the app is in **Testing**, only the addresses
      you add under **Test users** can sign in, which is fine for a family. To skip that list,
      **Publish** the app; Heirloom only asks for the basic `openid email profile` scopes, which
-     need no Google verification.
+     need no Google verification. Leave the **logo** empty: uploading one starts Google's brand
+     verification, which needs a domain you own and holds up publishing until it passes.
 3. **Clients → Create client → Web application**:
    - **Authorized JavaScript origins:** `https://heirloom.example.com` (and
      `http://localhost:3000` for local development).
    - **Authorized redirect URIs:** `https://heirloom.example.com/api/auth/callback/google`
      (and `http://localhost:3000/api/auth/callback/google`).
 4. Copy the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+
+**Changing the site's address** (a new Railway domain or a custom one): set `NEXTAUTH_URL` to the
+new address and add its origin and `/api/auth/callback/google` redirect URI to the client. Sign-in
+sends Google the callback built from `NEXTAUTH_URL`, so while it still names the old address,
+signing in on the new one lands on the old one or fails. Only the address in `NEXTAUTH_URL`
+can sign in.
 
 You do not need to enable any Google API. (Old guides say "enable the Google+ API"; it was
 retired and is not needed.)

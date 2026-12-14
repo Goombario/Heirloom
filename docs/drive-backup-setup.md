@@ -54,9 +54,12 @@ assessment (CASA) and no verification fee are required.
      your deployment.
    - In Testing, Google shows a **"Google hasn't verified this app"** screen;
      test users can click *Continue*. Publishing removes the screen because
-     `drive.file` is non-sensitive, so no verification review is needed. Showing
-     your app name and logo on the consent screen is a separate *brand
-     verification*, which needs a domain you own (not `*.workers.dev`).
+     `drive.file` is non-sensitive, so no verification review is needed.
+   - To publish, open **Audience → Publish app**; the status turns *In
+     production* at once. Leave the **logo** empty: uploading one starts
+     *brand verification*, which needs a domain you own (not `*.workers.dev`)
+     and blocks publishing until Google approves it. The **home page** and
+     **terms of service** links are optional; Heirloom has no terms page.
 4. **Create the client ID** (*APIs & Services → Credentials → Create
    credentials → OAuth client ID*):
    - Application type: **Web application**.
