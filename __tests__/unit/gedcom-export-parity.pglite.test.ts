@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -74,7 +75,7 @@ describe('hosted and local GEDCOM export assemble the same bundle', () => {
     const { hosted, local } = await exportBoth(false);
     if (hosted.kind !== 'ged' || local.kind !== 'ged') throw new Error('expected plain .ged exports');
     expect(local.preflight).toEqual(hosted.preflight);
-    expect(normalizeGedcomArchivePaths(local.content)).toBe(normalizeGedcomArchivePaths(hosted.content));
+    expect(normalizeGedcomArchivePaths(local.content)).toBe(normalizeGedcomArchivePaths(gedcomFileText(hosted.lines)));
     expect(local.content.startsWith('﻿0 HEAD')).toBe(true);
   });
 

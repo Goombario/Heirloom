@@ -27,7 +27,7 @@ import { getRepositories } from '@/lib/db/queries/repositories';
 import { getPlaceOtherNames, getPlaces } from '@/lib/db/queries/places';
 import { getAllNameVariants } from '@/lib/db/queries/name-variants';
 import { resolveTreeScope } from '@/lib/db/queries/trees';
-import { assembleGedcomExport } from '@/lib/services/gedcom-export-core';
+import { assembleGedcomExport, gedcomFileText } from '@/lib/services/gedcom-export-core';
 import type { ExportArtifact, MediaExportPreflight } from '../types';
 import { archiveMediaPath } from '@/lib/gedcom/media-archive-name';
 
@@ -195,7 +195,7 @@ export async function exportGedcomLocalService(params: {
     return { kind: 'blocked', preflight: assembly.preflight };
   }
 
-  const gedcom = `\uFEFF${assembly.gedcom}`;
+  const gedcom = gedcomFileText(assembly.gedcomLines);
   if (!params.includeMedia) return { kind: 'ged', content: gedcom, preflight: assembly.preflight };
 
   const casesData = await exportCasesData(treeId);

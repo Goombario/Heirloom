@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { gedcomFileText } from '@/lib/services/gedcom-export-core';
 import { PGlite } from '@electric-sql/pglite';
 import { newEmptyClusterDb } from '../setup/pglite-snapshot';
 import { query, __setTestDb } from '@/lib/db/connection.pglite';
@@ -56,7 +57,7 @@ async function exportGed(): Promise<string> {
     requestedTreeId: treeId, requestedOwnerId: null, currentUserId: USER_ID, includeMedia: false,
   });
   if (result.kind !== 'ged') throw new Error(`expected a .ged, got ${result.kind}`);
-  return result.content;
+  return gedcomFileText(result.lines);
 }
 
 describe('several NAME records (#872)', () => {

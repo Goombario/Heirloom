@@ -470,18 +470,24 @@ export function generateGedcom(
   coords?: Map<string, { lat: number; lng: number }>,
   extras?: GedcomExportExtras,
 ): string {
-    return generateGedcomWithReport(people, families, coords, extras).gedcom;
+    const { lines } = generateGedcomLinesWithReport(people, families, coords, extras);
+    return lines.join('\n') + '\n';
 }
 
 /** What the generator left out of the file, for the export's media summary. */
 interface GedcomGenerationReport {
-    gedcom: string;
+    /**
+     * The file's lines, without line terminators: join with `\n` and end with
+     * one. Kept as lines so a large export can be written out in pieces instead
+     * of first becoming one string (#453).
+     */
+    lines: string[];
     /** Passthrough `OBJE` pointers from before #979 that name no image this export can trust (ADR 0030). */
     staleMediaPointers: number;
 }
 
-/** {@link generateGedcom}, plus what it had to leave out. */
-export function generateGedcomWithReport(
+/** {@link generateGedcom} as lines, plus what it had to leave out. */
+export function generateGedcomLinesWithReport(
   people: PersonWithRelations[],
   families: FamilyWithRelations[],
   coords?: Map<string, { lat: number; lng: number }>,
@@ -848,8 +854,12 @@ export function generateGedcomWithReport(
     // #979, or a record left out of the export) would dangle.
     // Last resort: a line break left inside a value would start a forged line on
     // import, so whatever slipped past the CONT writers goes out as a space.
-    const gedcom = dropDanglingPointers(lines).map((line) => line.replace(/[\r\n]+/g, ' ')).join('\n') + '\n';
-    return { gedcom, staleMediaPointers };
+    // dropDanglingPointers returns a new array, so it is rewritten in place
+    // rather than copied once more.
+    const out = dropDanglingPointers(lines);
+    lines.length = 0;
+    for (let i = 0; i < out.length; i++) out[i] = out[i].replace(/[\r\n]+/g, ' ');
+    return { lines: out, staleMediaPointers };
 }
 
 /** Emit a standalone `0 @Nn@ NOTE` record, CONT-splitting multi-line text. */
