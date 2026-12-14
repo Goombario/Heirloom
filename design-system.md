@@ -774,8 +774,8 @@ under `PageShell` above until their screen issue lands.
 - A slim bar fades in once the hero has scrolled under it: thumbnail, name by the cascade
   rule, years in amber mono, the same actions as plain icons. 180ms, none with reduced motion.
   In light mode it is solid slate 700 (`--color-slim-bar`, #1099), a step under the nav's
-  slate; in dark mode it keeps the hero gradient. The home band and the list headers take
-  the same `mp-slim-bar` fill. Safari 26 tints a tab's status bar from the fixed or sticky
+  slate; in dark mode it is one solid umber, the hero gradient's midpoint, so it merges with
+  the status-bar band. The home band and the list headers take the same `mp-slim-bar` fill. Safari 26 tints a tab's status bar from the fixed or sticky
   element under the top edge, so one fixed `.top-edge-tint` strip (12px, opacity 0.12,
   `--color-slim-bar-solid`, dark: the hero gradient's midpoint, rendered once in the root
   layout) owns that edge on every phone screen with its own header: the bar stays one colour
