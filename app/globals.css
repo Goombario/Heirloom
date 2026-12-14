@@ -2713,11 +2713,12 @@ html.dark .react-flow__minimap-mask {
    on every phone screen: always there, the slim bar's one solid colour, over the bars
    (z-30 / z-40) and under sheets and dialogs (z-50), which tint or dim the bar while
    open. Safari reads its background-color whatever its opacity, as long as that is 0.1
-   or more, so at 0.12 it barely shows. Browser tabs only: the home-screen app starts
-   the page below an opaque status bar (statusBarStyle 'default' in app/layout.tsx), so
-   nothing of the page sits under it there. */
+   or more, so at 0.12 it barely shows. The home-screen app (statusBarStyle 'default' in
+   app/layout.tsx) starts the page below an opaque status bar but picks that bar's colour
+   the same way, so the strip applies there too: without it the bar over the home band
+   took the page's surface colour. */
 .top-edge-tint { display: none; }
-@media (width < 48rem) and (display-mode: browser) {
+@media (width < 48rem) {
   html[data-own-header] .top-edge-tint {
     display: block;
     position: fixed;

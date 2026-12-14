@@ -780,8 +780,9 @@ under `PageShell` above until their screen issue lands.
   `--color-slim-bar-solid`, dark: the hero gradient's midpoint, rendered once in the root
   layout) owns that edge on every phone screen with its own header: the bar stays one colour
   while heroes scroll, the slim bar fades and the page bounces. The home-screen app starts
-  the page below an opaque status bar instead (`statusBarStyle: "default"`): iOS 26 blurs
-  any page content under a translucent one, and no element can turn that off.
+  the page below an opaque status bar (`statusBarStyle: "default"`), because iOS 26 blurs
+  any page content under a translucent one, and no element can turn that off. That opaque
+  bar takes its colour from the same strip.
 - Dates on the island use the hero amber `#E9A94F`.
 - Records without a photo (source, repository, case) use `RecordBand` (`app/components/mobile/RecordBand.tsx`, #1119): Back and the pencil as glass buttons, an eyebrow, the title in serif 24 and one line under it, slate in light mode like the slim bar, with the same slim bar once it scrolls away.
 - Vitals strip (person, family): three cells under the hero. Years are mono 16 in amber; Age
