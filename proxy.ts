@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
 import { authConfig } from '@/auth.config';
+import { canonicalRedirectUrl } from '@/lib/canonical-host';
 import { assertDesktopModeSafe, hasPlaceholderAuthSecret, PLACEHOLDER_AUTH_SECRET_MESSAGE } from '@/lib/config-guard';
 
 // Build the auth wrapper straight from the edge-safe `authConfig` — NOT from
@@ -21,6 +22,12 @@ export default proxy((req) => {
   // Desktop mode: bypass all auth checks — route handlers manage their own auth
   if (process.env.DESKTOP_MODE === 'true') {
     return NextResponse.next();
+  }
+
+  // Opt-in: send other addresses to NEXTAUTH_URL, the only one sign-in works on.
+  const canonical = canonicalRedirectUrl(req.headers, req.nextUrl);
+  if (canonical) {
+    return NextResponse.redirect(canonical, 308);
   }
 
   // A published AUTH_SECRET makes every session forgeable: serve nothing, sign-in included.
