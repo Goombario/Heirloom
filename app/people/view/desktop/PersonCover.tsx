@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { useTranslations } from 'next-intl';
 import type { PersonGalleryMedia, PersonWithRelations } from '@/lib/db/schema';
@@ -17,7 +18,7 @@ import type { RunChange } from '../mobile/useChange';
 /**
  * The desktop person page's header (#49): the 144px cover band with the 4:3 portrait
  * hanging over its lower edge, the name and life line, the one ⋯ menu (Edit person,
- * Descendants, Merge with another person, Delete person) and the biography beside the portrait.
+ * Descendants, Print a report, Merge with another person, Delete person) and the biography beside the portrait.
  */
 export function PersonCover({ trail, person, variants = null, media, treeId, role, biography, bioRequest = 0, run, onEdit, onDescendants, hasDescendants, onDelete, onMerge, onAddPortrait, onOpenPortrait }: {
   /** The session trail (#26), pinned in the band. */
@@ -45,12 +46,16 @@ export function PersonCover({ trail, person, variants = null, media, treeId, rol
   const t = useTranslations('personDesktop');
   const tp = useTranslations('personDetail');
   const tm = useTranslations('personMerge');
+  const tr = useTranslations('reports');
+  const router = useRouter();
   const name = headingNameText(person, variants, tp('unknown'));
   const canWrite = role !== 'viewer';
 
   const items: RecordMenuItem[] = [
     ...(canWrite ? [{ label: t('edit_person'), onSelect: onEdit }] : []),
     ...(hasDescendants ? [{ label: tp('descendants_label'), onSelect: onDescendants }] : []),
+    // Printed reports (#482): opens on Person summary; every role can print.
+    { label: tr('menu_print_report'), separated: canWrite || hasDescendants, onSelect: () => router.push(`/reports?kind=person&id=${person.Id}`) },
     ...(role === 'editor' && onMerge ? [{ label: tm('menu_merge'), separated: true, onSelect: onMerge }] : []),
     ...(role === 'editor' ? [{ label: t('delete_person'), danger: true, separated: true, onSelect: onDelete }] : []),
   ];

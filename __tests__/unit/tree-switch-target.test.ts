@@ -12,6 +12,8 @@ describe('treeSwitchTarget (#916)', () => {
         ['/tree', '?rootId=12', '/tree'],
         ['/library', '?tab=photos&source=9', '/library?tab=photos'],
         ['/library', '?source=9', '/library'],
+        ['/reports', '?kind=family&id=4', '/people'],
+        ['/reports', '?kind=ancestors&id=4', '/people'],
     ])('sends %s%s to %s', (path, search, target) => {
         expect(treeSwitchTarget(path, search)).toBe(target);
     });
@@ -24,6 +26,7 @@ describe('treeSwitchTarget (#916)', () => {
         ['/data-checks', ''],
         ['/tree', ''],
         ['/library', '?tab=photos'],
+        ['/reports', '?kind=surnames'],
     ])('keeps %s%s where it is', (path, search) => {
         expect(treeSwitchTarget(path, search)).toBeNull();
     });

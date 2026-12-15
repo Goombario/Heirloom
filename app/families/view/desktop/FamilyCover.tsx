@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { intentProps } from '@/app/components/intent';
 import { prefetchPerson } from '@/app/people/view/personCache';
 import { useTranslations } from 'next-intl';
@@ -50,6 +51,8 @@ export function FamilyCover({ trail, familyId, type, partner1, partner2, began, 
   const t = useTranslations('families');
   const tk = useTranslations('familyPhone');
   const tc = useTranslations('common');
+  const tr = useTranslations('reports');
+  const router = useRouter();
   const canWrite = role !== 'viewer';
 
   // "Johan & Kristina Lindqvist" when they share a surname, else both full names.
@@ -67,6 +70,8 @@ export function FamilyCover({ trail, familyId, type, partner1, partner2, began, 
 
   const items: RecordMenuItem[] = [
     ...(canWrite ? [{ label: tk('edit_family'), onSelect: onEditFamily }] : []),
+    // Printed reports (#482): every role can print.
+    { label: tr('menu_print_family'), separated: canWrite, onSelect: () => router.push(`/reports?kind=family&id=${familyId}`) },
     ...(role === 'editor' ? [{ label: t('delete_family'), danger: true, separated: true, onSelect: () => void writes.deleteFamily() }] : []),
   ];
 

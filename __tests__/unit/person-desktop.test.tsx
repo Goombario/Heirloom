@@ -115,16 +115,16 @@ describe('desktop person cover (#49)', () => {
     expect(screen.getByRole('button', { name: 'Add a biography' })).toBeInTheDocument();
   });
 
-  it('puts Edit person, Descendants and Delete person in the ⋯ menu for editors', () => {
+  it('puts Edit person, Descendants, Print a report and Delete person in the ⋯ menu for editors', () => {
     cover('editor');
     fireEvent.click(screen.getByRole('button', { name: /More actions for Anna Lind/ }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit person', 'Descendants', 'Delete person']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit person', 'Descendants', 'Print a report…', 'Delete person']);
   });
 
-  it('gives a viewer only Descendants and no biography prompt', () => {
+  it('gives a viewer only Descendants and Print a report, and no biography prompt', () => {
     cover('viewer');
     fireEvent.click(screen.getByRole('button', { name: /More actions for Anna Lind/ }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Descendants']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Descendants', 'Print a report…']);
     expect(screen.queryByRole('button', { name: 'Add a biography' })).toBeNull();
   });
 
