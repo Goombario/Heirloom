@@ -425,7 +425,7 @@ async function inTransaction<T>(fn: (client: Queryable) => Promise<T>): Promise<
  * A newline-sensitive regex for one `2 <tag>` line and the deeper lines under it.
  * The tag must end at a space or the line end, so `2 PEDIGREE` is left alone.
  */
-function relationshipLine(tag: string): string {
+export function relationshipLine(tag: string): string {
     return `^2 ${tag}( [^\\n]*)?(\\n[3-9][^\\n]*)*(\\n|$)`;
 }
 

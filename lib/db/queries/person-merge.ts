@@ -1,6 +1,7 @@
 import { effectiveFirstName } from './people';
 import { factPlaceColumnFor, factPlaceTextSql } from './place-links';
 import { PERSON_KEYED_FACT_TABLES, FACT_TABLES } from '@/lib/db/fact-tables';
+import { UndoLog, blank, isUndoLog, q, replayUndoLog, rows, type Executor, type MergeOp as UndoOp, type Row } from './merge-undo';
 
 /**
  * Merging two people (#28, ADR 0052): one record is kept, everything on the other
@@ -8,9 +9,6 @@ import { PERSON_KEYED_FACT_TABLES, FACT_TABLES } from '@/lib/db/fact-tables';
  * to an undo log in order, so revert can play it backwards and put back exactly
  * what was there.
  */
-
-type Executor = { query: (sql: string, params: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number | null }> };
-type Row = Record<string, unknown>;
 
 /** The tables a merge writes, each with the columns that name one row. */
 const MERGE_TABLES = {
@@ -32,17 +30,7 @@ const MERGE_TABLES = {
 
 type MergeTable = keyof typeof MERGE_TABLES;
 
-/** Generated columns: the database computes them, so nothing ever writes them. */
-const GENERATED: Readonly<Record<string, ReadonlySet<string>>> = {
-    People: new Set(['SearchName']),
-    NameVariant: new Set(['SearchName']),
-};
-
-/** One step of the undo log. */
-type MergeOp =
-    | { op: 'update'; table: MergeTable; key: Row; before: Row }
-    | { op: 'delete'; table: MergeTable; row: Row }
-    | { op: 'insert'; table: MergeTable; key: Row };
+type MergeOp = UndoOp<MergeTable>;
 
 /** The fields the reader chooses between. A date and its place are one choice. */
 export const MERGE_FIELDS = ['name', 'sex', 'living', 'birth', 'death'] as const;
@@ -66,96 +54,11 @@ const COMPARED: Record<MergeField, readonly string[]> = {
     death: ['DeathDate', 'DeathPlaceId'],
 };
 
-const blank = (v: unknown) => (v == null || v === '' ? null : v);
 const same = (a: Row, b: Row, field: MergeField) => COMPARED[field].every((c) => blank(a[c]) === blank(b[c]));
 
 /** The fields whose values differ between two people rows. */
 export function differingFields(a: Row, b: Row): MergeField[] {
     return MERGE_FIELDS.filter((f) => !same(a, b, f));
-}
-
-const COLUMN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
-const q = (name: string) => {
-    if (!COLUMN_NAME.test(name)) throw new Error(`Unexpected column name ${name}`);
-    return `"${name}"`;
-};
-
-function keyOf(table: MergeTable, row: Row): Row {
-    return Object.fromEntries(MERGE_TABLES[table].map((c) => [c, row[c] ?? null]));
-}
-
-/** `"A" IS NOT DISTINCT FROM $n AND …` for a key, from parameter `start`. */
-function keyWhere(key: Row, start: number): { sql: string; params: unknown[] } {
-    const cols = Object.keys(key);
-    return {
-        sql: cols.map((c, i) => `${q(c)} IS NOT DISTINCT FROM $${start + i}`).join(' AND '),
-        params: cols.map((c) => key[c]),
-    };
-}
-
-/** A value as a query parameter: a JSON value goes back as its text. */
-function param(v: unknown): unknown {
-    if (v != null && typeof v === 'object' && !(v instanceof Date)) return JSON.stringify(v);
-    return v;
-}
-
-function writable(table: MergeTable, row: Row): string[] {
-    const generated = GENERATED[table];
-    return Object.keys(row).filter((c) => !generated?.has(c));
-}
-
-/** Records each change in order, and applies it. */
-class UndoLog {
-    readonly ops: MergeOp[] = [];
-    constructor(private readonly exec: Executor) {}
-
-    /**
-     * The row as JSON, read again by its key: timestamps keep their microseconds
-     * (a JS Date would drop them), so revert writes back exactly what was there.
-     */
-    private async exact(table: MergeTable, row: Row): Promise<Row> {
-        const where = keyWhere(keyOf(table, row), 1);
-        const found = await this.exec.query(`SELECT to_jsonb(t) AS "r" FROM ${q(table)} t WHERE ${where.sql}`, where.params);
-        if (found.rows.length !== 1) throw new Error(`Merge could not read ${table}`);
-        return (found.rows[0] as { r: Row }).r;
-    }
-
-    /** Change some columns of one row, keeping the whole row as it was. */
-    async update(table: MergeTable, row: Row, set: Row): Promise<void> {
-        const before = await this.exact(table, row);
-        const changed = Object.keys(set).filter((c) => blank(before[c]) !== blank(set[c]));
-        if (changed.length === 0) return;
-        const where = keyWhere(keyOf(table, before), changed.length + 1);
-        const result = await this.exec.query(
-            `UPDATE ${q(table)} SET ${changed.map((c, i) => `${q(c)} = $${i + 1}`).join(', ')} WHERE ${where.sql}`,
-            [...changed.map((c) => param(set[c])), ...where.params],
-        );
-        if ((result.rowCount ?? 0) !== 1) throw new Error(`Merge could not update ${table}`);
-        this.ops.push({ op: 'update', table, key: keyOf(table, { ...before, ...set }), before });
-    }
-
-    async remove(table: MergeTable, found: Row): Promise<void> {
-        const row = await this.exact(table, found);
-        const where = keyWhere(keyOf(table, row), 1);
-        const result = await this.exec.query(`DELETE FROM ${q(table)} WHERE ${where.sql}`, where.params);
-        if ((result.rowCount ?? 0) !== 1) throw new Error(`Merge could not remove from ${table}`);
-        this.ops.push({ op: 'delete', table, row });
-    }
-
-    async insert(table: MergeTable, values: Row): Promise<Row> {
-        const cols = Object.keys(values);
-        const result = await this.exec.query(
-            `INSERT INTO ${q(table)} (${cols.map(q).join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`,
-            cols.map((c) => param(values[c])),
-        );
-        const row = result.rows[0] as Row;
-        this.ops.push({ op: 'insert', table, key: keyOf(table, row) });
-        return row;
-    }
-}
-
-async function rows(exec: Executor, sql: string, params: unknown[]): Promise<Row[]> {
-    return (await exec.query(sql, params)).rows as Row[];
 }
 
 /** Both people, locked for the merge, in this tree. */
@@ -301,7 +204,7 @@ export async function mergePeople(
     if (!kept || !other) throw new Error('Person not found');
     if (await findMergeBlock(exec, treeId, keptId, otherId)) throw new Error('These two people cannot be merged');
 
-    const log = new UndoLog(exec);
+    const log = new UndoLog(exec, MERGE_TABLES);
     const moved = { events: 0, citations: 0, names: 0, notes: 0, photos: 0, faceTags: 0, cases: 0, families: 0, childLinks: 0 };
     const combined = { childLinks: 0, photos: 0, notes: 0, faceTags: 0, cases: 0 };
     const differing = differingFields(kept, other);
@@ -457,25 +360,14 @@ export async function mergePeople(
     };
 }
 
-function isMergeTable(t: unknown): t is MergeTable {
-    return typeof t === 'string' && Object.prototype.hasOwnProperty.call(MERGE_TABLES, t);
-}
-
 /** True when an audit entry's `merge` object has the shape revert needs. */
 export function isPersonMergeSnapshot(v: unknown): v is PersonMergeSnapshot {
     const s = v as Partial<PersonMergeSnapshot> | null;
-    return !!s && typeof s === 'object' && Number.isInteger(s.keptId) && Number.isInteger(s.mergedId) && Array.isArray(s.ops)
-        && s.ops.every((o) => !!o && isMergeTable((o as MergeOp).table) && ['update', 'delete', 'insert'].includes((o as MergeOp).op));
+    return !!s && typeof s === 'object' && Number.isInteger(s.keptId) && Number.isInteger(s.mergedId) && isUndoLog(s.ops, MERGE_TABLES);
 }
 
 /** Rows of these tables carry a TreeId, which revert checks against the entry's tree. */
 const TREE_TABLES: ReadonlySet<MergeTable> = new Set(['People', 'Events', 'Citation', 'NameVariant', 'MediaFaceCandidate', 'DataCheckConfirmations', 'Families']);
-
-function checkRow(table: MergeTable, row: Row, treeId: number): void {
-    if (!row || typeof row !== 'object') throw new Error('Malformed merge snapshot');
-    for (const c of Object.keys(row)) q(c);
-    if (TREE_TABLES.has(table) && row.TreeId != null && row.TreeId !== treeId) throw new Error('Merge snapshot names another tree');
-}
 
 /**
  * Play a merge's undo log backwards, in the caller's transaction. The merged
@@ -486,29 +378,7 @@ export async function revertPersonMerge(exec: Executor, treeId: number, snap: Pe
     if (present.some((r) => r.Id === snap.mergedId)) throw new Error('This merge was already reverted');
     if (!present.some((r) => r.Id === snap.keptId)) throw new Error('The kept person no longer exists');
 
-    for (const op of [...snap.ops].reverse()) {
-        if (op.op === 'insert') {
-            checkRow(op.table, op.key, treeId);
-            const where = keyWhere(keyOf(op.table, op.key), 1);
-            await exec.query(`DELETE FROM ${q(op.table)} WHERE ${where.sql}`, where.params);
-        } else if (op.op === 'delete') {
-            checkRow(op.table, op.row, treeId);
-            const cols = writable(op.table, op.row);
-            await exec.query(
-                `INSERT INTO ${q(op.table)} (${cols.map(q).join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')})`,
-                cols.map((c) => param(op.row[c])),
-            );
-        } else {
-            checkRow(op.table, op.before, treeId);
-            const cols = writable(op.table, op.before);
-            const where = keyWhere(keyOf(op.table, op.key), cols.length + 1);
-            const result = await exec.query(
-                `UPDATE ${q(op.table)} SET ${cols.map((c, i) => `${q(c)} = $${i + 1}`).join(', ')} WHERE ${where.sql}`,
-                [...cols.map((c) => param(op.before[c])), ...where.params],
-            );
-            if ((result.rowCount ?? 0) !== 1) throw new Error(`A ${op.table} row the merge moved is gone; the merge can't be reverted`);
-        }
-    }
+    await replayUndoLog(exec, treeId, snap.ops, MERGE_TABLES, TREE_TABLES);
 }
 
 /** The person-keyed fact tables, for matching later audit entries. */
@@ -524,7 +394,7 @@ export async function laterMergeChanges(exec: Executor, treeId: number, mergeEnt
     const id = Math.trunc(keptId);
     const facts = PERSON_FACTS.map((t) => `@.FactTable == "${t}"`).join(' || ');
     const path = `$.** ? (@.PersonId == ${id} || @.ChildrenId == ${id} || @.Partner1Id == ${id} || @.Partner2Id == ${id}`
-        + ` || @.HusbandId == ${id} || @.WifeId == ${id} || @.keptId == ${id}`
+        + ` || @.HusbandId == ${id} || @.WifeId == ${id}`
         + ` || (@.OwnerTable == "People" && @.OwnerId == ${id}) || ((${facts}) && @.FactId == ${id}))`;
     return rows(exec,
         `SELECT a.* FROM "AuditLog" a
@@ -535,6 +405,8 @@ export async function laterMergeChanges(exec: Executor, treeId: number, mergeEnt
             AND NOT EXISTS (SELECT 1 FROM "AuditLog" t WHERE t."TreeId" = $1 AND t."Changes" -> 'snapshot' ->> 'revertOf' = a."Id"::text)
             AND (
               (a."EntityType" = 'person' AND a."EntityId" = $3)
+              -- A later person merge into the kept person (a source or family merge has a keptId too).
+              OR (a."EntityType" = 'person' AND a."Changes" -> 'merge' ->> 'keptId' = $3::text)
               OR a."Changes" @? $4::jsonpath
               OR (a."EntityType" = 'event' AND a."EntityId" IN (SELECT "Id" FROM "Events" WHERE "PersonId" = $3 AND "TreeId" = $1))
               OR (a."EntityType" = 'namevariant' AND a."EntityId" IN (SELECT "Id" FROM "NameVariant" WHERE "PersonId" = $3))

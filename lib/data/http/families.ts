@@ -1,5 +1,6 @@
 import type {
   Audited, AuditedChange, FamiliesClient, FamilyInput, FamilyDetail, ChildRelationshipInput,
+  FamilyMergeCandidate, FamilyMergePreview, MergeFamiliesInput,
 } from '../types';
 import type { Family } from '@/lib/db/schema';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
@@ -91,6 +92,40 @@ export class HttpFamiliesClient implements FamiliesClient {
     });
     if (!res.ok) await throwForStatus(res);
     return auditedChangeFrom(res);
+  }
+
+  async listMergeCandidates(familyId: number, treeId?: number | null): Promise<FamilyMergeCandidate[]> {
+    const qs = new URLSearchParams({ candidates: String(familyId) });
+    if (treeId != null) qs.set('treeId', String(treeId));
+    const res = await fetch(`/api/families/merge?${qs.toString()}`);
+    if (!res.ok) await throwForStatus(res);
+    return ((await res.json()) as { candidates: FamilyMergeCandidate[] }).candidates;
+  }
+
+  async getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<{ keptId: number; otherId: number; partnerId: number } | null> {
+    const qs = new URLSearchParams({ person: String(personId) });
+    if (treeId != null) qs.set('treeId', String(treeId));
+    const res = await fetch(`/api/families/merge?${qs.toString()}`);
+    if (!res.ok) await throwForStatus(res);
+    return ((await res.json()) as { pair: { keptId: number; otherId: number; partnerId: number } | null }).pair;
+  }
+
+  async previewMerge(aId: number, bId: number, treeId?: number | null): Promise<FamilyMergePreview> {
+    const qs = new URLSearchParams({ a: String(aId), b: String(bId) });
+    if (treeId != null) qs.set('treeId', String(treeId));
+    const res = await fetch(`/api/families/merge?${qs.toString()}`);
+    if (!res.ok) await throwForStatus(res);
+    return (await res.json()) as FamilyMergePreview;
+  }
+
+  async merge(input: MergeFamiliesInput, treeId?: number | null): Promise<Audited<{ keptId: number }>> {
+    const res = await fetch(`/api/families/merge${treeQuery(treeId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) await throwForStatus(res);
+    return ensureAuditIds((await res.json()) as Audited<{ keptId: number }>);
   }
 }
 

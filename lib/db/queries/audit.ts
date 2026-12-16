@@ -3,6 +3,8 @@ import { safeRollback } from '@/lib/db/rollback';
 import type { AuditLogEntry, AuditLogEntryWithUser, AuditFieldChanges, AuditSnapshotChanges } from '../schema';
 import { hasEditPermission } from './sharing';
 import { isPersonMergeSnapshot, laterMergeChanges, revertPersonMerge, PERSON_MERGE_REVERT_SUMMARY, PERSON_MERGE_SUMMARY } from './person-merge';
+import { isSourceMergeSnapshot, laterSourceMergeChanges, revertSourceMerge, SOURCE_MERGE_REVERT_SUMMARY, SOURCE_MERGE_SUMMARY } from './source-merge';
+import { isFamilyMergeSnapshot, laterFamilyMergeChanges, revertFamilyMerge, FAMILY_MERGE_REVERT_SUMMARY, FAMILY_MERGE_SUMMARY } from './family-merge';
 import { revertPlaceDelete, revertPlaceEdits, revertPlaceMove, revertPlaceRename, type PlaceDeleteSnapshot, type PlaceEditChange, type PlaceMoveSnapshot, type PlaceRenameSnapshot } from './places';
 import { revertPlaceNames, type PlaceNamesSnapshot } from './place-names';
 import { setCaseNoteStrike, type CaseNoteStrikeSnapshot } from './cases';
@@ -639,6 +641,38 @@ function snapshotPlaceRef(row: Record<string, unknown>, field: FactPlaceField): 
     };
 }
 
+
+
+/** A source or family merge entry (#489), with how to revert it; null for any other entry. */
+function recordMergeOf(entry: AuditLogEntry): {
+    keptId: number;
+    mergedId: number;
+    revertKind: string;
+    later: (exec: AuditExecutor, treeId: number, entryId: number) => Promise<Record<string, unknown>[]>;
+    revert: (exec: AuditExecutor, treeId: number) => Promise<void>;
+} | null {
+    const changes = entry.Changes as { summary?: { kind?: unknown }; merge?: unknown } | null;
+    const kind = changes?.summary?.kind;
+    const snap = changes?.merge;
+    if (entry.EntityType === 'source' && kind === SOURCE_MERGE_SUMMARY) {
+        if (!isSourceMergeSnapshot(snap)) throw new Error(`Audit entry #${entry.Id} is not a revertable merge`);
+        return {
+            keptId: snap.keptId, mergedId: snap.mergedId, revertKind: SOURCE_MERGE_REVERT_SUMMARY,
+            later: (exec, treeId, entryId) => laterSourceMergeChanges(exec, treeId, entryId, snap.keptId),
+            revert: (exec, treeId) => revertSourceMerge(exec, treeId, snap),
+        };
+    }
+    if (entry.EntityType === 'family' && kind === FAMILY_MERGE_SUMMARY) {
+        if (!isFamilyMergeSnapshot(snap)) throw new Error(`Audit entry #${entry.Id} is not a revertable merge`);
+        return {
+            keptId: snap.keptId, mergedId: snap.mergedId, revertKind: FAMILY_MERGE_REVERT_SUMMARY,
+            later: (exec, treeId, entryId) => laterFamilyMergeChanges(exec, treeId, entryId, snap.keptId),
+            revert: (exec, treeId) => revertFamilyMerge(exec, treeId, snap),
+        };
+    }
+    return null;
+}
+
 /**
  * Revert a single audit entry. Creates a new audit entry for the revert action.
  */
@@ -695,6 +729,27 @@ async function revertSingleEntry(
         return;
     }
     if (entry.EntityType === 'person' && summary?.kind === PERSON_MERGE_REVERT_SUMMARY) {
+        throw new ValidationError('This entry records that a merge was reverted, so it can\'t be reverted itself');
+    }
+
+    // A source or family merge (#489, ADR 0064): the same steps as a person merge.
+    const recordMerge = recordMergeOf(entry);
+    if (recordMerge) {
+        for (const later of await recordMerge.later(executor, treeId, entry.Id)) {
+            if (reverted.has(later.Id as number)) continue;
+            await revertSingleEntry(later as unknown as AuditLogEntry, treeOwnerId, userId, executor, reverted);
+        }
+        await recordMerge.revert(executor, treeId);
+        await exec(
+            `INSERT INTO "AuditLog" ("TreeOwnerId", "UserId", "TreeId", "Action", "EntityType", "EntityId", "EntityLabel", "Changes")
+             VALUES ($1, $2, $3, 'update', $4, $5, $6, $7)`,
+            [treeOwnerId, userId, treeId, entry.EntityType, recordMerge.keptId, `Reverted: ${entry.EntityLabel ?? ''}`.trim(),
+             JSON.stringify({ summary: { kind: recordMerge.revertKind }, snapshot: { revertOf: entry.Id, mergedId: recordMerge.mergedId } })]
+        );
+        return;
+    }
+    if ((entry.EntityType === 'source' && summary?.kind === SOURCE_MERGE_REVERT_SUMMARY)
+        || (entry.EntityType === 'family' && summary?.kind === FAMILY_MERGE_REVERT_SUMMARY)) {
         throw new ValidationError('This entry records that a merge was reverted, so it can\'t be reverted itself');
     }
 
@@ -1546,7 +1601,10 @@ export async function getMergeLaterChanges(id: number, treeId: number): Promise<
     const entry = await getAuditEntryById(id, treeId);
     const summary = (entry?.Changes as { summary?: { kind?: unknown } } | null)?.summary;
     const snap = (entry?.Changes as { merge?: unknown } | null)?.merge;
-    if (!entry || entry.EntityType !== 'person' || summary?.kind !== PERSON_MERGE_SUMMARY || !isPersonMergeSnapshot(snap)) return [];
+    if (!entry) return [];
+    const recordMerge = recordMergeOf(entry);
+    if (recordMerge) return (await recordMerge.later({ query }, treeId, entry.Id)) as unknown as AuditLogEntry[];
+    if (entry.EntityType !== 'person' || summary?.kind !== PERSON_MERGE_SUMMARY || !isPersonMergeSnapshot(snap)) return [];
     return (await laterMergeChanges({ query }, treeId, entry.Id, snap.keptId)) as unknown as AuditLogEntry[];
 }
 

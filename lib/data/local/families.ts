@@ -1,4 +1,7 @@
-import type { Audited, AuditedChange, FamiliesClient, FamilyDetail, ChildRelationshipInput } from '../types';
+import type { Audited, AuditedChange, FamiliesClient, FamilyDetail, ChildRelationshipInput, FamilyMergeCandidate, FamilyMergePreview, MergeFamiliesInput } from '../types';
+import {
+  duplicateFamilyForPersonService, familyMergeCandidatesService, mergeFamiliesService, previewFamilyMergeService,
+} from '@/lib/services/record-merge';
 import type { Family } from '@/lib/db/schema';
 import type { FamilyWithSpouseNames } from '@/lib/db/queries/families';
 import {
@@ -80,6 +83,26 @@ export class LocalFamiliesClient implements FamiliesClient {
   async moveChild(familyId: number, childId: number, toFamilyId: number, treeId?: number | null): Promise<AuditedChange> {
     const currentUserId = await ensureLocalUser();
     return moveChildService({ familyId, toFamilyId, childId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+
+  async listMergeCandidates(familyId: number, treeId?: number | null): Promise<FamilyMergeCandidate[]> {
+    const currentUserId = await ensureLocalUser();
+    return familyMergeCandidatesService({ familyId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+
+  async getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<{ keptId: number; otherId: number; partnerId: number } | null> {
+    const currentUserId = await ensureLocalUser();
+    return duplicateFamilyForPersonService({ personId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+
+  async previewMerge(aId: number, bId: number, treeId?: number | null): Promise<FamilyMergePreview> {
+    const currentUserId = await ensureLocalUser();
+    return previewFamilyMergeService({ aId, bId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+
+  async merge(input: MergeFamiliesInput, treeId?: number | null): Promise<Audited<{ keptId: number }>> {
+    const currentUserId = await ensureLocalUser();
+    return mergeFamiliesService({ ...input, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
   }
 }
 
