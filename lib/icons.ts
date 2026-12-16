@@ -53,6 +53,7 @@ export {
   ClipboardList,   // Audit log
   Calendar,        // Audit date-range filter
   RotateCcw,       // Revert an audit change
+  RefreshCw,       // Report page: Change person / Change family (#482)
   Loader2,         // Spinner / loading state
   Trash2,          // Calm delete (danger)
   AlertTriangle,   // Type-to-confirm header

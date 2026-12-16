@@ -24,6 +24,11 @@ export function treeSwitchTarget(pathname: string, search: string): string | nul
     const params = new URLSearchParams(search);
     // The tree opens at the new tree's own root person.
     if (path === '/tree') return params.has('rootId') ? '/tree' : null;
+    // A person's or family's report names a record (#482); the tree-wide lists reload in place.
+    if (path === '/reports') {
+        const kind = params.get('kind');
+        return kind === 'birthdays' || kind === 'surnames' ? null : '/people';
+    }
     // A source or repository opens as a modal over the list: drop it, keep the tab.
     if (path === '/library') {
         const tab = params.get('tab');

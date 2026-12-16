@@ -132,6 +132,18 @@ export function TreeControlBar({
 /** Display ⌄: Layout, Depth and Show ages in a white popover anchored at its right edge. */
 function DisplayMenu({ display }: { display: TreeDisplayProps }) {
     const t = useTranslations('treeView');
+    return (
+        <DisplayPopover label={t('display')} title={t('display_title')}>
+            <TreeDisplayControls {...display} />
+        </DisplayPopover>
+    );
+}
+
+/**
+ * The strip's Display ⌄ button and its white popover, anchored at its right edge.
+ * The tree's settings use it, and the report page's options (#482).
+ */
+export function DisplayPopover({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
     const [open, setOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
     const trigger = useRef<HTMLButtonElement>(null);
@@ -183,7 +195,7 @@ function DisplayMenu({ display }: { display: TreeDisplayProps }) {
                     open && 'bg-surface-2',
                 )}
             >
-                {t('display')}
+                {label}
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             {open && pos && createPortal(
@@ -191,11 +203,11 @@ function DisplayMenu({ display }: { display: TreeDisplayProps }) {
                     ref={panel}
                     id={panelId}
                     role="dialog"
-                    aria-label={t('display_title')}
+                    aria-label={title}
                     className="fixed z-50 w-72 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-[var(--shadow-float)] text-text"
                     style={{ top: pos.top, right: pos.right }}
                 >
-                    <TreeDisplayControls {...display} />
+                    {children}
                 </div>,
                 document.body,
             )}

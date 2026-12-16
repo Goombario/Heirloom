@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUpRight, ChevronRight, Copy, LinkIcon, Pencil, Plus, Target } from '@/lib/icons';
+import { ArrowUpRight, ChevronRight, Copy, LinkIcon, Pencil, Plus, Printer, Target } from '@/lib/icons';
 import { Sheet } from '@/app/components/ui/Sheet';
 import { cx } from '@/app/components/ui';
 import { useMenuKeyboard } from '@/app/components/ui/useMenuKeyboard';
@@ -25,12 +25,14 @@ export interface TreePersonMenuActions {
     quickEdit?: () => void;
     addRelative?: (role: FamilyRole) => void;
     copyLink: () => void;
+    /** Print a report… (#482): the report page on Person summary. */
+    report?: () => void;
 }
 
 /**
  * A person card's menu on the tree (#257, option B): the name and dates, then
  * Open page, Focus here, Check relation, Quick edit, Add a relative › and
- * Copy link. A popover at the pointer; a bottom sheet after a
+ * Print a report and Copy link. A popover at the pointer; a bottom sheet after a
  * long press on a phone. View only trees leave out the editing items. The fan
  * chart uses it too: no Check relation, and Focus here becomes Centre the fan here.
  */
@@ -66,6 +68,7 @@ function PersonPopover({ request, name, lifespan, actions, focusLabel, onClose, 
     onReopen?: (req: PersonMenuRequest) => void;
 }) {
     const t = useTranslations('treePersonMenu');
+    const tr = useTranslations('reports');
     const menuRef = useRef<HTMLDivElement>(null);
     const subRef = useRef<HTMLDivElement>(null);
     const addRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +140,7 @@ function PersonPopover({ request, name, lifespan, actions, focusLabel, onClose, 
                         </button>
                     )}
                     <div role="separator" className="my-1 h-px bg-border-light" />
+                    {actions.report && <Item icon={<Printer className="w-4 h-4" />} label={tr('menu_print_report')} onSelect={run(actions.report)} />}
                     <Item icon={<Copy className="w-4 h-4" />} label={t('copy_link')} onSelect={run(actions.copyLink)} />
                 </div>
                 {sub && actions.addRelative && (

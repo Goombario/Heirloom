@@ -75,7 +75,7 @@ describe('tree person menu gestures (#257)', () => {
 
 describe('tree person menu (#257)', () => {
     const actions = (): Required<TreePersonMenuActions> => ({
-        open: vi.fn(), focus: vi.fn(), relate: vi.fn(), quickEdit: vi.fn(), addRelative: vi.fn(), copyLink: vi.fn(),
+        open: vi.fn(), focus: vi.fn(), relate: vi.fn(), quickEdit: vi.fn(), addRelative: vi.fn(), copyLink: vi.fn(), report: vi.fn(),
     });
     const card = () => { const d = document.createElement('div'); document.body.append(d); return d; };
     const wrap = (a: TreePersonMenuActions, onClose = vi.fn()) => render(
@@ -90,7 +90,7 @@ describe('tree person menu (#257)', () => {
         wrap(a);
         const menu = screen.getByRole('menu', { name: 'Actions for Anna Kowalski' });
         expect(menu).toHaveTextContent('1880');
-        for (const name of ['Open page', 'Focus here', 'Check relation', 'Quick edit', 'Add a relative', 'Copy link']) {
+        for (const name of ['Open page', 'Focus here', 'Check relation', 'Quick edit', 'Add a relative', 'Print a report', 'Copy link']) {
             expect(screen.getByRole('menuitem', { name: new RegExp(name) })).toBeInTheDocument();
         }
         fireEvent.click(screen.getByRole('menuitem', { name: /Quick edit/ }));

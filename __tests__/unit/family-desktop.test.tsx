@@ -70,7 +70,7 @@ describe('desktop family cover (#119)', () => {
   it('gives an editor Edit family and Delete family, and an unknown partner an Add partner half', () => {
     cover('editor', null);
     fireEvent.click(screen.getByRole('button', { name: /More actions for/ }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit family', 'Delete family']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit family', 'Print family group sheet…', 'Delete family']);
     expect(screen.getByRole('button', { name: /Add partner/ })).toBeInTheDocument();
   });
 
@@ -91,9 +91,10 @@ describe('desktop family cover (#119)', () => {
     expect(w.setPartner).toHaveBeenCalledWith('partner2', { kind: 'new', draft: { firstName: 'Greta', lastName: 'Berg', sex: null, birthDate: null } });
   });
 
-  it('gives a viewer no ⋯ menu, no About prompt and no Add partner', () => {
+  it('gives a viewer only the printed sheet in the ⋯ menu, no About prompt and no Add partner', () => {
     cover('viewer', null);
-    expect(screen.queryByRole('button', { name: /More actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /More actions for/ }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Print family group sheet…']);
     expect(screen.queryByRole('heading', { name: 'About this family' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Add partner/ })).toBeNull();
     expect(screen.getByText('Partner unknown')).toBeInTheDocument();

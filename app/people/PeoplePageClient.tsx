@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { livingStatus } from '@/lib/living';
 import { compareText } from '@/lib/collation';
-import { Button, CopperPill, CoverBand, DataTable, EmptyState, ListToolbar, MobileListHeader, PageShell, TABLE_CELL_TEXT, TableEmptyCell, TablePanel, TablePlaceCell, type Column } from '@/app/components/ui';
+import { Button, CopperPill, CoverBand, DataTable, RecordMenu, EmptyState, ListToolbar, MobileListHeader, PageShell, TABLE_CELL_TEXT, TableEmptyCell, TablePanel, TablePlaceCell, type Column } from '@/app/components/ui';
 import { ListFilter, Plus } from '@/lib/icons';
 import type { PersonWithParentFamily } from '@/lib/db/queries/people';
 import { formatDateForDisplay, timestampMs } from '@/lib/date-utils';
@@ -153,6 +153,7 @@ export default function PeoplePageClient({
     // A merge rewrites many records at once, so it needs edit permission (ADR 0052).
     const canMerge = activePermission === 'owner' || activePermission === 'edit';
     const tMerge = useTranslations('personMerge');
+    const tReports = useTranslations('reports');
     const [merging, setMerging] = useState<PersonWithParentFamily | null>(null);
     const { redirectIfUnauthorized } = useErrorToast();
 
@@ -554,6 +555,11 @@ export default function PeoplePageClient({
                         variant="short"
                         eyebrow={treeName}
                         title={t('title')}
+                        // The tree's printed lists (#482).
+                        titleAside={<RecordMenu tone="island" recordName={t('title')} items={[
+                            { label: tReports('menu_print_birthdays'), onSelect: () => router.push('/reports?kind=birthdays') },
+                            { label: tReports('menu_print_surnames'), onSelect: () => router.push('/reports?kind=surnames') },
+                        ]} />}
                         meta={phase === 'ready'
                             ? (filtered.length !== people.length ? t('count_of', { filtered: filtered.length, total: people.length }) : t('people_count', { count: people.length }))
                             : <span className="skeleton inline-block h-3 w-40 rounded-[4px] opacity-40" aria-hidden="true" />}

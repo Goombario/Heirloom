@@ -162,6 +162,7 @@ function TreePageContent() {
     } : undefined,
     // The finder opens at the card, so the reader stays on the tree (#336).
     addRelative: canEdit && menu ? (role) => { if (guardNavigation()) setRelativePick({ personId: id, role, anchor: menu.card }); } : undefined,
+    report: () => { if (guardNavigation()) router.push(`/reports?kind=person&id=${id}`); },
     copyLink: () => {
       const url = `${window.location.origin}/people/view?id=${id}`;
       if (!navigator.clipboard) { showErrorToast(tMenu('link_copy_failed')); return; }

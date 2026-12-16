@@ -490,7 +490,7 @@ function FanColourList({ value, onChange }: { value: FanColour; onChange: (v: Fa
 }
 
 /** A labelled whole-number slider with its value and both ends (the fan's Generations pattern). */
-function RangeRow({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+export function RangeRow({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
     return (
         <div>
             <div className="row mb-1.5" style={{ justifyContent: 'space-between' }}>
