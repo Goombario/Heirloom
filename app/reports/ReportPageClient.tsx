@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Button, EmptyState, InlineDataError, PageShell, SegmentedControl, showErrorToast } from '@/app/components/ui';
+import { Button, EmptyState, InlineDataError, PageShell, SegmentedControl } from '@/app/components/ui';
 import { PersonFinder } from '@/app/components/ui/PersonFinder';
 import PersonAvatar from '@/app/components/PersonAvatar';
 import { useTree } from '@/app/contexts/TreeContext';
@@ -21,6 +21,7 @@ import { LIST_KINDS, useReportData, type ReportKind } from './useReportData';
 import { useReportFormat } from './reportKit';
 import { FamilyGroupSheet } from './FamilyGroupSheet';
 import { PersonSummary } from './PersonSummary';
+import { FamilyFinder } from './FamilyFinder';
 import { AncestorsReport, DescendantsReport } from './LineReports';
 import { BirthdaysReport, SurnamesReport } from './ListReports';
 
@@ -126,18 +127,7 @@ export default function ReportPageClient() {
     go(k, k === 'family' ? subject?.familyId ?? null : subject?.personId ?? null);
   };
 
-  const pickPerson = async (personId: number) => {
-    if (kind !== 'family') return go(kind, personId);
-    try {
-      const c = await getDataClient();
-      const p = await c.people.get(personId, activeTreeId);
-      const fam = p.spouses?.[0]?.family.Id;
-      if (fam == null) { showErrorToast(t('no_family_for', { name: `${p.FirstName ?? ''} ${p.LastName ?? ''}`.trim() || t('unknown') })); return; }
-      go('family', fam);
-    } catch {
-      showErrorToast(t('load_failed'));
-    }
-  };
+  const pickPerson = (personId: number) => go(kind, personId);
 
   const title = (() => {
     switch (kind) {
@@ -156,16 +146,17 @@ export default function ReportPageClient() {
       <div className="dark-island tree-control-bar report-bar shrink-0 px-4 py-2 bg-[color:var(--color-hero-bg)]">
         <h1 className="sr-only">{t('page_title')}</h1>
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => { if (paper.current) printReport(paper.current, prefs.paper, title, t('page_n_of', { n: '{n}', total: '{total}' })); }}
             disabled={state.phase !== 'ready'}
-            aria-label={t('print')}
             title={t('print')}
-            className="grid place-items-center w-8 h-8 shrink-0 rounded-btn border border-[color:var(--color-control-border)] text-text cursor-pointer hover:bg-surface-2 focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
+            icon={<Download className="w-4 h-4" aria-hidden="true" />}
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
-          </button>
+            {t('export')}
+          </Button>
 
           {!isList && (
             <>
@@ -177,16 +168,29 @@ export default function ReportPageClient() {
                     <span className="text-sm font-medium text-text truncate">{subject.name}</span>
                   </>
                 )}
-                <PersonFinder
-                  title={kind === 'family' ? t('change_family_title') : t('change_person_title')}
-                  treeId={activeTreeId}
-                  onPick={(p) => void pickPerson(p.Id)}
-                  trigger={(props) => (
-                    <Button {...props} variant="outline" size="sm" className="shrink-0 rounded-full! whitespace-nowrap" icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
-                      {kind === 'family' ? t('change_family') : t('change_person')}
-                    </Button>
-                  )}
-                />
+                {kind === 'family' ? (
+                  <FamilyFinder
+                    title={t('change_family_title')}
+                    treeId={activeTreeId}
+                    onPick={(familyId) => go('family', familyId)}
+                    trigger={(props) => (
+                      <Button {...props} variant="outline" size="sm" className="shrink-0 rounded-full! whitespace-nowrap" icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
+                        {t('change_family')}
+                      </Button>
+                    )}
+                  />
+                ) : (
+                  <PersonFinder
+                    title={t('change_person_title')}
+                    treeId={activeTreeId}
+                    onPick={(p) => pickPerson(p.Id)}
+                    trigger={(props) => (
+                      <Button {...props} variant="outline" size="sm" className="shrink-0 rounded-full! whitespace-nowrap" icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}>
+                        {t('change_person')}
+                      </Button>
+                    )}
+                  />
+                )}
               </div>
             </>
           )}

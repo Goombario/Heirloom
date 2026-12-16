@@ -225,7 +225,7 @@ export function PersonFinder(props: Single | Multi) {
           className={inline
             ? 'person-finder relative w-full text-left'
             : cx(
-              'person-finder absolute top-full z-50 mt-1.5 w-[360px] max-w-[calc(100vw-32px)] rounded-card border border-border bg-card shadow-[var(--shadow-lg)] text-left',
+              'person-finder island-pop absolute top-full z-50 mt-1.5 w-[360px] max-w-[calc(100vw-32px)] rounded-card border border-border bg-card shadow-[var(--shadow-lg)] text-left',
               align === 'end' ? 'right-0' : 'left-0',
             )}
         >

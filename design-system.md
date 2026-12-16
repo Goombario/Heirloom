@@ -78,6 +78,12 @@ surface background.
 (`var(--color-text-muted)`), **not** the `--text*` aliases — the aliases are substituted at
 `:root` (light values) and inherit frozen, so they won't pick up the island's override.
 
+A light popover that opens *inside* a dark island (the report strip's `PersonFinder`)
+inherits the island's tokens, so its `bg-card` becomes a 10% white wash over the page. Give
+it `.island-pop`: it puts the page's own values back through those frozen aliases (and
+`--page-*` copies in `:root` for the tokens with no alias). `PersonFinder`'s popover always
+carries it. A popover portalled to `<body>` (`DisplayPopover`) doesn't need it.
+
 ⚠️ A native `<select>` on a dark island needs an **opaque** background — its option popup is
 OS-drawn chrome that composites the translucent `--color-card` over the browser's own light
 backdrop, giving white-on-near-white. `globals.css` fixes this with `.dark-island select` /
