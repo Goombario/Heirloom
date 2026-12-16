@@ -5065,10 +5065,10 @@
     "request_then_copy": "Copiez ensuite le lien de connexion, comme pour toute invitation.",
     "request_invite_note": "<b>{asker} a fait cette demande.</b> Dès que {name} se connecte, <i>{tree}</i> est partagé avec cette personne ({access}).",
     "request_invite_note_many": "<b>{asker} a fait cette demande.</b> Dès que {name} se connecte, {count, plural, one {# arbre est partagé} other {# arbres sont partagés}} avec cette personne.",
-    "request_invited_told": "<b>{asker} le voit aussi</b> et peut envoyer le lien depuis la fenêtre Partager.",
+    "request_invited_told": "<b>{asker} le voit aussi</b> et peut envoyer le lien depuis la liste des personnes qui ont accès.",
     "decline_title": "Refuser cette demande ?",
-    "decline_body": "{asker} a demandé d’ajouter <b>{email}</b> pour lui montrer <i>{tree}</i>. Le partage en attente est supprimé et disparaît de la fenêtre Partager de {asker}.",
-    "decline_body_many": "{asker} a demandé d’ajouter <b>{email}</b>. {count, plural, one {Le partage en attente est supprimé et disparaît} other {Les # partages en attente sont supprimés et disparaissent}} de la fenêtre Partager.",
+    "decline_body": "{asker} a demandé d’ajouter <b>{email}</b> pour lui montrer <i>{tree}</i>. Le partage en attente est retiré de la liste des personnes qui ont accès de {asker}.",
+    "decline_body_many": "{asker} a demandé d’ajouter <b>{email}</b>. {count, plural, one {Le partage en attente est retiré} other {Les # partages en attente sont retirés}} des listes des personnes qui ont accès.",
     "done_declined": "Demande pour {email} refusée",
     "share_ask": "<b>{name} ne peut pas encore se connecter.</b> Partager demande aussi à un admin de l’ajouter au site. L’arbre apparaîtra dès qu’un admin l’aura fait.",
     "share_invited": "<b>{name} ne s’est pas encore connecté.</b> Un admin l’a ajouté : l’arbre apparaîtra après sa première connexion."

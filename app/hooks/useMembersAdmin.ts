@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
-import { useSession } from 'next-auth/react';
+import { useContext, useEffect, useSyncExternalStore } from 'react';
+import { SessionContext } from 'next-auth/react';
 import { DATA_MODE } from '@/lib/data';
 import { useDesktopMode } from '@/app/hooks/useDesktopMode';
 
@@ -55,10 +55,11 @@ export function refreshMemberRequestCount(): void {
 }
 
 function useMe(): Me | null {
-  const { status } = useSession();
+  // The context, not useSession: the phone menu button reads this on every screen, and
+  // screens rendered without a SessionProvider (tests, the static shell) have none.
+  const status = useContext(SessionContext)?.status;
   const isDesktop = useDesktopMode();
-  const hosted = DATA_MODE !== 'local' && !isDesktop;
-  const signedIn = hosted && status === 'authenticated';
+  const signedIn = status === 'authenticated' && DATA_MODE !== 'local' && !isDesktop;
   useEffect(() => { if (signedIn) load(); }, [signedIn]);
   const me = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   return signedIn ? me : null;

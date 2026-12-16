@@ -5065,10 +5065,10 @@
     "request_then_copy": "Then copy the sign-in link, as with any invite.",
     "request_invite_note": "<b>{asker} asked for this.</b> Once {name} signs in, <i>{tree}</i> is shared with them ({access}).",
     "request_invite_note_many": "<b>{asker} asked for this.</b> Once {name} signs in, {count, plural, one {# tree is} other {# trees are}} shared with them.",
-    "request_invited_told": "<b>{asker} is told too,</b> and can send the link from the Share dialog.",
+    "request_invited_told": "<b>{asker} sees it too,</b> and can send the link from the list of who has access.",
     "decline_title": "Decline this request?",
-    "decline_body": "{asker} asked to add <b>{email}</b> so they can see <i>{tree}</i>. The waiting share is removed, so it leaves {asker}’s Share dialog.",
-    "decline_body_many": "{asker} asked to add <b>{email}</b>. The {count, plural, one {waiting share is} other {# waiting shares are}} removed, so they leave the Share dialog.",
+    "decline_body": "{asker} asked to add <b>{email}</b> so they can see <i>{tree}</i>. The waiting share is removed from {asker}’s list of who has access.",
+    "decline_body_many": "{asker} asked to add <b>{email}</b>. The {count, plural, one {waiting share is} other {# waiting shares are}} removed from the lists of who has access.",
     "done_declined": "Declined the request for {email}",
     "share_ask": "<b>{name} can’t sign in yet.</b> Sharing also asks an admin to add them to the site. They’ll see the tree once an admin does.",
     "share_invited": "<b>{name} hasn’t signed in yet.</b> An admin has added them, so they’ll see the tree after they first sign in."

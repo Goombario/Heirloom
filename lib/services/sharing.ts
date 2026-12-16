@@ -144,7 +144,6 @@ export async function createShareService(params: CreateShareParams): Promise<Cre
     return { pending };
 }
 
-/** GET /api/sharing: the current user's pending shares, alongside the real ones. */
 /**
  * Where a waiting share stands on a members-only site (#494): `waiting` while no admin
  * has added the address (the share asks one to), `added` once invited (it waits for
@@ -153,6 +152,7 @@ export async function createShareService(params: CreateShareParams): Promise<Cre
  */
 export type PendingMemberStatus = 'waiting' | 'added' | null;
 
+/** GET /api/sharing: the current user's pending shares, alongside the real ones. */
 export async function listPendingSharesService(params: { currentUserId: number }): Promise<(PendingShareRow & { MemberStatus: PendingMemberStatus })[]> {
     const rows = await getPendingSharesByOwner(params.currentUserId);
     const closed = rows.length > 0 && process.env.DESKTOP_MODE !== 'true' && !isMembershipOpen(await hasAnyMembers());
