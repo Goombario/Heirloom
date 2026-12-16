@@ -42,34 +42,35 @@ const authorKey = (author: string | null) => words(author).join(' ');
 const YEAR = /^\d{4}$/;
 const MINOR = new Set(['and', 'of', 'the', 'a', 'an', 'in', 'for']);
 
-function sameAuthorYear(a: SourceDuplicateInput, b: SourceDuplicateInput): boolean {
-    const author = authorKey(a.Author);
-    if (!author || author !== authorKey(b.Author)) return false;
-    const wa = words(a.Title);
-    const wb = words(b.Title);
-    const ya = wa.filter((w) => YEAR.test(w)).sort().join(' ');
-    if (!ya || ya !== wb.filter((w) => YEAR.test(w)).sort().join(' ')) return false;
-    const rest = (ws: string[]) => new Set(ws.filter((w) => !YEAR.test(w) && !MINOR.has(w)));
-    const ra = rest(wa);
-    const rb = rest(wb);
-    const [small, large] = ra.size <= rb.size ? [ra, rb] : [rb, ra];
-    return small.size > 0 && [...small].every((w) => large.has(w));
+/** What a source is compared by, worked out once per source. */
+interface Features {
+    title: string;
+    author: string;
+    years: string;
+    rest: Set<string>;
 }
 
-function sameTitle(a: SourceDuplicateInput, b: SourceDuplicateInput): boolean {
-    const t = sourceTitleKey(a.Title);
-    if (!t || t !== sourceTitleKey(b.Title)) return false;
-    const aa = authorKey(a.Author);
-    const ab = authorKey(b.Author);
-    return !aa || !ab || aa === ab;
+function featuresOf(s: SourceDuplicateInput): Features {
+    const ws = words(s.Title);
+    return {
+        title: ws.join(' ').replace(LEADING_ARTICLE, ''),
+        author: authorKey(s.Author),
+        years: ws.filter((w) => YEAR.test(w)).sort().join(' '),
+        rest: new Set(ws.filter((w) => !YEAR.test(w) && !MINOR.has(w))),
+    };
+}
+
+function reasonFor(a: Features, b: Features): SourceDuplicateReason | null {
+    if (a.title && a.title === b.title && (!a.author || !b.author || a.author === b.author)) return 'title';
+    if (!a.author || a.author !== b.author || !a.years || a.years !== b.years) return null;
+    const [small, large] = a.rest.size <= b.rest.size ? [a.rest, b.rest] : [b.rest, a.rest];
+    return small.size > 0 && [...small].every((w) => large.has(w)) ? 'authorYear' : null;
 }
 
 /** Why two sources look like one, or null. */
 export function sourceDuplicateReason(a: SourceDuplicateInput, b: SourceDuplicateInput): SourceDuplicateReason | null {
     if (a.Id === b.Id) return null;
-    if (sameTitle(a, b)) return 'title';
-    if (sameAuthorYear(a, b)) return 'authorYear';
-    return null;
+    return reasonFor(featuresOf(a), featuresOf(b));
 }
 
 /** Groups of likely duplicates; a group's reason is its first pair's. */
@@ -82,24 +83,32 @@ export function findSourceDuplicates(sources: readonly SourceDuplicateInput[]): 
         return r;
     };
     const reasons = new Map<number, SourceDuplicateReason>();
-    for (const s of sources) parent.set(s.Id, s.Id);
-    // Bucket by title key and by author so the pairing stays near-linear.
-    const buckets = new Map<string, SourceDuplicateInput[]>();
+    const features = new Map<number, Features>();
     for (const s of sources) {
-        for (const key of [`t:${sourceTitleKey(s.Title)}`, `a:${authorKey(s.Author)}`]) {
-            if (key === 't:' || key === 'a:') continue;
-            const list = buckets.get(key) ?? [];
-            list.push(s);
-            buckets.set(key, list);
-        }
+        parent.set(s.Id, s.Id);
+        features.set(s.Id, featuresOf(s));
+    }
+    // Only sources that can pair share a bucket: the same title, or the same author
+    // and the same years. That keeps one prolific author from pairing everything.
+    const buckets = new Map<string, number[]>();
+    const add = (key: string, id: number) => {
+        const list = buckets.get(key) ?? [];
+        list.push(id);
+        buckets.set(key, list);
+    };
+    for (const s of sources) {
+        const f = features.get(s.Id)!;
+        if (f.title) add(`t:${f.title}`, s.Id);
+        if (f.author && f.years) add(`a:${f.author}|${f.years}`, s.Id);
     }
     for (const list of buckets.values()) {
         for (let i = 0; i < list.length; i++) {
             for (let j = i + 1; j < list.length; j++) {
-                const reason = sourceDuplicateReason(list[i], list[j]);
+                if (list[i] === list[j]) continue;
+                const reason = reasonFor(features.get(list[i])!, features.get(list[j])!);
                 if (!reason) continue;
-                const ra = find(list[i].Id);
-                const rb = find(list[j].Id);
+                const ra = find(list[i]);
+                const rb = find(list[j]);
                 if (ra === rb) continue;
                 parent.set(rb, ra);
                 reasons.set(ra, reasons.get(ra) ?? reasons.get(rb) ?? reason);

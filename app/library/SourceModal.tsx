@@ -229,8 +229,10 @@ export default function SourceModal({
         onMerged={(keptId) => {
           setMerging(false);
           onChanged();
-          if (keptId !== source.Id && onOpenSource) onOpenSource(keptId);
-          else reload();
+          // This source was merged away: open the kept one, or close where nothing can.
+          if (keptId === source.Id) reload();
+          else if (onOpenSource) onOpenSource(keptId);
+          else onClose();
         }} />
     );
   }

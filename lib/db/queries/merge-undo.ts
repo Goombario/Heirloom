@@ -122,7 +122,10 @@ export function isUndoLog(ops: unknown, tables: MergeTables): boolean {
 function checkRow(treeTables: ReadonlySet<string>, table: string, row: Row, treeId: number): void {
     if (!row || typeof row !== 'object') throw new Error('Malformed merge snapshot');
     for (const c of Object.keys(row)) q(c);
-    if (treeTables.has(table) && row.TreeId != null && row.TreeId !== treeId) throw new Error('Merge snapshot names another tree');
+    // A tree table's row must say which tree it is in; a legacy row may say NULL.
+    if (treeTables.has(table) && (!('TreeId' in row) || (row.TreeId != null && row.TreeId !== treeId))) {
+        throw new Error('Merge snapshot names another tree');
+    }
 }
 
 /**
@@ -133,9 +136,11 @@ export async function replayUndoLog(exec: Executor, treeId: number, ops: MergeOp
     if (!isUndoLog(ops, tables)) throw new Error('Malformed merge snapshot');
     for (const op of [...ops].reverse()) {
         if (op.op === 'insert') {
-            checkRow(treeTables, op.table, op.key, treeId);
+            for (const c of Object.keys(op.key ?? {})) q(c);
             const where = keyWhere(keyOf(tables, op.table, op.key), 1);
-            await exec.query(`DELETE FROM ${q(op.table)} WHERE ${where.sql}`, where.params);
+            const scoped = treeTables.has(op.table);
+            await exec.query(`DELETE FROM ${q(op.table)} WHERE ${where.sql}${scoped ? ` AND ("TreeId" = $${where.params.length + 1} OR "TreeId" IS NULL)` : ''}`,
+                scoped ? [...where.params, treeId] : where.params);
         } else if (op.op === 'delete') {
             checkRow(treeTables, op.table, op.row, treeId);
             const cols = writable(op.table, op.row);
@@ -147,9 +152,11 @@ export async function replayUndoLog(exec: Executor, treeId: number, ops: MergeOp
             checkRow(treeTables, op.table, op.before, treeId);
             const cols = writable(op.table, op.before);
             const where = keyWhere(keyOf(tables, op.table, op.key), cols.length + 1);
+            const scoped = treeTables.has(op.table);
             const result = await exec.query(
-                `UPDATE ${q(op.table)} SET ${cols.map((c, i) => `${q(c)} = $${i + 1}`).join(', ')} WHERE ${where.sql}`,
-                [...cols.map((c) => param(op.before[c])), ...where.params],
+                `UPDATE ${q(op.table)} SET ${cols.map((c, i) => `${q(c)} = $${i + 1}`).join(', ')} WHERE ${where.sql}`
+                    + (scoped ? ` AND ("TreeId" = $${cols.length + where.params.length + 1} OR "TreeId" IS NULL)` : ''),
+                [...cols.map((c) => param(op.before[c])), ...where.params, ...(scoped ? [treeId] : [])],
             );
             if ((result.rowCount ?? 0) !== 1) throw new Error(`A ${op.table} row the merge moved is gone; the merge can't be reverted`);
         }

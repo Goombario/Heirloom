@@ -1,4 +1,5 @@
 import { UndoLog, blank, isUndoLog, q, replayUndoLog, rows, type Executor, type MergeOp as UndoOp, type Row } from './merge-undo';
+import { ValidationError } from '@/lib/validation';
 import { factPlaceColumnFor, factPlaceTextSql } from './place-links';
 import { relationshipLine } from './families';
 import { effectiveFirstName } from './people';
@@ -370,7 +371,9 @@ export async function mergeFamilies(
     const keptCitations = await rows(exec, `SELECT * FROM "Citation" WHERE "FactTable" = ANY($1::text[]) AND "FactId" = $2 AND "TreeId" = $3 ORDER BY "Id"`, [factTables, keptId, treeId]);
     for (const c of await rows(exec, `SELECT * FROM "Citation" WHERE "FactTable" = ANY($1::text[]) AND "FactId" = $2 AND "TreeId" = $3 ORDER BY "Id"`, [factTables, otherId, treeId])) {
         const twin = keptCitations.find((k) => sameCitation(k, c));
-        const hasFiles = twin && (await rows(exec, `SELECT 1 FROM "MediaLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1 LIMIT 1`, [c.Id])).length > 0;
+        const hasFiles = twin && (await rows(exec,
+            `SELECT 1 FROM "MediaLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1
+             UNION ALL SELECT 1 FROM "NoteLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1 LIMIT 1`, [c.Id])).length > 0;
         if (twin && !hasFiles) { await log.remove('Citation', c); combined.citations++; } else { await log.update('Citation', c, { FactId: keptId }); moved.citations++; }
     }
 
@@ -403,8 +406,8 @@ export function isFamilyMergeSnapshot(v: unknown): v is FamilyMergeSnapshot {
 
 export async function revertFamilyMerge(exec: Executor, treeId: number, snap: FamilyMergeSnapshot): Promise<void> {
     const present = await rows(exec, `SELECT "Id" FROM "Families" WHERE "Id" = ANY($1::int[]) AND "TreeId" = $2`, [[snap.keptId, snap.mergedId], treeId]);
-    if (present.some((r) => r.Id === snap.mergedId)) throw new Error('This merge was already reverted');
-    if (!present.some((r) => r.Id === snap.keptId)) throw new Error('The kept family no longer exists');
+    if (present.some((r) => r.Id === snap.mergedId)) throw new ValidationError('This merge was already reverted');
+    if (!present.some((r) => r.Id === snap.keptId)) throw new ValidationError('The kept family no longer exists');
     await replayUndoLog(exec, treeId, snap.ops, MERGE_TABLES, TREE_TABLES);
 }
 
@@ -415,6 +418,7 @@ export async function revertFamilyMerge(exec: Executor, treeId: number, snap: Fa
 export async function laterFamilyMergeChanges(exec: Executor, treeId: number, mergeEntryId: number, keptId: number): Promise<Row[]> {
     const id = Math.trunc(keptId);
     const path = `$.** ? (@.FamilyId == ${id} || @.FamiliesAsChildId == ${id} || (@.OwnerTable == "Families" && @.OwnerId == ${id})`
+        + ` || (@.table == "Families" && @.key.Id == ${id})`
         + ` || ((@.FactTable == "${FACT_TABLES.FAMILIES}" || @.FactTable == "${FACT_TABLES.FAMILY_MARRIAGE}") && @.FactId == ${id}))`;
     return rows(exec,
         `SELECT a.* FROM "AuditLog" a

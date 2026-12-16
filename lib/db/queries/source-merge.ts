@@ -1,4 +1,5 @@
 import { UndoLog, blank, isUndoLog, q, replayUndoLog, rows, type Executor, type MergeOp as UndoOp, type Row } from './merge-undo';
+import { ValidationError } from '@/lib/validation';
 import { liveCitationSql } from './live-owner';
 
 /**
@@ -157,7 +158,9 @@ export async function mergeSources(exec: Executor, treeId: number, keptId: numbe
     const keptCitations = await rows(exec, `SELECT * FROM "Citation" WHERE "SourceId" = $1 AND "TreeId" = $2 ORDER BY "Id"`, [keptId, treeId]);
     for (const c of await rows(exec, `SELECT * FROM "Citation" WHERE "SourceId" = $1 AND "TreeId" = $2 ORDER BY "Id"`, [otherId, treeId])) {
         const twin = keptCitations.find((k) => sameCitation(k, c));
-        const hasFiles = twin && (await rows(exec, `SELECT 1 FROM "MediaLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1 LIMIT 1`, [c.Id])).length > 0;
+        const hasFiles = twin && (await rows(exec,
+            `SELECT 1 FROM "MediaLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1
+             UNION ALL SELECT 1 FROM "NoteLink" WHERE "OwnerTable" = 'Citation' AND "OwnerId" = $1 LIMIT 1`, [c.Id])).length > 0;
         if (twin && !hasFiles) {
             await log.remove('Citation', c);
             combined.citations++;
@@ -203,8 +206,8 @@ export function isSourceMergeSnapshot(v: unknown): v is SourceMergeSnapshot {
 /** Play a source merge's undo log backwards. The merged source must still be gone and the kept one present. */
 export async function revertSourceMerge(exec: Executor, treeId: number, snap: SourceMergeSnapshot): Promise<void> {
     const present = await rows(exec, `SELECT "Id" FROM "Sources" WHERE "Id" = ANY($1::int[]) AND "TreeId" = $2`, [[snap.keptId, snap.mergedId], treeId]);
-    if (present.some((r) => r.Id === snap.mergedId)) throw new Error('This merge was already reverted');
-    if (!present.some((r) => r.Id === snap.keptId)) throw new Error('The kept source no longer exists');
+    if (present.some((r) => r.Id === snap.mergedId)) throw new ValidationError('This merge was already reverted');
+    if (!present.some((r) => r.Id === snap.keptId)) throw new ValidationError('The kept source no longer exists');
     await replayUndoLog(exec, treeId, snap.ops, MERGE_TABLES, TREE_TABLES);
 }
 
@@ -214,7 +217,7 @@ export async function revertSourceMerge(exec: Executor, treeId: number, snap: So
  */
 export async function laterSourceMergeChanges(exec: Executor, treeId: number, mergeEntryId: number, keptId: number): Promise<Row[]> {
     const id = Math.trunc(keptId);
-    const path = `$.** ? (@.SourceId == ${id} || (@.OwnerTable == "Sources" && @.OwnerId == ${id}))`;
+    const path = `$.** ? (@.SourceId == ${id} || (@.OwnerTable == "Sources" && @.OwnerId == ${id}) || (@.table == "Sources" && @.key.Id == ${id}))`;
     return rows(exec,
         `SELECT a.* FROM "AuditLog" a
           WHERE a."TreeId" = $1 AND a."Id" > $2
