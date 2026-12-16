@@ -18,6 +18,7 @@ import { getTree, resolveDefaultTree } from '@/lib/db/queries/trees';
 import { getUserSummaryById, getUserSummariesByNormalizedEmail, type UserSummary } from '@/lib/db/queries/users';
 import type { PendingShare, TreeSharing } from '@/lib/db/schema';
 import { normalizeEmail } from '@/lib/auth/allowed-emails';
+import { notifyMemberRequest } from '@/lib/services/admin-notify';
 import { isMembershipOpen } from '@/lib/auth/membership';
 import { getMemberStatusesByEmail, hasAnyMembers } from '@/lib/db/queries/members';
 import { AccessError, NotFoundError } from '@/lib/data/errors';
@@ -141,6 +142,9 @@ export async function createShareService(params: CreateShareParams): Promise<Cre
         const share = await getTreeShare(treeId, latecomer.Id);
         if (share) return { share };
     }
+    // A share to someone who can't sign in asks an admin to add them (#494): ping
+    // the admins if the site is set up for it (#498). Not awaited; never throws.
+    void notifyMemberRequest(pending.Id);
     return { pending };
 }
 

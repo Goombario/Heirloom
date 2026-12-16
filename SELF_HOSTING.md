@@ -42,6 +42,8 @@ database up on its own (see [Backups and upgrades](#backups-and-upgrades)).
 | `AUTH_TRUST_HOST` | behind a proxy | `true` on Railway and most PaaS hosts |
 | `AUTH_REDIRECT_TO_CANONICAL` | no | `true` sends visits on any other address (an old domain after a move) to the same page on `NEXTAUTH_URL`, the only address sign-in works on |
 | `AUTH_BOOTSTRAP_EMAIL` | first start | The email address of the first admin (see [First sign-in](#first-sign-in)) |
+| `ADMIN_NOTIFY_URL` | no | A webhook that pings admins when a member asks for someone to be added. Off when unset. See [Admin notifications](#admin-notifications-optional). |
+| `ADMIN_NOTIFY_FORMAT` | no | `ntfy`, `discord`, `slack` or `json`, when the URL doesn't say which (a self-hosted ntfy, say) |
 | `DATA_DIR` | no | Media folder, and `backups/` inside it. The Docker image already sets `/data`. |
 | `PG_BIN_DIR` | no | Folder holding `pg_dump` and `pg_restore`, when they aren't on the `PATH`. The Docker image has them. |
 | `HEIRLOOM_SKIP_UPGRADE_BACKUP` | no | `true` lets a schema upgrade go ahead without its backup. Only for a start that a failed backup is blocking. |
@@ -173,6 +175,32 @@ admins see.
 3. Invite everyone else from **Members**.
 
 A production server with no members and no bootstrap address lets nobody in.
+
+### Admin notifications (optional)
+
+When a member shares a tree with an address that isn't a member yet, the share asks
+an admin to add them: admins see a red dot and the request on the **Admin** page. To
+also get a ping on your phone or in a chat channel, set `ADMIN_NOTIFY_URL`. Leave it
+unset and nothing is sent.
+
+**What is sent:** one line, `1 new request from Ellen on Heirloom`, with the asking
+member's first name and a link to the Admin page (built from `NEXTAUTH_URL`). The
+address they asked for, surnames and tree names never leave the server. It is sent
+once per newly asked-for address, right after the share is saved; a second share to
+the same address doesn't ping again. If the webhook is down or slow (5 seconds), the
+ping is dropped and logged, and sharing is not affected. There are no retries.
+
+The URL must use `https`. The format comes from the URL:
+
+| Service | `ADMIN_NOTIFY_URL` | Notes |
+| --- | --- | --- |
+| [ntfy](https://ntfy.sh) phone app | `https://ntfy.sh/heirloom-k3v9q2…` | Install the ntfy app and subscribe to the same topic. Anyone who knows a topic name on ntfy.sh can read it, so make it long and random (`openssl rand -hex 16`), or run your own ntfy server and set `ADMIN_NOTIFY_FORMAT=ntfy`. |
+| Discord | `https://discord.com/api/webhooks/…` | Channel settings → Integrations → Webhooks → New webhook → Copy URL |
+| Slack or Mattermost | `https://hooks.slack.com/services/…` | An incoming webhook for a channel. For Mattermost, also set `ADMIN_NOTIFY_FORMAT=slack`. |
+| Anything else | your URL | Gets a JSON POST: `{ "event": "member_request", "message": "…", "url": "https://…/members" }`. Works with Home Assistant, n8n and similar. |
+
+To test it, share a tree with an address that isn't a member while signed in as a
+member who isn't an admin. An admin's own shares don't ask anyone.
 
 ### Three ways to get the server
 
@@ -360,6 +388,6 @@ https://github.com/Goombario/Heirloom, which is right only while you run the cod
 Heirloom holds private family data. Apart from the sign-in providers you set up, the only outside services the app
 calls are map tiles (OpenFreeMap by default; set `NEXT_PUBLIC_MAP_STYLE_URL` to self-host) and
 place search (the Photon geocoder at photon.komoot.io), and those only send map positions and
-place names you search for. The app's own `/privacy` page says the same to your members, in
+place names you search for. If you set `ADMIN_NOTIFY_URL`, the app also sends that address a member's first name and a link to your Admin page when they ask for someone to be added ([Admin notifications](#admin-notifications-optional)). The app's own `/privacy` page says the same to your members, in
 English, French and Russian; it names no operator, so put your contact address in Google's
 consent screen form (or your Microsoft app registration's branding). Never commit a `.env` file, a database dump or a family GEDCOM to a fork.
