@@ -22,6 +22,8 @@ import { useIsMobile } from '@/app/hooks/useIsMobile';
 import { MobileShareSheet } from '@/app/components/share/MobileShareSheet';
 import { NotMemberBanner } from '@/app/components/share/NotMemberBanner';
 import { ScrollArea } from '@/app/components/ui';
+import { CopyLinkButton, PendingSub } from '@/app/components/share/PendingSub';
+import type { PendingMemberStatus } from '@/lib/services/sharing';
 
 interface Share {
   Id: number;
@@ -45,12 +47,15 @@ interface PendingShare {
   TreeId: number;
   Email: string;
   Permission: Role;
+  /** On a members-only site (#494): asking an admin to add them, or added and not signed in yet. */
+  MemberStatus?: PendingMemberStatus;
 }
 
 /** One roster row: a real share or a pending one. `key` is unique across both. */
 interface Grant {
   key: string;
   pending: boolean;
+  memberStatus: PendingMemberStatus;
   id: number;
   treeId: number | null;
   name: string;
@@ -63,6 +68,7 @@ function grantsOf(shares: Share[], pending: PendingShare[]): Grant[] {
     ...shares.map((share) => ({
       key: `s${share.Id}`,
       pending: false,
+      memberStatus: null,
       id: share.Id,
       treeId: share.TreeId,
       name: share.sharedWithUser?.Name || share.sharedWithUser?.Email || '',
@@ -72,6 +78,7 @@ function grantsOf(shares: Share[], pending: PendingShare[]): Grant[] {
     ...pending.map((row) => ({
       key: `p${row.Id}`,
       pending: true,
+      memberStatus: row.MemberStatus ?? null,
       id: row.Id,
       treeId: row.TreeId,
       name: row.Email,
@@ -108,6 +115,8 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
   const [pendingRevoke, setPendingRevoke] = useState<Grant | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // The address typed can't sign in and the sharer isn't an admin: sharing asks one (#494).
+  const [asks, setAsks] = useState(false);
   const t = useTranslations('shareTree');
   const tc = useTranslations('common');
   const treeName = useTreeDisplayName();
@@ -141,18 +150,21 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
     if (forceOpen) setIsOpen(true);
   }, [forceOpen]);
 
-  const loadShares = useCallback(async () => {
+  const loadShares = useCallback(async (): Promise<Grant[]> => {
     try {
       const response = await fetch('/api/sharing');
       if (!response.ok) {
         throw new Error('Failed to load shares');
       }
       const data = await response.json() as { shares?: Share[]; pending?: PendingShare[] };
-      setGrants(grantsOf(data.shares || [], data.pending || []));
+      const loaded = grantsOf(data.shares || [], data.pending || []);
+      setGrants(loaded);
+      return loaded;
     } catch (err) {
       console.error('Error loading shares:', err);
       setGrants([]);
       setError(t('failed_load'));
+      return [];
     }
   }, [t]);
 
@@ -200,14 +212,18 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
         throw new Error(data.error || t('failed_share'));
       }
 
-      const message = data.pending
-        ? t('pending_hint', { email: invitedEmail })
-        : t('invited_hint', { email: invitedEmail });
+      const loaded = await loadShares(); // Reload shares list
+      // A share that asks an admin to add them says so (#494).
+      const asked = data.pending && loaded.find((grant) => grant.key === `p${data.pending!.Id}`)?.memberStatus === 'waiting';
+      const message = asked
+        ? t('pending_hint_asked', { email: invitedEmail })
+        : data.pending
+          ? t('pending_hint', { email: invitedEmail })
+          : t('invited_hint', { email: invitedEmail });
       if (isMobile) showChangeToast({ message });
       else setSuccess(message);
       setEmail('');
       setPermission('view');
-      await loadShares(); // Reload shares list
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : t('failed_share'));
@@ -281,6 +297,7 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
       email: grant.email,
       role: grant.permission,
       pending: grant.pending,
+      memberStatus: grant.memberStatus,
     });
     const grantFor = (key: string) => visibleShares.find((grant) => grant.key === key);
     return (
@@ -295,6 +312,8 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
         busy={loading}
         revokingId={revokingKey}
         onInvite={invite}
+        asks={asks}
+        onAsk={setAsks}
         onRole={async (key, role) => {
           const grant = grantFor(key);
           if (grant) await handleRoleChange(grant, role);
@@ -376,7 +395,7 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
                 icon={<Mail className="w-4 h-4" aria-hidden="true" />}
                 wrapClassName="mb-3"
               />
-              <NotMemberBanner email={email} onNavigate={handleClose} className="mb-3" />
+              <NotMemberBanner email={email} onNavigate={handleClose} onAsk={setAsks} className="mb-3" />
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <RolePicker
                   value={permission}
@@ -384,7 +403,7 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
                   triggerLabel={t('permission_label')}
                 />
                 <Button type="submit" disabled={loading} className="sm:ml-auto justify-center">
-                  {loading ? t('sharing') : t('invite_button')}
+                  {loading ? t('sharing') : asks ? t('share_and_ask') : t('invite_button')}
                 </Button>
               </div>
             </form>
@@ -428,7 +447,10 @@ export default function ShareTreeButton({ forceOpen, onClose, elevated }: ShareT
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-text truncate">{name}</p>
                           {grant.pending ? (
-                            <p className="text-sm text-text-secondary truncate">{t('pending_sub')}</p>
+                            <>
+                              <PendingSub status={grant.memberStatus} />
+                              {grant.memberStatus === 'added' && <div className="mt-1.5"><CopyLinkButton /></div>}
+                            </>
                           ) : userEmail && (
                             <p className="text-sm text-text-secondary truncate">{userEmail}</p>
                           )}

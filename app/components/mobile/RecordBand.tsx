@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { GlassButton, cx } from '@/app/components/ui';
-import { ArrowUpRight, Ellipsis, Menu, Pencil } from '@/lib/icons';
+import { ArrowUpRight, Ellipsis, Pencil } from '@/lib/icons';
 import { openAppMenu } from '@/app/components/nav/appEvents';
 import { useHeroHeader } from '@/app/people/view/mobile/useHeroHeader';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /**
  * The record page band on phones (#1119 source and repository pages, #1123 case page):
@@ -49,7 +50,7 @@ export function RecordBand({ eyebrow, title, line, onEdit, editLabel, editIcon =
             <header ref={bandRef} className="hero-dark mp-slim-bar !rounded-none !shadow-none grid gap-2.5 !pl-4 !pr-3 !pb-[18px]"
                 style={{ paddingTop: 'calc(8px + var(--mp-sat))' }}>
                 <div className="flex justify-between -ml-1">
-                    <GlassButton label={tn('toggle_menu')} icon={<Menu />} onClick={openAppMenu} />
+                    <GlassButton label={tn('toggle_menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                     {onEdit && <GlassButton label={editLabel} icon={editIcon === 'more' ? <Ellipsis /> : <Pencil />} onClick={onEdit} />}
                 </div>
                 <div className="eyebrow inline-flex items-center gap-[7px] !text-white/70 [&_svg]:w-3.5 [&_svg]:h-3.5">{eyebrow}</div>
@@ -61,7 +62,7 @@ export function RecordBand({ eyebrow, title, line, onEdit, editLabel, editIcon =
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',
                     barShown ? 'opacity-100 translate-y-0' : 'invisible opacity-0 -translate-y-2 pointer-events-none')}
                 style={{ top: 'var(--nav-h)', minHeight: 'var(--mp-bar-h)', paddingTop: 'calc(7px + var(--mp-sat))' }}>
-                <BarIcon label={tn('toggle_menu')} onClick={openAppMenu}><Menu aria-hidden="true" /></BarIcon>
+                <BarIcon label={tn('toggle_menu')} onClick={openAppMenu}><MenuIcon /></BarIcon>
                 <span className="flex-1 min-w-0 truncate serif font-semibold text-md text-white">{title}</span>
                 {onEdit ? <BarIcon label={editLabel} onClick={onEdit}>{editIcon === 'more' ? <Ellipsis aria-hidden="true" /> : <Pencil aria-hidden="true" />}</BarIcon> : <span className="w-[30px] shrink-0" />}
             </div>

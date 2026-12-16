@@ -15,7 +15,7 @@ import { getDataClient } from '@/lib/data';
 import type { Note } from '@/lib/data/types';
 import { getInitials } from '@/lib/utils/initials';
 import { avatarClass } from '@/lib/utils/avatar';
-import { Menu, Network, Pencil, Plus } from '@/lib/icons';
+import { Network, Pencil, Plus } from '@/lib/icons';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { useChange } from '@/app/people/view/mobile/useChange';
 import { useTabSwipe } from '@/app/people/view/mobile/useTabSwipe';
@@ -26,6 +26,7 @@ import { coupleName, kindKey, timelineRows, unionRange, type Slot } from './mode
 import { MediaPane, OverviewPane, SourcesPane, TimelinePane, type FamilyPaneContext } from './panes';
 import { FamilyEventSheet, type FamilyEventFlow } from './FamilyEventSheet';
 import { FamilyNoteSheet, PeopleSheets, type PeopleFlow } from './PeopleSheets';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /*
  * The family page on phones (#1062, umbrella #1067): a 4:3 hero split between the
@@ -332,7 +333,7 @@ export function MobileFamilyPage(props: MobileFamilyPageProps) {
                 </div>
                 <div aria-hidden="true" className="absolute inset-0 mp-scrim pointer-events-none" />
                 <div className="absolute inset-x-0 flex justify-between px-3 z-[2]" style={{ top: 'calc(10px + var(--mp-sat))' }}>
-                    <GlassButton label={t('menu')} icon={<Menu />} onClick={openAppMenu} />
+                    <GlassButton label={t('menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                     <span className="flex gap-2">
                         {firstPartner && <GlassButton label={tp('tree')} word={tp('tree')} icon={<Network />} href={`/tree?rootId=${firstPartner.Id}`} />}
                         {editor && <GlassButton label={t('edit_family')} icon={<Pencil />} onClick={() => setPeopleFlow({ kind: 'menu' })} />}
@@ -351,7 +352,7 @@ export function MobileFamilyPage(props: MobileFamilyPageProps) {
                 style={{ top: 'var(--nav-h)', minHeight: 'var(--mp-bar-h)', paddingTop: 'calc(7px + var(--mp-sat))' }}>
                 <button type="button" onClick={openAppMenu} aria-label={t('menu')} title={t('menu')}
                     className="relative grid place-items-center w-[30px] h-[30px] shrink-0 text-white cursor-pointer before:absolute before:-inset-[7px] before:content-[''] focus-ring [&_svg]:w-[18px] [&_svg]:h-[18px]">
-                    <Menu aria-hidden="true" />
+                    <MenuIcon />
                 </button>
                 <span className="flex shrink-0 [&>*+*]:-ml-2">
                     <Thumb person={data.partner1} treeId={treeId} />

@@ -18,6 +18,8 @@ import { getTree, resolveDefaultTree } from '@/lib/db/queries/trees';
 import { getUserSummaryById, getUserSummariesByNormalizedEmail, type UserSummary } from '@/lib/db/queries/users';
 import type { PendingShare, TreeSharing } from '@/lib/db/schema';
 import { normalizeEmail } from '@/lib/auth/allowed-emails';
+import { isMembershipOpen } from '@/lib/auth/membership';
+import { getMemberStatusesByEmail, hasAnyMembers } from '@/lib/db/queries/members';
 import { AccessError, NotFoundError } from '@/lib/data/errors';
 import { ValidationError } from '@/lib/validation';
 
@@ -143,8 +145,23 @@ export async function createShareService(params: CreateShareParams): Promise<Cre
 }
 
 /** GET /api/sharing: the current user's pending shares, alongside the real ones. */
-export async function listPendingSharesService(params: { currentUserId: number }): Promise<PendingShareRow[]> {
-    return getPendingSharesByOwner(params.currentUserId);
+/**
+ * Where a waiting share stands on a members-only site (#494): `waiting` while no admin
+ * has added the address (the share asks one to), `added` once invited (it waits for
+ * their first sign-in). Null where membership doesn't apply: desktop, or an open
+ * development instance.
+ */
+export type PendingMemberStatus = 'waiting' | 'added' | null;
+
+export async function listPendingSharesService(params: { currentUserId: number }): Promise<(PendingShareRow & { MemberStatus: PendingMemberStatus })[]> {
+    const rows = await getPendingSharesByOwner(params.currentUserId);
+    const closed = rows.length > 0 && process.env.DESKTOP_MODE !== 'true' && !isMembershipOpen(await hasAnyMembers());
+    if (!closed) return rows.map((row) => ({ ...row, MemberStatus: null }));
+    const statuses = await getMemberStatusesByEmail([...new Set(rows.map((row) => row.Email))]);
+    return rows.map((row) => {
+        const status = statuses.get(row.Email);
+        return { ...row, MemberStatus: status === undefined ? 'waiting' : status === 'invited' ? 'added' : null };
+    });
 }
 
 /** PUT /api/sharing/pending/[id]. Throws ValidationError/NotFoundError/AccessError. */

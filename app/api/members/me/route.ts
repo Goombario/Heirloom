@@ -3,7 +3,10 @@ import { getUserFromRequest } from '@/lib/auth/get-user-from-request';
 import { getMyMembershipService } from '@/lib/services/members';
 import { handleApiError } from '@/lib/api/handle-error';
 
-/** GET /api/members/me — `{ isAdmin }`, so the menus know whether to offer Members. */
+/**
+ * GET /api/members/me — `{ isAdmin, requests }`, so the menus know whether to offer
+ * Members and how many requests from members wait (#494).
+ */
 export async function GET() {
     try {
         const user = await getUserFromRequest();

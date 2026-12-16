@@ -4,8 +4,9 @@ import { shareRecipientStatusService } from '@/lib/services/members';
 import { handleApiError } from '@/lib/api/handle-error';
 
 /**
- * GET /api/members/check?email= — `{ member, canInvite }` for the Share tree warning:
- * whether that address can use a share yet, and whether the caller may invite it.
+ * GET /api/members/check?email= — `{ member, canInvite, invited }` for the Share tree warning:
+ * whether that address can use a share yet, whether the caller may invite it, and
+ * whether an admin already has (#494).
  */
 export async function GET(request: NextRequest) {
     if (isDesktopMode()) return NextResponse.json({ error: 'Members are not available in desktop mode' }, { status: 404 });

@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
+import { ConfirmSheet } from '@/app/components/ui/Sheet';
+import { afterSheetStep } from '@/app/families/new/mobile/NewFamilySheet';
+import { refreshMemberRequestCount } from '@/app/hooks/useMembersAdmin';
+import type { MemberRequest } from '@/lib/services/members';
 import {
   Badge, Button, CopperPill, CoverBand, DataTable, EmptyState, ChoiceFilter, InlineDataError, ListToolbar, MobileListHeader, PageShell,
   SegmentedControl, TablePanel, showErrorToast, showSuccessToast, type Column,
@@ -17,6 +21,7 @@ import type { MediaLimitMode, MemberListRow, MemberRole, MemberStatus } from '@/
 import { AdminLog } from './AdminLog';
 import { copySignInLink } from './CopySignInLink';
 import { InviteMemberDialog } from './InviteMemberDialog';
+import { MobileRequestRows, RequestSheet, RequestsPanel, useRequestText } from './MemberRequests';
 import { MemberRowMenu, type MemberActions } from './MemberRowMenu';
 import { memberName, useMemberText } from './memberText';
 import {
@@ -25,7 +30,9 @@ import {
 import { OrphanMediaNotice } from './OrphanMediaNotice';
 import { DefaultLimitDialog, MediaLimitDialog, MediaLimitSheet } from './LimitDialogs';
 import { MobileStorage, StorageTab, limitModeOf } from './StorageTab';
-import { saveDefaultLimit, useMemberLog, useMembers, useOrphanMediaCheck, useStorageOverview } from './useMembers';
+import {
+  declineMemberRequest, saveDefaultLimit, useMemberLog, useMemberRequests, useMembers, useOrphanMediaCheck, useStorageOverview,
+} from './useMembers';
 
 type Tab = 'storage' | 'members' | 'log';
 type StatusFilter = 'all' | MemberStatus;
@@ -77,6 +84,13 @@ export default function MembersPageClient() {
   const storage = useStorageOverview(tab === 'storage', logVersion);
   const [limitFor, setLimitFor] = useState<MemberListRow | null>(null);
   const [changingDefault, setChangingDefault] = useState(false);
+  // Requests from members (#494): fetched again with every change, as an invite ends one.
+  const requests = useMemberRequests(logVersion);
+  const rt = useRequestText();
+  const [requestFor, setRequestFor] = useState<MemberRequest | null>(null);
+  const [openRequest, setOpenRequest] = useState<MemberRequest | null>(null);
+  const [declining, setDeclining] = useState<MemberRequest | null>(null);
+  const [declineBusy, setDeclineBusy] = useState(false);
 
   const members = api.members;
   const activeAdmins = members.filter((m) => m.Role === 'admin' && m.Status === 'active').length;
@@ -93,9 +107,51 @@ export default function MembersPageClient() {
 
   const closeInvite = () => {
     setInviting(false);
+    setRequestFor(null);
     if (prefill) router.replace('/members');
   };
-  const changed = () => setLogVersion((v) => v + 1);
+  const changed = () => {
+    setLogVersion((v) => v + 1);
+    refreshMemberRequestCount();
+  };
+
+  /** Decline: the waiting shares for that address go; the member sees it gone from Share. */
+  const decline = async () => {
+    if (!declining) return;
+    setDeclineBusy(true);
+    try {
+      await declineMemberRequest(declining.email);
+      changed();
+      setOpenRequest(null);
+      showSuccessToast(t('done_declined', { email: declining.email }));
+      setDeclining(null);
+    } catch (err) {
+      showErrorToast(text.failure(err));
+      // Gone already (an admin invited or declined it elsewhere): show the list as it is now.
+      changed();
+      setDeclining(null);
+    } finally {
+      setDeclineBusy(false);
+    }
+  };
+  /** Phone: Invite as member at once, then that person's sheet with Copy sign-in link. */
+  const inviteFromSheet = async (request: MemberRequest) => {
+    try {
+      await api.invite(request.email, 'member');
+      changed();
+      setOpenRequest(null);
+      showSuccessToast(t('done_invited', { email: request.email }));
+      afterSheetStep(() => { setOpenId(null); setOpenEmail(request.email); });
+    } catch (err) {
+      showErrorToast(text.failure(err));
+    }
+  };
+  const declineBody = (request: MemberRequest) => {
+    const first = request.asks[0];
+    return request.asks.length === 1
+      ? t.rich('decline_body', { asker: rt.asker(first), email: request.email, tree: rt.tree(first), b: (c) => <b className="text-text">{c}</b>, i: (c) => <i>{c}</i> })
+      : t.rich('decline_body_many', { asker: rt.askers(request), email: request.email, count: request.asks.length, b: (c) => <b className="text-text">{c}</b> });
+  };
 
   const actions: MemberActions = {
     onRole: async (m, role: MemberRole) => {
@@ -261,7 +317,13 @@ export default function MembersPageClient() {
         variant="short"
         eyebrow={t('eyebrow')}
         title={t('title')}
-        meta={api.load === 'ready' ? <><span className="tabular-nums">{t('count', { count: members.length })}</span> · {t('subtitle')}</> : t('subtitle')}
+        meta={api.load === 'ready' ? (
+          <>
+            <span className="tabular-nums">{t('count', { count: members.length })}</span>
+            {requests.length > 0 && <> · <span className="tabular-nums">{t('requests_waiting', { count: requests.length })}</span></>}
+            {' · '}{t('subtitle')}
+          </>
+        ) : t('subtitle')}
       />
     </div>
   );
@@ -308,6 +370,7 @@ export default function MembersPageClient() {
       {tab === 'members' && (
         <>
           <MobileMembersFilters query={query} onQuery={setQuery} view={phoneView} onView={setPhoneView} />
+          <MobileRequestRows requests={requests} onOpen={setOpenRequest} />
           <MobileMemberRows rows={phoneRows} meId={currentUserId} onOpen={(m) => { setOpenEmail(null); setOpenId(m.Id); }} />
         </>
       )}
@@ -324,6 +387,22 @@ export default function MembersPageClient() {
         lastAdmin={openMember ? isLastAdmin(openMember) : false}
         api={{ ...api, setRole: async (id, role) => { const r = await api.setRole(id, role); changed(); return r; } }}
         onClose={() => { setOpenId(null); setOpenEmail(null); }}
+      />
+      <RequestSheet
+        request={isMobile ? openRequest : null}
+        onClose={() => setOpenRequest(null)}
+        onInvite={inviteFromSheet}
+        onDecline={setDeclining}
+      />
+      <ConfirmSheet
+        open={isMobile && declining !== null}
+        title={t('decline_title')}
+        body={declining ? declineBody(declining) : ''}
+        confirmLabel={t('request_decline')}
+        keepLabel={tc('cancel')}
+        busy={declineBusy}
+        onClose={() => setDeclining(null)}
+        onConfirm={() => void decline()}
       />
       <InviteMemberSheet
         open={isMobile && inviting}
@@ -385,6 +464,12 @@ export default function MembersPageClient() {
                 { value: 'revoked', label: t('status_revoked'), count: counts.revoked },
               ]} />}
             />
+            <RequestsPanel
+              requests={requests}
+              busyEmail={declineBusy ? declining?.email ?? null : null}
+              onInvite={setRequestFor}
+              onDecline={setDeclining}
+            />
             <TablePanel page={1} pageSize={Math.max(1, shown.length)} total={shown.length} onPage={() => {}}>
               <DataTable
                 columns={columns}
@@ -418,10 +503,23 @@ export default function MembersPageClient() {
         />
       )}
       <InviteMemberDialog
-        open={!isMobile && inviting}
+        open={!isMobile && (inviting || requestFor !== null)}
         initialEmail={prefill}
+        request={requestFor}
         onClose={closeInvite}
         onInvite={async (email, role) => { await api.invite(email, role); changed(); }}
+      />
+      <ConfirmDialog
+        open={!isMobile && declining !== null}
+        variant="calm"
+        tone="danger"
+        title={t('decline_title')}
+        body={declining ? declineBody(declining) : ''}
+        confirmLabel={t('request_decline')}
+        cancelLabel={tc('cancel')}
+        busy={declineBusy}
+        onCancel={() => setDeclining(null)}
+        onConfirm={() => void decline()}
       />
       <ConfirmDialog
         open={revoking !== null}

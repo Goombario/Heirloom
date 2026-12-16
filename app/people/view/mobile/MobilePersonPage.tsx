@@ -22,7 +22,7 @@ import ProfileImage from '@/app/components/ProfileImage';
 import { GlassButton, Lifespan, PageShell, cx } from '@/app/components/ui';
 import { ConfirmSheet } from '@/app/components/ui/Sheet';
 import { Skeleton } from '@/app/components/SkeletonLoader';
-import { Camera, Menu, Network, Pencil } from '@/lib/icons';
+import { Camera, Network, Pencil } from '@/lib/icons';
 import { familyMembers, familyOf, journeyOf, nameBarParts, timelineFacts, vitalDeath } from './model';
 import { EventsPane, FamilyPane, MediaPane, OverviewPane, SourcesPane, type LivingChoice, type PaneContext } from './panes';
 import { EventSheet, type EventFlow } from './EventSheet';
@@ -35,6 +35,7 @@ import { BiographySheet, NameSheet, NoteSheet } from './ProfileSheets';
 import { JourneyPage } from './JourneyPage';
 import { EditPersonSheet } from './EditPersonSheet';
 import { useTabSwipe } from './useTabSwipe';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /*
  * The person page on phones (#1046, tracking #1054): a 4:3 photo hero, a slim name
@@ -338,7 +339,7 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
                 )}
                 <div aria-hidden="true" className={cx('absolute inset-0', photo ? 'mp-scrim' : 'mp-scrim-light')} />
                 <div className="absolute inset-x-0 flex justify-between px-3 z-[2]" style={{ top: 'calc(10px + var(--mp-sat))' }}>
-                    <GlassButton label={t('menu')} icon={<Menu />} onClick={openAppMenu} />
+                    <GlassButton label={t('menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                     <span className="flex gap-2">
                         <GlassButton label={t('tree')} word={t('tree')} icon={<Network />} href={`/tree?rootId=${person.Id}`} />
                         {editor && <GlassButton label={t('edit')} icon={<Pencil />} onClick={onEdit} />}
@@ -369,7 +370,7 @@ export function MobilePersonPage(props: MobilePersonPageProps) {
                 style={{ top: 'var(--nav-h)', minHeight: 'var(--mp-bar-h)', paddingTop: 'calc(7px + var(--mp-sat))' }}>
                 <button type="button" onClick={openAppMenu} aria-label={t('menu')} title={t('menu')}
                     className="relative grid place-items-center w-[30px] h-[30px] shrink-0 text-white cursor-pointer before:absolute before:-inset-[7px] before:content-[''] focus-ring [&_svg]:w-[18px] [&_svg]:h-[18px]">
-                    <Menu aria-hidden="true" />
+                    <MenuIcon />
                 </button>
                 <span aria-hidden="true" className={cx('grid place-items-center w-[30px] h-[30px] shrink-0 rounded-full overflow-hidden text-xs font-semibold text-white', !photo && avatarClass(person.Sex))}>
                     {photo ? <Thumb person={person} photo={photo} treeId={treeId} /> : getInitials(person.FirstName, person.LastName)}

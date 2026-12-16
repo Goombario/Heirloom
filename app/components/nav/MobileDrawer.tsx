@@ -13,7 +13,7 @@ import {
   HOME_ITEM, PRIMARY_DESTINATIONS, SECONDARY_DESTINATIONS, UTILITY_ITEMS, OPTIONS_ITEM, isNavItemActive,
 } from './navItems';
 import { Settings, LogOut, X, Cloud, Users } from '@/lib/icons';
-import { useMembersAdmin } from '@/app/hooks/useMembersAdmin';
+import { useMemberRequestCount, useMembersAdmin } from '@/app/hooks/useMembersAdmin';
 import TreeSwitcher from './TreeSwitcher';
 import { useBackupOverdue } from '@/app/components/backup/useBackupStatus';
 import { GlassButton } from '@/app/components/ui/MobileControls';
@@ -41,6 +41,7 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
   const ta = useTranslations('about');
   const { version } = aboutInfo();
   const isMembersAdmin = useMembersAdmin();
+  const requests = useMemberRequestCount();
   const pathname = usePathname();
   const { data: session } = useSession();
   const isDesktop = useDesktopMode();
@@ -164,6 +165,10 @@ export default function MobileDrawer({ open, onClose, onManageSharing, onOpenBac
                     pathname === '/members' ? 'bg-surface-2 text-text font-semibold' : 'font-medium text-text-secondary hover:bg-[color:var(--color-hover-surface)]'}`}>
                   <Users className={`w-[20px] h-[20px] shrink-0 ${pathname === '/members' ? 'text-text' : 'text-text-muted'}`} aria-hidden="true" />
                   <span className="flex-1">{tm('menu_item')}</span>
+                  {/* Members asked for someone to be added (#494); the menu button carries the dot. */}
+                  {requests > 0 && (
+                    <span className="text-xs font-semibold text-warning-text px-2 py-0.5 rounded-full bg-warning-bg shrink-0">{tm('requests_pill', { count: requests })}</span>
+                  )}
                 </GuardedLink>
               )}
 

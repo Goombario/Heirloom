@@ -3,9 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { GlassButton, PageShell, cx } from '@/app/components/ui';
 import { Skeleton } from '@/app/components/SkeletonLoader';
-import { Menu } from '@/lib/icons';
+
 import { openAppMenu } from '@/app/components/nav/appEvents';
 import { useHeroHeader } from '@/app/people/view/mobile/useHeroHeader';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /**
  * The phone case page while it loads (#135): the band (the menu works already), the
@@ -20,7 +21,7 @@ export function PhoneCaseSkeleton() {
                 <div className="hero-dark mp-slim-bar !rounded-none !shadow-none grid gap-2.5 !pl-4 !pr-3 !pb-[18px]"
                     style={{ paddingTop: 'calc(8px + var(--mp-sat))' }}>
                     <div className="flex justify-between -ml-1">
-                        <GlassButton label={tn('toggle_menu')} icon={<Menu />} onClick={openAppMenu} />
+                        <GlassButton label={tn('toggle_menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                         <span aria-hidden="true" className="w-[34px] h-[34px] rounded-full bg-black/[0.38] border border-[color:var(--color-glass-border)]" />
                     </div>
                     <Skeleton className="h-3 w-[56%]" />

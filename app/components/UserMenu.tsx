@@ -12,7 +12,8 @@ import { Keyboard, LogOut, Settings, Share2, Users } from '@/lib/icons';
 import { openCheatsheet } from '@/lib/keyboard/shortcuts';
 import { Kbd } from './keyboard/Kbd';
 import { useTree } from '@/app/contexts/TreeContext';
-import { useMembersAdmin } from '@/app/hooks/useMembersAdmin';
+import { useMemberRequestCount, useMembersAdmin } from '@/app/hooks/useMembersAdmin';
+import { RequestDot } from './nav/MenuIcon';
 import { aboutInfo } from '@/lib/about';
 
 export default function UserMenu() {
@@ -29,6 +30,7 @@ export default function UserMenu() {
   const ta = useTranslations('about');
   const { version } = aboutInfo();
   const isMembersAdmin = useMembersAdmin();
+  const requests = useMemberRequestCount();
   const tn = useTranslations('nav');
   const { activePermission } = useTree();
 
@@ -113,11 +115,13 @@ export default function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         className="flex items-center gap-2 rounded-full focus-ring"
-        aria-label={t('menu_label')}
+        aria-label={requests > 0 ? `${t('menu_label')}, ${tm('requests_waiting', { count: requests })}` : t('menu_label')}
         title={t('menu_label')}
       >
-        <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
+        <div className="relative h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium">
           {initials}
+          {/* Members asked for someone to be added (#494): the Admin row says how many. */}
+          {requests > 0 && <RequestDot className="-top-0.5 -right-0.5" />}
         </div>
       </button>
 
@@ -166,7 +170,11 @@ export default function UserMenu() {
                 <Users className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="grid">
                   <span>{tm('menu_item')}</span>
-                  <span className="text-xs text-text-muted">{tm('menu_hint')}</span>
+                  <span className="text-xs text-text-muted">
+                    {requests > 0
+                      ? tm.rich('menu_hint_requests', { count: requests, b: (c) => <b className="font-semibold text-text">{c}</b> })
+                      : tm('menu_hint')}
+                  </span>
                 </span>
               </Link>
             )}

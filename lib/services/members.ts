@@ -1,9 +1,9 @@
 import { getClient } from '@/lib/db/connection';
 import { statfs } from 'fs/promises';
 import {
-    countActiveAdmins, countMembersOnDefaultLimit, deleteInvitation, getMemberAccess, getMemberForUpdate, getMemberLog,
-    getServerMediaTotals, hasAnyMembers, insertInvitation, insertMemberLog, isActiveAdmin, isEmailActiveMember, listMembers,
-    lockMembership, saveDefaultMediaLimit, updateMemberMediaLimit, updateMemberRole, updateMemberStatus,
+    countActiveAdmins, countMemberRequests, countMembersOnDefaultLimit, deleteInvitation, deleteMemberRequests, getMemberAccess, getMemberForUpdate, getMemberLog,
+    getServerMediaTotals, hasAnyMembers, insertInvitation, insertMemberLog, isActiveAdmin, isEmailActiveMember, listMemberRequests, listMembers,
+    getMemberStatusesByEmail, lockMembership, saveDefaultMediaLimit, updateMemberMediaLimit, updateMemberRole, updateMemberStatus,
     type MediaLimitMode, type MediaLimitSetting, type MemberListRow, type MemberLogRow, type MemberRole, type MemberRow,
 } from '@/lib/db/queries/members';
 import { getStoredDefaultMediaLimit } from '@/lib/db/queries/media-quota';
@@ -45,10 +45,12 @@ export async function requireAdmin(caller: MembersCaller): Promise<void> {
 }
 
 /** For the menus: whether to show Members. False rather than an error for anyone else. */
-export async function getMyMembershipService(caller: MembersCaller): Promise<{ isAdmin: boolean }> {
-    if (process.env.DESKTOP_MODE === 'true') return { isAdmin: false };
+export async function getMyMembershipService(caller: MembersCaller): Promise<{ isAdmin: boolean; requests: number }> {
+    if (process.env.DESKTOP_MODE === 'true') return { isAdmin: false, requests: 0 };
     const access = await getMemberAccess(caller.id);
-    return { isAdmin: access.status === 'active' && access.role === 'admin' };
+    const isAdmin = access.status === 'active' && access.role === 'admin';
+    // Requests from members (#494): what the dot on an admin's avatar counts.
+    return { isAdmin, requests: isAdmin ? await countMemberRequests(caller.id) : 0 };
 }
 
 export async function listMembersService(caller: MembersCaller): Promise<{ members: MemberListRow[]; count: number }> {
@@ -194,12 +196,65 @@ export async function cancelInviteService(params: { caller: MembersCaller; membe
 export async function shareRecipientStatusService(params: { caller: MembersCaller; email: unknown }): Promise<{
     member: boolean;
     canInvite: boolean;
+    /** An admin has already invited the address (#494): it waits for their first sign-in. */
+    invited: boolean;
 }> {
     hostedOnly();
     const email = parseEmail(params.email);
-    const [{ isAdmin }, any] = await Promise.all([getMyMembershipService(params.caller), hasAnyMembers()]);
-    if (isMembershipOpen(any)) return { member: true, canInvite: false };
-    return { member: await isEmailActiveMember(email), canInvite: isAdmin };
+    const [access, any] = await Promise.all([getMemberAccess(params.caller.id), hasAnyMembers()]);
+    if (isMembershipOpen(any)) return { member: true, canInvite: false, invited: false };
+    const isAdmin = access.status === 'active' && access.role === 'admin';
+    const [member, statuses] = await Promise.all([isEmailActiveMember(email), getMemberStatusesByEmail([email])]);
+    return { member, canInvite: isAdmin, invited: !member && statuses.get(email) === 'invited' };
+}
+
+// ── Requests from members (#494) ────────────────────────────────────────────
+
+/** One address members asked for, with each waiting share that asks for it. */
+export interface MemberRequest {
+    email: string;
+    asks: {
+        pendingId: number;
+        treeId: number;
+        treeName: string | null;
+        permission: 'view' | 'contribute' | 'edit';
+        createdAt: string;
+        askedBy: { id: number; name: string | null; email: string | null };
+    }[];
+}
+
+/** The Requests panel: waiting shares to addresses with no member row, grouped by address. */
+export async function listMemberRequestsService(caller: MembersCaller): Promise<{ requests: MemberRequest[]; count: number }> {
+    await requireAdmin(caller);
+    const byEmail = new Map<string, MemberRequest>();
+    for (const row of await listMemberRequests(caller.id)) {
+        const request = byEmail.get(row.Email) ?? { email: row.Email, asks: [] };
+        request.asks.push({
+            pendingId: row.PendingId,
+            treeId: row.TreeId,
+            treeName: row.TreeName,
+            permission: row.Permission,
+            createdAt: row.CreatedAt,
+            askedBy: { id: row.OwnerId, name: row.OwnerName, email: row.OwnerEmail },
+        });
+        byEmail.set(row.Email, request);
+    }
+    const requests = [...byEmail.values()];
+    return { requests, count: requests.length };
+}
+
+/**
+ * Decline: the waiting shares that ask for this address go, so the member sees it
+ * gone from their Share dialog. Nothing is logged: a patch release adds no log
+ * action (ADR 0057); #495 adds the log line and a reason.
+ */
+export async function declineMemberRequestService(params: { caller: MembersCaller; email: unknown }): Promise<{ declined: number }> {
+    const email = parseEmail(params.email);
+    return inMembershipTransaction(params.caller, async (client) => {
+        const declined = await deleteMemberRequests(params.caller.id, email, client);
+        if (declined === 0) throw new NotFoundError('That request is no longer waiting');
+        return { declined };
+    });
 }
 
 // ── Storage (#288, #292, ADR 0055) ──────────────────────────────────────────
