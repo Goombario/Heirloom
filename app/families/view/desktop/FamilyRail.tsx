@@ -33,7 +33,7 @@ export interface RailPlace { place: string | null | undefined; placeId?: number 
  * partnerships nested under them, "with Nils Holm"), CHILDREN, then WHERE THEY LIVED.
  * No bars between sections, only spacing.
  */
-export function FamilyRail({ family, partner1, partner2, partner1Families, partner2Families, childList, places, placeCoords, treeId, canEdit, canDelete, onChanged, writes }: {
+export function FamilyRail({ family, partner1, partner2, partner1Families, partner2Families, childList, places, placeCoords, treeId, canEdit, canDelete, onChanged, writes, mergePrompt }: {
   family: { Id: number; MarriageDate: string | null };
   partner1: PartnerPerson | null;
   partner2: PartnerPerson | null;
@@ -49,6 +49,8 @@ export function FamilyRail({ family, partner1, partner2, partner1Families, partn
   onChanged: () => void;
   /** Add and remove partners, add children (#119, G4/G5). */
   writes: FamilyWrites;
+  /** "They have another family together" (#489), above Partners. */
+  mergePrompt?: React.ReactNode;
 }) {
   const t = useTranslations('families');
   const tc = useTranslations('common');
@@ -79,6 +81,7 @@ export function FamilyRail({ family, partner1, partner2, partner1Families, partn
   return (
     <DetailRail look="open" className="rail-family">
       {first && <OpenInTreeRow personId={first.Id} firstName={partnerShortName(first) || partnerName(first) || tc('unknown')} />}
+      {mergePrompt}
 
       <section aria-labelledby="rail-partners">
         <SectionHeader level="label" as="h3" headingId="rail-partners" title={t('rail_partners')} />

@@ -15,7 +15,7 @@ import { PersonPickerSheet, type PickedPerson } from '@/app/components/PersonPic
 import { useCachedResource } from '@/app/components/useCachedResource';
 import { Lifespan, MobileRow, RadioRow } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
-import { ArrowLeftRight, HeartCrack, LinkIcon, Pencil, Plus, Trash2, UserMinus, Users } from '@/lib/icons';
+import { ArrowLeftRight, GitMerge, HeartCrack, LinkIcon, Pencil, Plus, Trash2, UserMinus, Users } from '@/lib/icons';
 import type { RunChange } from '@/app/people/view/mobile/useChange';
 import { peopleListKey } from '@/app/people/peopleListKey';
 import type { PartnerPerson } from '../useFamilyDetail';
@@ -73,6 +73,8 @@ export interface PeopleSheetsProps {
     onDelete: () => Promise<boolean>;
     /** The changed row, so it flashes once. */
     onSaved: (key: string) => void;
+    /** "Merge with another family…" (#489); the page owns the merge dialog. */
+    onMerge?: () => void;
 }
 
 export function PeopleSheets(props: PeopleSheetsProps) {
@@ -101,9 +103,10 @@ function firstStep(flow: PeopleFlow): Step {
 
 const ids = (r: { auditId: number | null }) => (r.auditId != null ? [r.auditId] : []);
 
-function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, onEnd, onDelete, onSaved }:
+function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, onEnd, onDelete, onSaved, onMerge }:
     Omit<PeopleSheetsProps, 'flow'> & { open: boolean; flow: PeopleFlow }) {
     const t = useTranslations('familyPhone');
+    const tr = useTranslations('recordMerge');
     const tf = useTranslations('mobileFamily');
     const tp = useTranslations('mobilePerson');
     const tc = useTranslations('common');
@@ -281,6 +284,10 @@ function Body({ open, flow, onClose, data, others, treeId, role, run, onStart, o
                     <MobileRow divided icon={<HeartCrack />} end="chevron" label={t('how_it_ended')} sub={endSub} onClick={() => { onClose(); onEnd(); }} />
                     <MobileRow divided icon={<Users />} end="chevron" label={t('change_partners')}
                         sub={partners.map((p) => first(p.person)).join(' & ') || t('no_partners')} onClick={() => setStep({ step: 'partners' })} />
+                    {editor && onMerge && (
+                        <MobileRow divided icon={<GitMerge />} label={tr('family_menu_merge')} sub={tr('family_menu_merge_sub')}
+                            onClick={() => { onClose(); onMerge(); }} />
+                    )}
                     {editor && (
                         <MobileRow divided icon={<Trash2 />} tone="danger" label={t('delete_family')} sub={t('delete_family_sub')}
                             onClick={() => setStep({ step: 'delete', from: { step: 'menu' } })} />

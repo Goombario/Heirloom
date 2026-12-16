@@ -1,4 +1,5 @@
-import type { SourcesClient, CreateSourceInput, UpdateSourceInput } from '../types';
+import type { SourcesClient, CreateSourceInput, UpdateSourceInput, Audited, MergeSourcesInput, SourceMergePreview } from '../types';
+import { mergeSourcesService, previewSourceMergeService } from '@/lib/services/record-merge';
 import type { Source } from '@/lib/db/queries/sources';
 import type { CitedByRow } from '@/lib/db/queries/citations';
 import {
@@ -67,5 +68,13 @@ export class LocalSourcesClient implements SourcesClient {
   async listRecentlyCited(treeId?: number | null): Promise<Source[]> {
     const currentUserId = await ensureLocalUser();
     return listRecentlyCitedSourcesService({ requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+  async previewMerge(aId: number, bId: number, treeId?: number | null): Promise<SourceMergePreview> {
+    const currentUserId = await ensureLocalUser();
+    return previewSourceMergeService({ aId, bId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
+  }
+  async merge(input: MergeSourcesInput, treeId?: number | null): Promise<Audited<{ keptId: number }>> {
+    const currentUserId = await ensureLocalUser();
+    return mergeSourcesService({ ...input, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
   }
 }

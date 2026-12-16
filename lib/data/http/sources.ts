@@ -1,7 +1,7 @@
-import type { SourcesClient, CreateSourceInput, UpdateSourceInput } from '../types';
+import type { SourcesClient, CreateSourceInput, UpdateSourceInput, Audited, MergeSourcesInput, SourceMergePreview } from '../types';
 import type { Source } from '@/lib/db/queries/sources';
 import type { CitedByRow } from '@/lib/db/queries/citations';
-import { throwForStatus, treeQuery } from './shared';
+import { ensureAuditIds, throwForStatus, treeQuery } from './shared';
 
 /** Sources backed by the hosted REST API (`/api/sources`). */
 export class HttpSourcesClient implements SourcesClient {
@@ -63,5 +63,23 @@ export class HttpSourcesClient implements SourcesClient {
     const res = await fetch(`/api/sources?${params.toString()}`);
     if (!res.ok) await throwForStatus(res);
     return ((await res.json()) as { sources: Source[] }).sources;
+  }
+
+  async previewMerge(aId: number, bId: number, treeId?: number | null): Promise<SourceMergePreview> {
+    const qs = new URLSearchParams({ a: String(aId), b: String(bId) });
+    if (treeId != null) qs.set('treeId', String(treeId));
+    const res = await fetch(`/api/sources/merge?${qs.toString()}`);
+    if (!res.ok) await throwForStatus(res);
+    return (await res.json()) as SourceMergePreview;
+  }
+
+  async merge(input: MergeSourcesInput, treeId?: number | null): Promise<Audited<{ keptId: number }>> {
+    const res = await fetch(`/api/sources/merge${treeQuery(treeId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) await throwForStatus(res);
+    return ensureAuditIds((await res.json()) as Audited<{ keptId: number }>);
   }
 }

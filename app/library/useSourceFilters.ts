@@ -2,13 +2,16 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import type { SourceWithCitationCount } from '@/lib/db/queries/sources';
+import { findSourceDuplicates, type SourceDuplicateGroup } from '@/lib/library/source-duplicates';
 
-/** The Show filter: every source, or only those no fact cites yet (#1154). */
-export type SourceShow = 'all' | 'uncited';
+/** The Show filter: every source, only those no fact cites yet (#1154), or likely duplicates (#489). */
+export type SourceShow = 'all' | 'uncited' | 'duplicates';
 
 interface SourceTabCounts {
   sources: number;
   uncited: number;
+  /** Sources in a likely-duplicate group. */
+  duplicates: number;
 }
 
 export interface UseSourceFiltersResult {
@@ -24,6 +27,8 @@ export interface UseSourceFiltersResult {
   filteredSources: SourceWithCitationCount[];
   tabCounts: SourceTabCounts;
   activeFilterCount: number;
+  /** Likely duplicate groups among every source (#489). */
+  duplicateGroups: SourceDuplicateGroup[];
 }
 
 /**
@@ -67,10 +72,15 @@ export function useSourceFilters(
     return [...counts.entries()].sort(([left], [right]) => left.localeCompare(right));
   }, [sources]);
 
+  const duplicateGroups = useMemo(() => findSourceDuplicates(sources), [sources]);
+
   const filteredSources = useMemo(() => {
+    const inGroups = new Set(duplicateGroups.flatMap((g) => g.ids));
     const tabSources = show === 'uncited'
       ? sources.filter(source => source.citationCount === 0)
-      : sources;
+      : show === 'duplicates'
+        ? sources.filter(source => inGroups.has(source.Id))
+        : sources;
 
     const query = search.trim().toLocaleLowerCase();
 
@@ -90,11 +100,12 @@ export function useSourceFilters(
       return [source.Title, source.Author, source.RepositoryName, source.Contents]
         .some(value => (value ?? '').toLocaleLowerCase().includes(query));
     });
-  }, [show, repoFilter, search, sources, typeFilter]);
+  }, [show, repoFilter, search, sources, typeFilter, duplicateGroups]);
 
   const tabCounts: SourceTabCounts = {
     sources: sources.length,
     uncited: sources.filter(source => source.citationCount === 0).length,
+    duplicates: duplicateGroups.reduce((n, g) => n + g.ids.length, 0),
   };
 
   const activeFilterCount = (search.trim() ? 1 : 0) + (typeFilter ? 1 : 0) + (repoFilter ? 1 : 0);
@@ -112,5 +123,6 @@ export function useSourceFilters(
     filteredSources,
     tabCounts,
     activeFilterCount,
+    duplicateGroups,
   };
 }

@@ -14,7 +14,7 @@ const previewMerge = vi.fn();
 const merge = vi.fn();
 vi.mock('@/lib/data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/data')>()),
-  getDataClient: async () => ({ people: { previewMerge, merge, listFlagged: async () => [], search: async () => [], get: async () => null } }) as unknown as Awaited<
+  getDataClient: async () => ({ people: { previewMerge, merge, listFlagged: async () => [], search: async () => [], get: async () => null }, families: { getDuplicateFamilyFor: async () => null } }) as unknown as Awaited<
     ReturnType<typeof import('@/lib/data').getDataClient>
   >,
 }));

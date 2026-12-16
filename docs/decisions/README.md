@@ -138,3 +138,4 @@ What this makes easy, what it makes hard, and what invariant must now be maintai
 | [0061](0061-a-person-is-a-user-with-sign-in-methods.md) | A person is a user with sign-in methods, not a Google account | auth / database |
 | [0062](0062-sign-in-providers-come-from-settings-and-an-invitation-trusts-only-a-vouched-address.md) | Sign-in providers come from settings, and an invitation trusts only a vouched-for address | auth |
 | [0063](0063-phone-sheets-run-on-the-base-ui-drawer.md) | Phone sheets and the phone menu run on the Base UI Drawer, and fit the keyboard themselves | design-system |
+| [0064](0064-a-source-or-family-merge-is-one-revertible-change.md) | A source or family merge is one revertible change; families are only offered for an exact, unended match | sources / families / audit |

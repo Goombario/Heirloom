@@ -304,7 +304,7 @@ export default function AuditPage() {
                 <div className="text-meta text-text">
                     <div>{describe(entry)}</div>
                     <MergeLogDetails log={merge} />
-                    <p className="m-0 mt-2 text-text-muted">{t('merge_revert_note')}</p>
+                    <p className="m-0 mt-2 text-text-muted">{t(merge.kind === 'source' ? 'merge_revert_note_source' : merge.kind === 'family' ? 'merge_revert_note_family' : 'merge_revert_note')}</p>
                 </div>
             );
         }

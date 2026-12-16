@@ -194,7 +194,10 @@ export function useAuditDescription() {
         }
         // A person merge and the trail its revert leaves (#28).
         const merge = mergeLogOf(entry.Changes);
+        if (merge?.kind === 'family') return t('summary_family_merged', { kept: merge.keptName });
         if (merge) return t('summary_person_merged', { other: merge.mergedName, kept: merge.keptName });
+        if (isMergeRevertTrail(entry.Changes) && entry.EntityType === 'source') return t('summary_source_merge_reverted');
+        if (isMergeRevertTrail(entry.Changes) && entry.EntityType === 'family') return t('summary_family_merge_reverted');
         if (isMergeRevertTrail(entry.Changes)) {
             return typeof snap.keptName === 'string' && typeof snap.mergedName === 'string'
                 ? t('summary_person_merge_reverted', { other: snap.mergedName, kept: snap.keptName })

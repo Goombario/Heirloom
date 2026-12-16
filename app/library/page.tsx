@@ -26,7 +26,10 @@ import { usePhotoBulkDelete } from '@/app/library/usePhotoBulkDelete';
 import LibraryHeader from '@/app/library/sections/LibraryHeader';
 import LibraryTabs from '@/app/library/sections/LibraryTabs';
 import SourcesPanel, { type PanelRepository } from '@/app/library/sections/SourcesPanel';
+import type { SourceWithCitationCount } from '@/lib/db/queries/sources';
 import SourcesTable from '@/app/library/sections/SourcesTable';
+import DuplicateSourceGroups from '@/app/library/sections/DuplicateSourceGroups';
+import { SourceMergeFlow } from '@/app/components/record-merge/SourceMergeFlow';
 import RepositoryHeader from '@/app/library/sections/RepositoryHeader';
 import RepositoriesDialog from '@/app/library/sections/RepositoriesDialog';
 import PhotosPanel from '@/app/library/sections/PhotosPanel';
@@ -256,7 +259,10 @@ function LibraryPageContent() {
     typeCounts,
     filteredSources,
     tabCounts,
+    duplicateGroups,
   } = useSourceFilters(sources, show);
+  // A likely-duplicate pair's Merge… (#489).
+  const [mergePair, setMergePair] = useState<{ source: SourceWithCitationCount; otherId: number } | null>(null);
   const {
     tagFilter,
     setTagFilter,
@@ -471,6 +477,7 @@ function LibraryPageContent() {
             <SourcesPanel
               totalCount={tabCounts.sources}
               uncitedCount={tabCounts.uncited}
+              duplicateCount={tabCounts.duplicates}
               show={show}
               setShow={setShow}
               typeCounts={typeCounts}
@@ -682,7 +689,10 @@ function LibraryPageContent() {
                     {t('uncited_note')}
                   </p>
                 )}
-                {(sourceError == null || sources.length > 0) && (
+                {show === 'duplicates' && sources.length > 0 && (sourceError == null || sources.length > 0) ? (
+                  <DuplicateSourceGroups groups={duplicateGroups} sources={tableSources} treeId={activeTreeId} canMerge={canDelete}
+                    onOpen={openSource} onMerge={(source, otherId) => setMergePair({ source, otherId })} empty={sourcesEmpty} />
+                ) : (sourceError == null || sources.length > 0) && (
                   tableSources.length === 0 ? sourcesEmpty : (
                     <div className="card overflow-hidden">
                       <SourcesTable
@@ -705,6 +715,9 @@ function LibraryPageContent() {
         </div>
       )}
 
+      <SourceMergeFlow open={mergePair !== null} source={mergePair?.source ?? { Id: 0, Title: null }} otherId={mergePair?.otherId ?? null}
+        treeId={activeTreeId} onClose={() => setMergePair(null)} onMerged={() => { setMergePair(null); void refetch(); }} />
+
       {openSourceId !== null && (
         <SourceModal
           key={openSourceId}
@@ -714,6 +727,7 @@ function LibraryPageContent() {
           canDelete={canDelete}
           onClose={closeSource}
           onChanged={refetch}
+          onOpenSource={openSource}
         />
       )}
 
