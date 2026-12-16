@@ -1,6 +1,6 @@
 {
   "name": "genealogy-nextjs",
-  "version": "1.4.2",
+  "version": "1.4.3-rc.1",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "engines": {

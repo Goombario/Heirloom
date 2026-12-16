@@ -1,5 +1,25 @@
 [
   {
+    "version": "1.4.3",
+    "items": [
+      {
+        "en": "Print a report from a person's or family's ⋯ menu: a family group sheet, a person summary, ancestors, descendants, birthdays and anniversaries, or a list of surnames. Save it as a PDF from the print dialog.",
+        "fr": "Imprimez un rapport depuis le menu ⋯ d'une personne ou d'une famille : fiche familiale, résumé d'une personne, ascendants, descendants, anniversaires de naissance et de mariage, ou liste des patronymes. Enregistrez-le en PDF depuis la boîte d'impression.",
+        "ru": "Печатайте отчёты из меню ⋯ человека или семьи: семейный лист, сводку о человеке, предков, потомков, дни рождения и годовщины или список фамилий. В окне печати отчёт можно сохранить в PDF."
+      },
+      {
+        "en": "Merge duplicate sources and families: Library › Sources lists likely duplicates, and the ⋯ menu of a source or family has Merge with another…. Each merge can be undone from the change log.",
+        "fr": "Fusionnez les sources et familles en double : Bibliothèque › Sources liste les doublons probables, et le menu ⋯ d'une source ou d'une famille propose Fusionner avec…. Chaque fusion peut être annulée depuis l'historique des modifications.",
+        "ru": "Объединяйте повторяющиеся источники и семьи: в разделе «Библиотека › Источники» показаны вероятные дубликаты, а в меню ⋯ источника или семьи есть пункт «Объединить с…». Любое объединение можно отменить в журнале изменений."
+      },
+      {
+        "en": "On a members-only site, sharing a tree with someone who can't sign in yet asks an admin to add them, and admins see the waiting requests on the Admin page.",
+        "fr": "Sur un site réservé aux membres, partager un arbre avec quelqu'un qui ne peut pas encore se connecter demande à un administrateur de l'ajouter ; les administrateurs voient les demandes en attente sur la page Administration.",
+        "ru": "На сайте только для участников, если поделиться деревом с человеком, который ещё не может войти, администратор получит просьбу добавить его; ожидающие запросы видны на странице администрирования."
+      }
+    ]
+  },
+  {
     "version": "1.4.2",
     "items": [
       {
