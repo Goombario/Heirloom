@@ -8,6 +8,7 @@ import {
     applyPendingSharesForUser,
 } from '@/lib/services/sharing';
 import { resolveOrCreateUser } from '@/lib/auth/provision';
+import { initializeMembershipSchema } from '@/lib/db/init-membership';
 import { AccessError, NotFoundError } from '@/lib/data/errors';
 import { ValidationError } from '@/lib/validation';
 
@@ -33,11 +34,14 @@ describe('pending shares', () => {
         db = await newEmptyClusterDb();
         __setTestDb(db);
         await query('SELECT 1');
+        // Hosted Postgres always has the membership tables; the PGlite build never does.
+        await initializeMembershipSchema({ query: (sql: string, params?: unknown[]) => query(sql, params) });
     });
 
     beforeEach(async () => {
         await query('DELETE FROM "TreeSharing"');
         await query('DELETE FROM "PendingShares"');
+        await query('DELETE FROM "Members"');
         await query('DELETE FROM "Trees"');
         await query('DELETE FROM "Users"');
         for (const [id, email] of [[OWNER, 'owner@test.local'], [OTHER, 'Other@Test.local']] as const) {
@@ -59,6 +63,17 @@ describe('pending shares', () => {
         const listed = await listPendingSharesService({ currentUserId: OWNER });
         expect(listed).toEqual([expect.objectContaining({ Email: 'newcomer@example.com', TreeName: expect.any(String) })]);
         expect(await listPendingSharesService({ currentUserId: OTHER })).toEqual([]);
+    });
+
+    it('says where each waiting share stands once the site has members (#494)', async () => {
+        await share('waiting@example.com');
+        await share('added@example.com');
+        // An open development instance: no members, so nothing to wait for.
+        expect((await listPendingSharesService({ currentUserId: OWNER })).map((p) => p.MemberStatus)).toEqual([null, null]);
+        await query(`INSERT INTO "Members" ("Email", "UserId", "Role", "Status", "Origin", "ActivatedAt") VALUES ('owner@test.local', $1, 'admin', 'active', 'invite', CURRENT_TIMESTAMP)`, [OWNER]);
+        await query(`INSERT INTO "Members" ("Email", "Role", "Status", "Origin") VALUES ('added@example.com', 'member', 'invited', 'invite')`);
+        const listed = await listPendingSharesService({ currentUserId: OWNER });
+        expect(listed.map((p) => [p.Email, p.MemberStatus])).toEqual([['waiting@example.com', 'waiting'], ['added@example.com', 'added']]);
     });
 
     it('shares directly with an existing user whatever case the address is typed in', async () => {

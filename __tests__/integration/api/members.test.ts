@@ -4,6 +4,8 @@ import { PATCH, DELETE } from '@/app/api/members/[id]/route';
 import { GET as LOG } from '@/app/api/members/log/route';
 import { GET as ME } from '@/app/api/members/me/route';
 import { GET as CHECK } from '@/app/api/members/check/route';
+import { GET as REQUESTS, DELETE as DECLINE } from '@/app/api/members/requests/route';
+import { listPendingSharesService } from '@/lib/services/sharing';
 import { GET as STORAGE, PUT as STORAGE_PUT } from '@/app/api/members/storage/route';
 import { getOwnerQuota } from '@/lib/services/media-quota';
 import { resolveDefaultTree } from '@/lib/db/queries/trees';
@@ -217,10 +219,99 @@ describeIf('Members API (ADR 0029)', () => {
     await addActive(TEST_USER_2, 'member');
     const check = async (email: string) => parseResponse<{ member: boolean; canInvite: boolean }>(
       await CHECK(createRequest(`/api/members/check?email=${encodeURIComponent(email)}`)));
-    expect(await check(TEST_USER_2.email)).toEqual({ member: true, canInvite: true });
-    expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: true });
+    expect(await check(TEST_USER_2.email)).toEqual({ member: true, canInvite: true, invited: false });
+    expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: true, invited: false });
     as(memberCaller);
-    expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: false });
+    expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: false, invited: false });
+    as(adminCaller);
+    await INVITE(createRequest('/api/members', { method: 'POST', body: { email: `nobody${DOMAIN}`, role: 'member' } }));
+    as(memberCaller);
+    expect(await check(`nobody${DOMAIN}`)).toEqual({ member: false, canInvite: false, invited: true });
+  });
+
+  describe('requests from members (#494)', () => {
+    const ASKED = `dan${DOMAIN}`;
+    let treeId: number;
+    const share = async (owner: number, email: string, tree = treeId) => {
+      await query(`INSERT INTO "PendingShares" ("OwnerId", "TreeId", "Email", "Permission") VALUES ($1, $2, $3, 'view')`, [owner, tree, email]);
+    };
+    const requests = async () =>
+      parseResponse<{ requests: { email: string; asks: { askedBy: { id: number }; treeId: number; permission: string }[] }[]; count: number }>(await REQUESTS());
+    const decline = (email: unknown) => DECLINE(createRequest('/api/members/requests', { method: 'DELETE', body: { email } }));
+    const me = async () => parseResponse<{ isAdmin: boolean; requests: number }>(await ME());
+
+    beforeEach(async () => {
+      await query(`DELETE FROM "PendingShares" WHERE "Email" LIKE $1`, [`%${DOMAIN}`]);
+      await addActive(TEST_USER_2, 'member');
+      treeId = await resolveDefaultTree(TEST_USER_2.id);
+    });
+
+    afterAll(async () => {
+      await query(`DELETE FROM "PendingShares" WHERE "Email" LIKE $1`, [`%${DOMAIN}`]);
+    });
+
+    it('lists a member\'s waiting share to an address with no member row as a request, and counts it on /me', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      const body = await requests();
+      const mine = body.requests.filter((r) => r.email.endsWith(DOMAIN));
+      expect(mine).toEqual([{ email: ASKED, asks: [expect.objectContaining({ treeId, permission: 'view', askedBy: expect.objectContaining({ id: TEST_USER_2.id }) })] }]);
+      expect((await me()).requests).toBeGreaterThanOrEqual(1);
+    });
+
+    it('drops the request once the address is invited, and the sharer sees it added', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      await INVITE(createRequest('/api/members', { method: 'POST', body: { email: ASKED, role: 'member' } }));
+      expect((await requests()).requests.some((r) => r.email === ASKED)).toBe(false);
+      vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', TEST_USER.email);
+      const pending = await listPendingSharesService({ currentUserId: TEST_USER_2.id });
+      expect(pending.find((p) => p.Email === ASKED)?.MemberStatus).toBe('added');
+    });
+
+    it('marks a waiting share as waiting for an admin while no row exists', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      vi.stubEnv('AUTH_BOOTSTRAP_EMAIL', TEST_USER.email);
+      const pending = await listPendingSharesService({ currentUserId: TEST_USER_2.id });
+      expect(pending.find((p) => p.Email === ASKED)?.MemberStatus).toBe('waiting');
+    });
+
+    it('leaves out the admin\'s own shares and those of a revoked member', async () => {
+      const adminTree = await resolveDefaultTree(TEST_USER.id);
+      await share(TEST_USER.id, `own${DOMAIN}`, adminTree);
+      await share(TEST_USER_2.id, ASKED);
+      await query(`UPDATE "Members" SET "Status" = 'revoked', "RevokedAt" = CURRENT_TIMESTAMP WHERE "UserId" = $1`, [TEST_USER_2.id]);
+      const emails = (await requests()).requests.map((r) => r.email);
+      expect(emails).not.toContain(`own${DOMAIN}`);
+      expect(emails).not.toContain(ASKED);
+    });
+
+    it('declines by deleting the waiting shares for that address, and 404s when none wait', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      const res = await decline(` ${ASKED.toUpperCase()} `);
+      expect(res.status).toBe(200);
+      expect(await parseResponse<{ declined: number }>(res)).toEqual({ declined: 1 });
+      const left = await query(`SELECT 1 FROM "PendingShares" WHERE "Email" = $1`, [ASKED]);
+      expect(left.rows).toHaveLength(0);
+      expect((await decline(ASKED)).status).toBe(404);
+      expect((await decline('not an address')).status).toBe(400);
+    });
+
+    it('refuses to decline an address an admin already invited', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      await INVITE(createRequest('/api/members', { method: 'POST', body: { email: ASKED, role: 'member' } }));
+      expect((await decline(ASKED)).status).toBe(404);
+      const left = await query(`SELECT 1 FROM "PendingShares" WHERE "Email" = $1`, [ASKED]);
+      expect(left.rows).toHaveLength(1);
+    });
+
+    it('refuses the list and decline to a non-admin, and /me counts nothing for them', async () => {
+      await share(TEST_USER_2.id, ASKED);
+      as(memberCaller);
+      expect((await REQUESTS()).status).toBe(403);
+      expect((await decline(ASKED)).status).toBe(403);
+      expect(await me()).toEqual({ isAdmin: false, requests: 0 });
+      const left = await query(`SELECT 1 FROM "PendingShares" WHERE "Email" = $1`, [ASKED]);
+      expect(left.rows).toHaveLength(1);
+    });
   });
 
   describe('per-person media limits (#292, #288)', () => {

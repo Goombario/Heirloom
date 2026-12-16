@@ -19,7 +19,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => h.session, signOut: vi.fn(
 vi.mock('next/navigation', () => ({ usePathname: () => '/people' }));
 vi.mock('@/app/hooks/useDesktopMode', () => ({ useDesktopMode: () => false, useDesktopModeResolved: () => true }));
 vi.mock('@/app/hooks/useIsMobile', () => ({ useIsMobile: () => true }));
-vi.mock('@/app/hooks/useMembersAdmin', () => ({ useMembersAdmin: () => false }));
+vi.mock('@/app/hooks/useMembersAdmin', () => ({ useMembersAdmin: () => false, useMemberRequestCount: () => 0 }));
 vi.mock('@/app/contexts/TreeContext', () => ({ useTree: () => ({ activePermission: 'owner', activeTreeId: null, currentUserId: 1 }) }));
 vi.mock('@/app/components/ShareTreeButton', () => ({ default: () => null }));
 vi.mock('@/app/components/nav/TreeSwitcher', () => ({ default: () => null }));

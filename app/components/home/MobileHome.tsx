@@ -14,7 +14,7 @@ import type { LoadPhase } from '@/app/components/useLoadPhase';
 import { SettingUpLine } from './SettingUpLine';
 import type { DashboardData, RecentPerson, ResumedPerson } from '@/lib/data/types';
 import { livingStatus } from '@/lib/living';
-import { ArrowUpRight, CalendarDays, FolderSearch, Menu, Network, Plus, Search, Upload, Users } from '@/lib/icons';
+import { ArrowUpRight, CalendarDays, FolderSearch, Network, Plus, Search, Upload, Users } from '@/lib/icons';
 import { avatarClass } from '@/lib/utils/avatar';
 import { getInitials } from '@/lib/utils/initials';
 import { displayFullName } from '@/lib/utils/names';
@@ -22,6 +22,7 @@ import { useChangeLine } from './useChangeLine';
 import { openQuickAdd } from '@/app/components/QuickAddHost';
 import { prefetchPerson } from '@/app/people/view/personCache';
 import { warmWhenIdle } from '@/app/components/intent';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /*
  * The home page on phones (#1061, umbrella #1067): a compact dark band instead of the
@@ -92,7 +93,7 @@ export function MobileHome({ data, phase, settingUp = false, datesToCheck, dupli
             <header ref={bandRef} className="hero-dark mp-slim-bar !rounded-none !shadow-none !p-0">
                 <div className="grid pl-4 pr-3 pb-4" style={{ paddingTop: 'calc(10px + var(--sat))' }}>
                     <div className="flex items-center gap-2.5 -ml-1">
-                        <GlassButton label={tn('toggle_menu')} icon={<Menu />} onClick={openAppMenu} />
+                        <GlassButton label={tn('toggle_menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                         <span className="flex-1 min-w-0 pl-1 serif text-lg font-semibold text-white truncate">{tn('title')}</span>
                         <span className="flex gap-2">
                             {!firstRun && <GlassButton label={tn('tree')} word={tn('tree')} icon={<Network />} href="/tree" />}
@@ -121,7 +122,7 @@ export function MobileHome({ data, phase, settingUp = false, datesToCheck, dupli
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 top-0 z-40 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',
                     barShown ? 'opacity-100 translate-y-0' : 'invisible opacity-0 -translate-y-2 pointer-events-none')}
                 style={{ minHeight: 'calc(48px + var(--sat))', paddingTop: 'calc(7px + var(--sat))' }}>
-                <BarIcon label={tn('toggle_menu')} onClick={openAppMenu}><Menu aria-hidden="true" /></BarIcon>
+                <BarIcon label={tn('toggle_menu')} onClick={openAppMenu}><MenuIcon /></BarIcon>
                 <span className="flex-1 min-w-0 grid gap-px">
                     <span className="serif text-md font-semibold text-white leading-tight truncate">{tn('title')}</span>
                     <span className="font-mono text-xs text-[color:var(--color-date)] truncate">{treeName}</span>

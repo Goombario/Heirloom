@@ -2,7 +2,7 @@
 
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, Menu, Search, X } from '@/lib/icons';
+import { ChevronLeft, ChevronRight, Search, X } from '@/lib/icons';
 import { openAppMenu, openGlobalSearch } from '@/app/components/nav/appEvents';
 import { useHideOnScroll } from '@/app/hooks/useHideOnScroll';
 import { cx } from './cx';
@@ -10,6 +10,7 @@ import { FilterChip, type FilterChipProps } from './FilterChip';
 import { GlassButton } from './MobileControls';
 import { SegmentedControl } from './SegmentedControl';
 import { Sheet } from './Sheet';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /*
  * The mobile list page kit (#1058). The locked people list is the standard for every
@@ -42,7 +43,7 @@ export function MobileListHeader({ title, lead, trail }: {
     <header
       className="md:hidden hero-dark mp-slim-bar sticky top-0 z-40 flex items-center gap-3 h-[calc(54px+var(--sat))] pt-[var(--sat)] pb-0 px-3 rounded-none shadow-none"
     >
-      {lead ?? <GlassButton label={tn('toggle_menu')} icon={<Menu />} onClick={openAppMenu} />}
+      {lead ?? <GlassButton label={tn('toggle_menu')} icon={<MenuIcon />} onClick={openAppMenu} />}
       <h1 className="flex-1 min-w-0 m-0 truncate serif text-xl font-semibold text-white">{title}</h1>
       {trail ?? <GlassButton label={tc('search_people_and_families')} icon={<Search />} onClick={openGlobalSearch} />}
     </header>

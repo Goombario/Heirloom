@@ -356,3 +356,69 @@ export async function isEmailActiveMember(email: string): Promise<boolean> {
     );
     return result.rows.length > 0;
 }
+
+// ── Requests from members (#494) ────────────────────────────────────────────
+//
+// A request is no row of its own (a patch release adds no table, ADR 0057): it is a
+// waiting share (`PendingShares`) that an active member made to an address with no
+// `Members` row. Inviting the address ends the request (the share then waits for
+// their first sign-in, as before); declining deletes those waiting shares.
+
+/** Which waiting shares are requests; `$1` is the admin looking, whose own shares aren't asks. */
+const REQUEST_WHERE = `
+    NOT EXISTS (SELECT 1 FROM "Members" mm WHERE mm."Email" = ps."Email")
+    AND EXISTS (SELECT 1 FROM "Members" om WHERE om."UserId" = ps."OwnerId" AND om."Status" = 'active')
+    AND ps."OwnerId" <> $1`;
+
+/** One waiting share that asks for an address, with who asked and for which tree. */
+export interface MemberRequestRow {
+    PendingId: number;
+    Email: string;
+    TreeId: number;
+    TreeName: string | null;
+    Permission: 'view' | 'contribute' | 'edit';
+    CreatedAt: string;
+    OwnerId: number;
+    OwnerName: string | null;
+    OwnerEmail: string | null;
+}
+
+/** Every request, oldest address first; an address asked for twice gives two rows. */
+export async function listMemberRequests(adminId: number): Promise<MemberRequestRow[]> {
+    const result = await query(
+        `SELECT ps."Id" AS "PendingId", ps."Email", ps."TreeId", t."Name" AS "TreeName", ps."Permission",
+                ps."CreatedAt", ps."OwnerId", u."Name" AS "OwnerName", u."Email" AS "OwnerEmail"
+         FROM "PendingShares" ps
+         LEFT JOIN "Trees" t ON t."Id" = ps."TreeId"
+         LEFT JOIN "Users" u ON u."Id" = ps."OwnerId"
+         WHERE ${REQUEST_WHERE}
+         ORDER BY ps."CreatedAt" ASC, ps."Id" ASC`,
+        [adminId],
+    );
+    return result.rows as MemberRequestRow[];
+}
+
+/** How many addresses are asked for: the count by the admin's avatar and Admin menu row. */
+export async function countMemberRequests(adminId: number): Promise<number> {
+    const result = await query(
+        `SELECT COUNT(DISTINCT ps."Email")::int AS "n" FROM "PendingShares" ps WHERE ${REQUEST_WHERE}`,
+        [adminId],
+    );
+    return (result.rows[0] as { n: number }).n;
+}
+
+/** Decline: delete the waiting shares that ask for this address. Returns how many went. */
+export async function deleteMemberRequests(adminId: number, email: string, exec: Queryable): Promise<number> {
+    const result = await exec.query(
+        `DELETE FROM "PendingShares" ps WHERE ps."Email" = $2 AND ${REQUEST_WHERE}`,
+        [adminId, email],
+    );
+    return result.rowCount ?? 0;
+}
+
+/** The membership status of each address that has a row, for the sharer's waiting shares. */
+export async function getMemberStatusesByEmail(emails: string[]): Promise<Map<string, MemberStatus>> {
+    if (emails.length === 0) return new Map();
+    const result = await query(`SELECT "Email", "Status" FROM "Members" WHERE "Email" = ANY($1::text[])`, [emails]);
+    return new Map((result.rows as { Email: string; Status: MemberStatus }[]).map((r) => [r.Email, r.Status]));
+}

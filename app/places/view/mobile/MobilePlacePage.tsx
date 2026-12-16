@@ -19,7 +19,7 @@ import { Head, Quiet, Section } from '@/app/people/view/mobile/panes';
 import { getDataClient } from '@/lib/data';
 import { loadOwnerNotes } from '@/app/components/notes/ownerNotesCache';
 import type { Note, PlaceDetail } from '@/lib/data/types';
-import { Globe, List, MapPin, Menu, Move, Pencil, Plus } from '@/lib/icons';
+import { Globe, List, MapPin, Move, Pencil, Plus } from '@/lib/icons';
 import { OtherNamesSubtitle, useOtherNameMeta } from '../OtherNames';
 import { OtherNameSheet } from './OtherNameSheet';
 import { recordedAs } from '../recordedAs';
@@ -33,6 +33,7 @@ import { recordGroups, yearOf, yearSpan, yearStats } from './placeStats';
 import { DecadeChart } from './DecadeChart';
 import { PlaceSheets, type PlaceSheet } from './PlaceSheets';
 import { placeHref } from '@/lib/places/place-key';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 /*
  * The place page on phones (#1118, option A2): a 4:3 map hero with Back and the
@@ -210,7 +211,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                     </span>
                 )}
                 <div className="absolute inset-x-0 flex justify-between px-3 z-[2]" style={{ top: 'calc(10px + var(--mp-sat))' }}>
-                    <GlassButton label={tnav('toggle_menu')} icon={<Menu />} onClick={openAppMenu} />
+                    <GlassButton label={tnav('toggle_menu')} icon={<MenuIcon />} onClick={openAppMenu} />
                     {editor && <GlassButton label={tp('edit_place')} icon={<Pencil />} onClick={() => setSheet('edit')} />}
                 </div>
                 <div className="absolute inset-x-4 bottom-3.5 z-[2] grid gap-1">
@@ -241,7 +242,7 @@ export function MobilePlacePage({ detail, placeName, treeId, role, onChanged, st
                 className={cx('hero-dark mp-slim-bar !rounded-none !shadow-none fixed inset-x-0 z-30 flex items-center gap-2.5 !px-3 !pb-[7px] transition-[opacity,transform,visibility] duration-[180ms] motion-reduce:transition-none',
                     barShown ? 'opacity-100 translate-y-0' : 'invisible opacity-0 -translate-y-2 pointer-events-none')}
                 style={{ top: 'var(--nav-h)', minHeight: 'var(--mp-bar-h)', paddingTop: 'calc(7px + var(--mp-sat))' }}>
-                <BarIcon label={tnav('toggle_menu')} onClick={openAppMenu}><Menu aria-hidden="true" /></BarIcon>
+                <BarIcon label={tnav('toggle_menu')} onClick={openAppMenu}><MenuIcon /></BarIcon>
                 <span className="flex-1 min-w-0 flex items-baseline gap-2 overflow-hidden whitespace-nowrap">
                     <span className="serif font-semibold text-md truncate">{name}</span>
                     <span className="font-mono text-xs text-[color:var(--color-date)]">{t('people_count', { count: groups.length })}</span>

@@ -3,7 +3,7 @@
 import GuardedLink from '@/app/components/GuardedLink';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Search, Menu } from '@/lib/icons';
+import { Search } from '@/lib/icons';
 import { isMac } from '@/lib/platform';
 import DesktopNav from './DesktopNav';
 import TreeSwitcher from './TreeSwitcher';
@@ -13,6 +13,7 @@ import UpdateChip from '../updates/UpdateChip';
 import { useUpdates } from '../updates/UpdateProvider';
 import BackgroundJobsChip from '../media/BackgroundJobsChip';
 import { useBackgroundJobs } from '../media/backgroundMedia';
+import { MenuIcon } from '@/app/components/nav/MenuIcon';
 
 export default function TopRail({ onOpenDrawer, drawerOpen }: { onOpenDrawer: () => void; drawerOpen: boolean }) {
   const t = useTranslations('nav');
@@ -46,7 +47,7 @@ export default function TopRail({ onOpenDrawer, drawerOpen }: { onOpenDrawer: ()
             <button onClick={onOpenDrawer} aria-label={t('toggle_menu')} title={t('toggle_menu')}
               aria-expanded={drawerOpen} aria-controls="mobile-nav-drawer"
               className="lg:hidden h-11 w-11 -ml-1.5 mr-0.5 flex items-center justify-center rounded-lg text-white/90 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-              <Menu className="w-[22px] h-[22px]" aria-hidden="true" />
+              <MenuIcon className="w-[22px] h-[22px]" />
             </button>
             <GuardedLink href="/" className="font-bold text-xl mr-4 lg:mr-8 hover:opacity-80 transition-opacity serif shrink-0">
               {t('title')}

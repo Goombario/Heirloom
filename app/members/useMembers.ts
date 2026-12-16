@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { MediaLimitMode, MemberListRow, MemberLogRow, MemberRole, MemberRow } from '@/lib/db/queries/members';
-import type { StorageOverview } from '@/lib/services/members';
+import type { MemberRequest, StorageOverview } from '@/lib/services/members';
 import type { OrphanMediaCheck } from '@/lib/services/orphan-media-check';
 
 /*
@@ -117,6 +117,29 @@ export function useMemberLog(open: boolean, version: number) {
     return () => { live = false; };
   }, [open, version]);
   return { entries, failed };
+}
+
+/**
+ * Requests from members (#494): addresses members shared a tree with that aren't on
+ * the list. Fetched again with every change, since inviting an address ends its request.
+ */
+export function useMemberRequests(version: number) {
+  const [requests, setRequests] = useState<MemberRequest[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/members/requests')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: { requests: MemberRequest[] }) => { if (live) setRequests(data.requests); })
+      // The panel stays away on a failure: the members list is the page.
+      .catch(() => { if (live) setRequests([]); });
+    return () => { live = false; };
+  }, [version]);
+  return requests;
+}
+
+/** Decline a request: the waiting shares for that address go. */
+export async function declineMemberRequest(email: string): Promise<void> {
+  await send('/api/members/requests', { method: 'DELETE', body: JSON.stringify({ email }) });
 }
 
 /** The latest scheduled orphan media dry run (#946), fetched with the admin log. */

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll } from 'vitest';
 import { vi } from 'vitest';
 import { GET, POST } from '@/app/api/sharing/route';
 import { PUT, DELETE as DELETE_SHARE } from '@/app/api/sharing/[id]/route';
@@ -6,10 +6,17 @@ import { PUT as PUT_PENDING, DELETE as DELETE_PENDING } from '@/app/api/sharing/
 import { createRequest, parseResponse, TEST_USER, TEST_USER_2 } from '../../setup/test-helpers';
 import { cleanupTestData, hasTestDatabase } from '../../setup/db-helpers';
 import { getUserFromRequest, isDesktopMode } from '@/lib/auth/get-user-from-request';
+import { query } from '@/lib/db/connection';
+import { initializeMembershipSchema } from '@/lib/db/init-membership';
 
 const describeIf = hasTestDatabase() ? describe : describe.skip;
 
 describeIf('API /api/sharing', () => {
+  beforeAll(async () => {
+    // Postgres creates these at startup; the PGlite suite never does (static build).
+    await initializeMembershipSchema({ query: (sql: string, params?: unknown[]) => query(sql, params) });
+  });
+
   afterEach(async () => {
     await cleanupTestData();
   });

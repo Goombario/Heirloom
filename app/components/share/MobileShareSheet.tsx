@@ -8,6 +8,8 @@ import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
 import { Avatar } from '@/app/components/ui/Avatar';
 import { ROLES, type Role } from '@/app/components/RolePicker';
 import { NotMemberBanner } from './NotMemberBanner';
+import { CopyLinkButton, PendingSub } from './PendingSub';
+import type { PendingMemberStatus } from '@/lib/services/sharing';
 
 interface ShareMember {
     /** Unique across shares and pending shares. */
@@ -17,6 +19,8 @@ interface ShareMember {
     role: Role;
     /** An address with no account yet (#1228): the share applies at their first sign-in. */
     pending?: boolean;
+    /** On a members-only site (#494): an admin asked, or added and not signed in yet. */
+    memberStatus?: PendingMemberStatus;
 }
 
 /** A plausible address: something@something.tld. The server has the final word. */
@@ -29,7 +33,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * the owner first, then each member with the role word; tapping a member opens a sheet with
  * the role radios and a red Remove access behind a confirm card.
  */
-export function MobileShareSheet({ open, onClose, treeName, notice = null, owner, members, error, busy, revokingId, onInvite, onRole, onRevoke }: {
+export function MobileShareSheet({ open, onClose, treeName, notice = null, owner, members, error, busy, revokingId, onInvite, onRole, onRevoke, asks = false, onAsk }: {
     open: boolean;
     onClose: () => void;
     treeName: string | null;
@@ -43,6 +47,9 @@ export function MobileShareSheet({ open, onClose, treeName, notice = null, owner
     onInvite: (email: string, role: Role) => Promise<boolean>;
     onRole: (id: string, role: Role) => Promise<void>;
     onRevoke: (id: string) => Promise<void>;
+    /** Sharing with the address typed asks an admin to add them (#494): the pill says so. */
+    asks?: boolean;
+    onAsk?: (asks: boolean) => void;
 }) {
     const t = useTranslations('shareTree');
     const tm = useTranslations('mobileShare');
@@ -78,7 +85,7 @@ export function MobileShareSheet({ open, onClose, treeName, notice = null, owner
                             placeholder={t('invite_placeholder')}
                             className="w-full h-[46px] rounded-[10px] border border-border bg-card pl-10 pr-3 text-md text-text input-nozoom focus-ring" />
                     </div>
-                    <NotMemberBanner email={email} onNavigate={onClose} />
+                    <NotMemberBanner email={email} onNavigate={onClose} onAsk={onAsk} />
                     <button type="button" onClick={() => setSheet('role')} aria-haspopup="dialog"
                         className="flex items-center gap-2 w-full h-11 px-3.5 rounded-[10px] border border-border bg-card text-left text-md text-text cursor-pointer focus-ring">
                         <span className="text-sm text-text-muted">{tm('access')}</span>
@@ -86,7 +93,7 @@ export function MobileShareSheet({ open, onClose, treeName, notice = null, owner
                         <ChevronDown className="w-[18px] h-[18px] text-text-muted shrink-0" aria-hidden="true" />
                     </button>
                     <p className="m-0 text-meta text-text-muted">{roleDesc(role)}</p>
-                    <CopperPill type="submit" disabled={!valid || busy} className="mt-1">{busy ? t('sharing') : t('invite_button')}</CopperPill>
+                    <CopperPill type="submit" disabled={!valid || busy} className="mt-1">{busy ? t('sharing') : asks ? t('share_and_ask') : t('invite_button')}</CopperPill>
                 </form>
 
                 <h3 className="eyebrow m-0 px-4 pt-6 pb-1.5">{t('access_count', { count: members.length })}</h3>
@@ -94,10 +101,15 @@ export function MobileShareSheet({ open, onClose, treeName, notice = null, owner
                     label={<span className="font-semibold">{owner.name}</span>} sub={owner.email ?? undefined}
                     value={tm('owner_you')} />
                 {members.map((m) => (
-                    <MobileRow key={m.id} divided lead={<Avatar name={m.name} size={40} />}
-                        label={<span className="font-semibold">{m.name}</span>} sub={m.pending ? t('pending_sub') : m.email !== m.name ? m.email : undefined}
-                        value={roleLabel(m.role)} end="chevron" disabled={revokingId === m.id}
-                        onClick={() => { setMemberId(m.id); setSheet('member'); }} />
+                    <div key={m.id}>
+                        <MobileRow divided lead={<Avatar name={m.name} size={40} />}
+                            label={<span className="font-semibold">{m.name}</span>}
+                            sub={m.pending ? <PendingSub status={m.memberStatus ?? null} phone /> : m.email !== m.name ? m.email : undefined}
+                            value={roleLabel(m.role)} end="chevron" disabled={revokingId === m.id}
+                            onClick={() => { setMemberId(m.id); setSheet('member'); }} />
+                        {/* Added by an admin (#494): the sharer can send the sign-in link. */}
+                        {m.pending && m.memberStatus === 'added' && <div className="pl-[68px] pr-4 pb-3"><CopyLinkButton block /></div>}
+                    </div>
                 ))}
                 {members.length === 0 && (
                     <div className="grid justify-items-center gap-1 px-6 pt-6 pb-2 text-center">
