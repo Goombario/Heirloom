@@ -422,3 +422,28 @@ export async function getMemberStatusesByEmail(emails: string[]): Promise<Map<st
     const result = await query(`SELECT "Email", "Status" FROM "Members" WHERE "Email" = ANY($1::text[])`, [emails]);
     return new Map((result.rows as { Email: string; Status: MemberStatus }[]).map((r) => [r.Email, r.Status]));
 }
+
+/**
+ * The asking member's name when this waiting share is the first request for its
+ * address (#498), else null: the share must be an active, non-admin member's, the
+ * address must have no member row, and no other such share may already ask for it.
+ * An admin's own waiting shares ask nobody.
+ */
+export async function getFirstMemberRequestAsker(pendingId: number): Promise<{ name: string | null } | null> {
+    const result = await query(
+        `SELECT u."Name" AS "name"
+         FROM "PendingShares" ps
+         JOIN "Users" u ON u."Id" = ps."OwnerId"
+         JOIN "Members" om ON om."UserId" = ps."OwnerId" AND om."Status" = 'active' AND om."Role" <> 'admin'
+         WHERE ps."Id" = $1
+           AND NOT EXISTS (SELECT 1 FROM "Members" mm WHERE mm."Email" = ps."Email")
+           AND NOT EXISTS (
+               SELECT 1 FROM "PendingShares" other
+               JOIN "Members" oo ON oo."UserId" = other."OwnerId" AND oo."Status" = 'active' AND oo."Role" <> 'admin'
+               WHERE other."Email" = ps."Email" AND other."Id" <> ps."Id"
+           )`,
+        [pendingId],
+    );
+    const row = result.rows[0] as { name: string | null } | undefined;
+    return row ? { name: row.name } : null;
+}

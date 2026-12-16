@@ -5,7 +5,8 @@ import { GET as LOG } from '@/app/api/members/log/route';
 import { GET as ME } from '@/app/api/members/me/route';
 import { GET as CHECK } from '@/app/api/members/check/route';
 import { GET as REQUESTS, DELETE as DECLINE } from '@/app/api/members/requests/route';
-import { listPendingSharesService } from '@/lib/services/sharing';
+import { createShareService, listPendingSharesService } from '@/lib/services/sharing';
+import { getFirstMemberRequestAsker } from '@/lib/db/queries/members';
 import { GET as STORAGE, PUT as STORAGE_PUT } from '@/app/api/members/storage/route';
 import { getOwnerQuota } from '@/lib/services/media-quota';
 import { resolveDefaultTree } from '@/lib/db/queries/trees';
@@ -301,6 +302,35 @@ describeIf('Members API (ADR 0029)', () => {
       expect((await decline(ASKED)).status).toBe(404);
       const left = await query(`SELECT 1 FROM "PendingShares" WHERE "Email" = $1`, [ASKED]);
       expect(left.rows).toHaveLength(1);
+    });
+
+    it('names the asker only for the first request for an address (#498)', async () => {
+      const id = async (email: string) =>
+        ((await query(`SELECT "Id" FROM "PendingShares" WHERE "Email" = $1 ORDER BY "Id" DESC LIMIT 1`, [email])).rows[0] as { Id: number }).Id;
+      await share(TEST_USER_2.id, ASKED);
+      const name = ((await query(`SELECT "Name" FROM "Users" WHERE "Id" = $1`, [TEST_USER_2.id])).rows[0] as { Name: string | null }).Name;
+      expect(await getFirstMemberRequestAsker(await id(ASKED))).toEqual({ name });
+      // An admin's own waiting share asks nobody.
+      const adminTree = await resolveDefaultTree(TEST_USER.id);
+      await share(TEST_USER.id, `own${DOMAIN}`, adminTree);
+      expect(await getFirstMemberRequestAsker(await id(`own${DOMAIN}`))).toBeNull();
+      // Once invited, it is no longer a request.
+      await INVITE(createRequest('/api/members', { method: 'POST', body: { email: ASKED, role: 'member' } }));
+      expect(await getFirstMemberRequestAsker(await id(ASKED))).toBeNull();
+    });
+
+    it('pings the webhook once when a member shares with an address that can\'t sign in (#498)', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+      vi.stubGlobal('fetch', fetchMock);
+      vi.stubEnv('ADMIN_NOTIFY_URL', 'https://ntfy.sh/heirloom-test');
+      try {
+        await createShareService({ email: `kim${DOMAIN}`, permission: 'view', treeId, currentUserId: TEST_USER_2.id });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(String((fetchMock.mock.calls[0] as [URL, RequestInit])[1].body)).toMatch(/^1 new request from .+ on Heirloom$/);
+        expect(String((fetchMock.mock.calls[0] as [URL, RequestInit])[1].body)).not.toContain('kim');
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it('refuses the list and decline to a non-admin, and /me counts nothing for them', async () => {
