@@ -336,6 +336,17 @@
   --evidence-bg: var(--color-evidence-bg);
   --link: var(--color-link);
   --focus: var(--color-focus);
+  /* The page's own values of the tokens a dark island repaints, for `.island-pop`.
+     Like every alias here they resolve on <html> (light or dark) and inherit frozen. */
+  --page-warning-border: var(--color-warning-border);
+  --page-warning-edge: var(--color-warning-edge);
+  --page-status-living: var(--color-status-living);
+  --page-status-deceased: var(--color-status-deceased);
+  --page-status-unknown: var(--color-status-unknown);
+  --page-on-status: var(--color-on-status);
+  --page-control-border: var(--color-control-border);
+  --page-segment-on: var(--color-segment-on);
+  --page-on-segment: var(--color-on-segment);
   /* Focus ring (#690): one ring for every interactive element: 2px ink outline, 2px
      offset. An outline follows the element's border-radius, so it is radius-matched
      without a per-shape rule. Use the `focus-ring` utility, or rely on the base
@@ -2170,6 +2181,36 @@ html.dark .explore-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px r
     --color-error: #FCA5A5;
   }
   .dark-island {
+    color: var(--color-text);
+  }
+  /* A light popover that opens from a dark island (the report strip's Change person
+     finder): the island's tokens would make its card a 10% white wash over the page.
+     This puts the page's own values back for everything inside it. */
+  .island-pop {
+    --color-card: var(--card);
+    --color-card-alt: var(--card-alt);
+    --color-surface-2: var(--surface-2);
+    --color-text: var(--text);
+    --color-text-secondary: var(--text-secondary);
+    --color-text-muted: var(--text-muted);
+    --text-2: var(--text-secondary);
+    --color-date: var(--date);
+    --color-evidence: var(--evidence);
+    --color-link: var(--link);
+    --color-focus: var(--focus);
+    --color-warning-text: var(--warning-text);
+    --color-warning-bg: var(--warning-bg);
+    --color-warning-border: var(--page-warning-border);
+    --color-warning-edge: var(--page-warning-edge);
+    --color-status-living: var(--page-status-living);
+    --color-status-deceased: var(--page-status-deceased);
+    --color-status-unknown: var(--page-status-unknown);
+    --color-on-status: var(--page-on-status);
+    --color-border: var(--border);
+    --color-control-border: var(--page-control-border);
+    --color-segment-on: var(--page-segment-on);
+    --color-on-segment: var(--page-on-segment);
+    --color-error: var(--error);
     color: var(--color-text);
   }
   .hero-dark {
