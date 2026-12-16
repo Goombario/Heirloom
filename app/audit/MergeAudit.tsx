@@ -15,8 +15,34 @@ import type { MergeLogView } from '@/app/components/person-merge/model';
  * and, before a revert, the later changes that are undone first.
  */
 
-const MOVED = ['events', 'citations', 'names', 'notes', 'photos', 'faceTags', 'cases', 'families', 'childLinks'] as const;
-const COMBINED = ['childLinks', 'photos', 'notes', 'faceTags', 'cases'] as const;
+const MOVED = ['children', 'events', 'citations', 'names', 'notes', 'photos', 'faceTags', 'cases', 'families', 'childLinks'] as const;
+const COMBINED = ['children', 'childLinks', 'citations', 'photos', 'notes', 'faceTags', 'cases'] as const;
+
+/** A source or family merge's values not kept (#489): "Title 1881 England, Wales & Scotland Census, Published Online database". */
+function useRecordNotKeptText() {
+  const t = useTranslations('audit');
+  const { language } = useLanguage();
+  const words = useDateQualifierWords();
+  return (log: MergeLogView): string => {
+    const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    const parts: string[] = [];
+    for (const [field, raw] of Object.entries(log.notKept)) {
+      if (!raw) continue;
+      let value = '';
+      if (field === 'marriage') {
+        const date = str(raw.MarriageDate) ? formatDateForDisplay(str(raw.MarriageDate), language, words) : '';
+        const place = str(raw.MarriagePlace);
+        value = date && place ? t('merge_value_in', { date, place }) : date || place;
+      } else if (field === 'repository') {
+        value = [str(raw.RepositoryName), str(raw.CallNumber)].filter(Boolean).join(', ');
+      } else {
+        value = Object.values(raw).map(str).filter(Boolean).join(', ');
+      }
+      parts.push(t('merge_value_field', { field: t(`merge_field_${field}`), value: value || t('merge_value_none') }));
+    }
+    return parts.join('; ');
+  };
+}
 const SEX = new Set(['M', 'F', 'X']);
 
 /** "Sex Unknown, Living, Birth about 1850 in Uppsala, Sweden". */
@@ -56,7 +82,9 @@ function useNotKeptText() {
 
 export function MergeLogDetails({ log }: { log: MergeLogView }) {
   const t = useTranslations('audit');
-  const notKept = useNotKeptText()(log);
+  const personText = useNotKeptText();
+  const recordText = useRecordNotKeptText();
+  const notKept = log.kind === 'person' ? personText(log) : recordText(log);
   const moved = MOVED.filter((k) => (log.moved[k] ?? 0) > 0).map((k) => t(`merge_moved_${k}`, { count: log.moved[k] }));
   const combined = COMBINED.filter((k) => (log.combined[k] ?? 0) > 0).map((k) => t(`merge_combined_${k}`, { count: log.combined[k] }));
   const rows: [string, string][] = [
@@ -65,7 +93,7 @@ export function MergeLogDetails({ log }: { log: MergeLogView }) {
     ...(log.alternateName ? [[t('merge_alternate'), log.alternateName] as [string, string]] : []),
     [t('merge_moved'), moved.length ? moved.join(', ') : t('merge_nothing')],
     ...(combined.length ? [[t('merge_combined'), combined.join(', ')] as [string, string]] : []),
-    [t('merge_removed'), t('merge_removed_value', { name: log.mergedName })],
+    [t('merge_removed'), log.kind === 'family' ? t('merge_removed_family') : t('merge_removed_value', { name: log.mergedName })],
   ];
   return (
     <dl className="m-0 mt-2 grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-meta">
@@ -94,7 +122,7 @@ export function MergeRevertBody({ entryId, log, treeId }: { entryId: number; log
   const action = (a: string) => (a === 'create' ? t('action_created') : a === 'delete' ? t('action_deleted') : t('action_updated'));
   return (
     <div className="grid gap-2">
-      <p className="m-0">{t('confirm_revert_merge_body', { kept: log.keptName, other: log.mergedName })}</p>
+      <p className="m-0">{log.kind === 'family' ? t('confirm_revert_family_merge_body', { kept: log.keptName }) : t('confirm_revert_merge_body', { kept: log.keptName, other: log.mergedName })}</p>
       {later == null && <p className="m-0 text-text-muted">{t('confirm_revert_merge_loading')}</p>}
       {later != null && later.length > 0 && (
         <>

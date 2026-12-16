@@ -20,6 +20,7 @@ export interface PanelRepository {
 export default function SourcesPanel({
   totalCount,
   uncitedCount,
+  duplicateCount = 0,
   show,
   setShow,
   typeCounts,
@@ -34,6 +35,8 @@ export default function SourcesPanel({
 }: {
   totalCount: number;
   uncitedCount: number;
+  /** Sources in a likely-duplicate group (#489); the row shows only when there are some. */
+  duplicateCount?: number;
   show: SourceShow;
   setShow: (show: SourceShow) => void;
   typeCounts: Map<string, number>;
@@ -47,6 +50,7 @@ export default function SourcesPanel({
   onManageRepositories: () => void;
 }) {
   const t = useTranslations('library');
+  const tr = useTranslations('recordMerge');
   // Known types in display order, then any custom type an import brought in.
   const types = [
     ...SOURCE_TYPES.filter((type) => (typeCounts.get(type) ?? 0) > 0 || typeFilter === type),
@@ -64,6 +68,14 @@ export default function SourcesPanel({
           active={show === 'uncited'}
           onClick={() => setShow(show === 'uncited' ? 'all' : 'uncited')}
         />
+        {(duplicateCount > 0 || show === 'duplicates') && (
+          <LibraryPanelRow
+            label={tr('show_duplicates')}
+            count={duplicateCount}
+            active={show === 'duplicates'}
+            onClick={() => setShow(show === 'duplicates' ? 'all' : 'duplicates')}
+          />
+        )}
       </LibraryPanelGroup>
 
       <LibraryPanelGroup title={t('filter_type')}>

@@ -65,7 +65,9 @@ vi.mock('@/app/library/source-modal/parts', () => ({
     MobileBackButton: () => null,
     MobilePanelHeader: () => null,
 }));
-vi.mock('@/app/components/ui', () => ({
+vi.mock('@/app/components/ui', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    RecordMenu: () => null,
     Button: ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => (
         <button type="button" onClick={onClick} disabled={disabled}>{children}</button>
     ),
@@ -77,9 +79,10 @@ vi.mock('@/app/components/ui', () => ({
         <div className={className}>{children}</div>
     ),
 }));
-vi.mock('@/lib/icons', () => {
+vi.mock('@/lib/icons', async (importOriginal) => {
     const Icon = () => null;
-    return { Pencil: Icon, Link2Off: Icon, Trash2: Icon, Plus: Icon, X: Icon };
+    const actual = await importOriginal<Record<string, unknown>>();
+    return Object.fromEntries(Object.keys(actual).map((name) => [name, Icon]));
 });
 import SourceModal from '@/app/library/SourceModal';
 import { UnsavedChangesProvider } from '@/app/components/UnsavedChangesProvider';

@@ -9,7 +9,7 @@ import {
 import {
   auditFamilyMerge, defaultFamilyTake, differingFamilyFields, findDuplicateFamilyFor, findFamilyEnding, findFamilyMergeBlock,
   findFamilyMergeCandidates, mergeFamilies, readFamilyMergeSide, FAMILY_MERGE_FIELDS,
-  type FamilyChildTake, type FamilyEnding, type FamilyMergeBlock, type FamilyMergeCandidate, type FamilyMergeField,
+  type FamilyChildTake, type FamilyDuplicatePair, type FamilyEnding, type FamilyMergeBlock, type FamilyMergeCandidate, type FamilyMergeField,
   type FamilyMergeSide, type FamilyMergeTake,
 } from '@/lib/db/queries/family-merge';
 import { AccessError, NotFoundError } from '@/lib/data/errors';
@@ -153,7 +153,7 @@ export async function familyMergeCandidatesService(params: ScopeParams & { famil
 }
 
 /** After a person merge: two families of that person with the same partner, if any. */
-export async function duplicateFamilyForPersonService(params: ScopeParams & { personId: number }): Promise<{ keptId: number; otherId: number; partnerId: number } | null> {
+export async function duplicateFamilyForPersonService(params: ScopeParams & { personId: number }): Promise<FamilyDuplicatePair | null> {
   const scope = await mergeScope(params, 'families');
   return withClient((client) => findDuplicateFamilyFor(client, scope.treeId, params.personId));
 }

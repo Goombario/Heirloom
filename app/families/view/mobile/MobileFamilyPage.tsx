@@ -53,6 +53,8 @@ export type MobileFamilyPageProps = Omit<FamilyPaneContext, 'notes' | 'media' | 
     onChanged: () => Promise<void> | void;
     /** The session trail's row (#26, P1), under the hero. */
     trailRow?: React.ReactNode;
+    /** The pencil menu's "Merge with another family…" (#489, editors). */
+    onMerge?: () => void;
 };
 
 /** Width of an element, kept current. */
@@ -429,6 +431,7 @@ export function MobileFamilyPage(props: MobileFamilyPageProps) {
                 onStart={() => setEventFlow({ kind: 'start' })}
                 onEnd={() => setEventFlow({ kind: 'end' })}
                 onDelete={deleteFamily}
+                onMerge={props.onMerge}
                 onSaved={flashRow}
             />
             <FamilyNoteSheet open={noteFlow != null} note={(noteFlow ?? lastNote).note} onClose={() => setNoteFlow(null)} familyId={familyId}

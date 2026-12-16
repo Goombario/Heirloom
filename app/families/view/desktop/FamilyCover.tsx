@@ -28,7 +28,7 @@ import type { FamilyWrites } from './familyWrites';
  * place, the ⋯ menu beside the name, the split partner portrait hanging over the
  * band's edge (each half opens that partner) and "About this family" beside it.
  */
-export function FamilyCover({ trail, familyId, type, partner1, partner2, began, ended, place, about, photo, treeId, role, run, writes, onEditFamily }: {
+export function FamilyCover({ trail, familyId, type, partner1, partner2, began, ended, place, about, photo, treeId, role, run, writes, onEditFamily, onMerge }: {
   /** The session trail (#26), pinned in the band. */
   trail?: React.ReactNode;
   familyId: number;
@@ -47,11 +47,14 @@ export function FamilyCover({ trail, familyId, type, partner1, partner2, began, 
   run: RunChange;
   writes: FamilyWrites;
   onEditFamily: () => void;
+  /** "Merge with another family…" (#489, editors). */
+  onMerge?: () => void;
 }) {
   const t = useTranslations('families');
   const tk = useTranslations('familyPhone');
   const tc = useTranslations('common');
   const tr = useTranslations('reports');
+  const tm = useTranslations('recordMerge');
   const router = useRouter();
   const canWrite = role !== 'viewer';
 
@@ -72,6 +75,7 @@ export function FamilyCover({ trail, familyId, type, partner1, partner2, began, 
     ...(canWrite ? [{ label: tk('edit_family'), onSelect: onEditFamily }] : []),
     // Printed reports (#482): every role can print.
     { label: tr('menu_print_family'), separated: canWrite, onSelect: () => router.push(`/reports?kind=family&id=${familyId}`) },
+    ...(role === 'editor' && onMerge ? [{ label: tm('family_menu_merge'), separated: true, onSelect: onMerge }] : []),
     ...(role === 'editor' ? [{ label: t('delete_family'), danger: true, separated: true, onSelect: () => void writes.deleteFamily() }] : []),
   ];
 

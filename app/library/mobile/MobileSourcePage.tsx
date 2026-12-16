@@ -34,6 +34,7 @@ import { useSourceEditor } from '../useSourceEditor';
 import { repositoryHref } from '../MobileLibrary';
 import { SourceFormSheet } from './SourceFormSheet';
 import { CiteOnSheets } from './CiteOnSheets';
+import { SourceMergeFlow } from '@/app/components/record-merge/SourceMergeFlow';
 import { LIBRARY_SOURCES_HREF } from '@/app/library/links';
 
 /*
@@ -55,7 +56,7 @@ export function MobileSourcePage({ sourceId }: { sourceId: number }) {
     const editor = activePermission !== 'view';
     const canDelete = activePermission === 'owner' || activePermission === 'edit';
     const { source, citedBy, loading, loadError, notFound, reload } = useSourceEditor(sourceId, activeTreeId);
-    const [sheet, setSheet] = useState<'edit' | 'cite' | null>(null);
+    const [sheet, setSheet] = useState<'edit' | 'cite' | 'merge' | null>(null);
     const [citation, setCitation] = useState<CitedByRow | null>(null);
     const [readAll, setReadAll] = useState(false);
     const [mediaCount, setMediaCount] = useState(0);
@@ -183,8 +184,11 @@ export function MobileSourcePage({ sourceId }: { sourceId: number }) {
 
                 <SourceFormSheet open={sheet === 'edit'} source={source} onClose={() => setSheet(null)} canDelete={canDelete}
                     citationCount={factCount}
+                    onMerge={canDelete ? () => setSheet('merge') : undefined}
                     onSaved={() => { setSheet(null); reload(); }}
                     onDeleted={() => { setSheet(null); router.replace(LIBRARY_SOURCES_HREF); }} />
+                <SourceMergeFlow open={sheet === 'merge'} source={source} treeId={activeTreeId} onClose={() => setSheet(null)}
+                    onMerged={(keptId) => { setSheet(null); if (keptId === source.Id) reload(); else router.replace(`/library/view?id=${keptId}`); }} />
                 <CiteOnSheets open={sheet === 'cite'} source={source} citedBy={citedBy} onClose={() => setSheet(null)}
                     onCited={() => { setSheet(null); reload(); }} />
                 <CitationSheet row={citation} onClose={() => setCitation(null)} canDelete={canDelete} run={run} onFilesChanged={reload} />

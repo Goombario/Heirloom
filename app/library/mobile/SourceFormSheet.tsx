@@ -9,7 +9,7 @@ import { useErrorToast } from '@/app/components/useErrorToast';
 import { emptySourceForm, type SourceFormState } from '@/app/components/SourceFields';
 import { MobileListChip, MobileRow, RadioRow, cx, showChangeToast, fieldClass } from '@/app/components/ui';
 import { ConfirmSheet, Sheet } from '@/app/components/ui/Sheet';
-import { Landmark, Plus, Search, Trash2 } from '@/lib/icons';
+import { GitMerge, Landmark, Plus, Search, Trash2 } from '@/lib/icons';
 import { foldForSearch } from '@/lib/utils/search-fold';
 import { SOURCE_TYPES, sourceTypeLabel } from '../sourceTypes';
 import { sourceFormPayload, sourceToForm } from '../useSourceEditor';
@@ -35,6 +35,8 @@ export function SourceFormSheet(props: {
     /** How many facts cite it, for the delete confirm. */
     citationCount?: number;
     onDeleted?: () => void;
+    /** Shows "Merge with another source…" (#489, editors). */
+    onMerge?: () => void;
 }) {
     const [opened, setOpened] = useState(0);
     const [wasOpen, setWasOpen] = useState(props.open);
@@ -42,9 +44,10 @@ export function SourceFormSheet(props: {
     return <Body key={opened} {...props} />;
 }
 
-function Body({ open, source, initialRepository, onClose, onSaved, canDelete = false, citationCount = 0, onDeleted }: Parameters<typeof SourceFormSheet>[0]) {
+function Body({ open, source, initialRepository, onClose, onSaved, canDelete = false, citationCount = 0, onDeleted, onMerge }: Parameters<typeof SourceFormSheet>[0]) {
     const t = useTranslations('library');
     const tm = useTranslations('mobileLibrary');
+    const tr = useTranslations('recordMerge');
     const { activeTreeId } = useTree();
     const { reportError } = useErrorToast();
     const ids = useId();
@@ -149,6 +152,7 @@ function Body({ open, source, initialRepository, onClose, onSaved, canDelete = f
             </div>
             {source && canDelete && (
                 <div className="-mx-4 mt-6 border-t border-border">
+                    {onMerge && <MobileRow icon={<GitMerge />} label={tr('source_menu_merge')} sub={tr('source_menu_merge_sub')} onClick={onMerge} />}
                     <MobileRow icon={<Trash2 />} tone="danger" label={t('delete_source')} onClick={() => setConfirming(true)} />
                 </div>
             )}

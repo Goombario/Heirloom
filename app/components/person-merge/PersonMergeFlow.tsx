@@ -3,7 +3,9 @@
 import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { MergeField, MergePreview, MergeSide } from '@/lib/data/types';
+import type { FamilyDuplicatePair, MergeField, MergePreview, MergeSide } from '@/lib/data/types';
+import { FamilyMergeFlow } from '@/app/components/record-merge/FamilyMergeFlow';
+import { PHONE_FOOTER_STYLE } from '@/app/components/record-merge/MergeParts';
 import type { PersonResult } from '@/lib/db/schema';
 import { getDataClient } from '@/lib/data';
 import { formatDateForDisplay } from '@/lib/date-utils';
@@ -15,7 +17,7 @@ import { useLanguage } from '@/app/components/LanguageProvider';
 import { useDateQualifierWords } from '@/app/components/date-input/aliases';
 import { useErrorToast } from '@/app/components/useErrorToast';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
-import { Banner, Button, DialogHeader, Lifespan, PersonIdentity, ScrollArea, buttonClass, cx, fieldClass } from '@/app/components/ui';
+import { Banner, Button, Card, DialogHeader, Lifespan, PersonIdentity, ScrollArea, buttonClass, cx, fieldClass } from '@/app/components/ui';
 import { Sheet } from '@/app/components/ui/Sheet';
 import {
   chooseKeep, duplicatesOf, livingValue, mergeRequest, movedCounts, resultNames, sexValue, sideName,
@@ -54,7 +56,7 @@ type Step =
   | { kind: 'pick' }
   | { kind: 'loading'; otherId: number }
   | { kind: 'review'; preview: MergePreview; choice: MergeChoice }
-  | { kind: 'done'; keptId: number; kept: string; other: string; alternate: boolean };
+  | { kind: 'done'; keptId: number; kept: string; other: string; alternate: boolean; families?: FamilyDuplicatePair | null };
 
 function MergeFlowBody({ onClose, person, otherId, treeId, onMerged }: PersonMergeFlowProps) {
   const t = useTranslations('personMerge');
@@ -63,6 +65,7 @@ function MergeFlowBody({ onClose, person, otherId, treeId, onMerged }: PersonMer
   const titleId = useId();
   const [step, setStep] = useState<Step>(otherId ? { kind: 'loading', otherId } : { kind: 'pick' });
   const [busy, setBusy] = useState(false);
+  const [mergingFamilies, setMergingFamilies] = useState(false);
   const personName = sideName(person) || t('this_person');
 
   const loadingId = step.kind === 'loading' ? step.otherId : null;
@@ -85,7 +88,9 @@ function MergeFlowBody({ onClose, person, otherId, treeId, onMerged }: PersonMer
       const req = mergeRequest(preview.a, preview.b, choice);
       await client.people.merge(req, treeId);
       const names = resultNames(preview.a, preview.b, choice);
-      setStep({ kind: 'done', keptId: req.keptId, kept: names.kept, other: names.other, alternate: names.other.toLocaleLowerCase() !== names.kept.toLocaleLowerCase() && names.other !== '' });
+      // Each record may have had its own copy of a marriage (#489): offer to merge those too.
+      const families = await client.families.getDuplicateFamilyFor(req.keptId, treeId).catch(() => null);
+      setStep({ kind: 'done', keptId: req.keptId, kept: names.kept, other: names.other, alternate: names.other.toLocaleLowerCase() !== names.kept.toLocaleLowerCase() && names.other !== '', families });
     } catch (e) {
       reportError(e);
     } finally {
@@ -120,8 +125,14 @@ function MergeFlowBody({ onClose, person, otherId, treeId, onMerged }: PersonMer
     footer = (
       <MergeFooter away={away} phone={isMobile} busy={busy} onCancel={onClose} onMerge={merge} />
     );
+  } else if (mergingFamilies && step.families) {
+    const pair = step.families;
+    return (
+      <FamilyMergeFlow open family={{ Id: pair.keptId, partners: pair.partners }} otherId={pair.otherId} treeId={treeId}
+        onClose={() => setMergingFamilies(false)} onMerged={() => onMerged(step.keptId)} />
+    );
   } else {
-    body = <DoneBody step={step} titleId={titleId} onDone={finish} />;
+    body = <DoneBody step={step} titleId={titleId} onDone={finish} onMergeFamilies={() => setMergingFamilies(true)} />;
   }
 
   if (isMobile) {
@@ -264,7 +275,7 @@ function MergePicker({ person, treeId, onCancel, onContinue }: {
           )}
         </div>
       </div>
-      <div className={cx('flex items-center justify-end gap-2', isMobile ? 'sticky bottom-0 bg-card pt-3 pb-2' : 'mt-3 border-t border-border px-8 py-4')}>
+      <div className={cx('flex items-center justify-end gap-2', isMobile ? 'sticky bg-card pt-3' : 'mt-3 border-t border-border px-8 py-4')} style={isMobile ? PHONE_FOOTER_STYLE : undefined}>
         {!isMobile && <Button variant="outline" onClick={onCancel}>{t('cancel')}</Button>}
         <Button variant="primary" size={isMobile ? 'lg' : 'md'} block={isMobile} disabled={picked == null} onClick={() => { if (picked != null) onContinue(picked); }}>
           {t('continue')}
@@ -449,7 +460,7 @@ function MergeFooter({ away, phone, busy, onCancel, onMerge }: { away: MergeSide
   const line = moves.length ? t('also_moves', { list: moves.join(', ') }) : t('moves_nothing');
   if (phone) {
     return (
-      <div className="sticky bottom-0 -mx-4 grid gap-2 border-t border-border bg-card px-4 pt-3 pb-2">
+      <div className="sticky -mx-4 grid gap-2 border-t border-border bg-card px-4 pt-3" style={PHONE_FOOTER_STYLE}>
         <p className="m-0 text-meta text-text-muted">{line}</p>
         <p className="m-0 text-meta text-text-muted">{t('revert_note')}</p>
         <Button variant="primary" size="lg" block disabled={busy} onClick={onMerge}>{busy ? t('merging') : t('merge')}</Button>
@@ -506,9 +517,15 @@ function BlockedBody({ preview, onClose }: { preview: MergePreview; onClose: () 
   );
 }
 
-function DoneBody({ step, titleId, onDone }: { step: Extract<Step, { kind: 'done' }>; titleId: string; onDone: () => void }) {
+function DoneBody({ step, titleId, onDone, onMergeFamilies }: { step: Extract<Step, { kind: 'done' }>; titleId: string; onDone: () => void; onMergeFamilies: () => void }) {
   const t = useTranslations('personMerge');
+  const tr = useTranslations('recordMerge');
   const isMobile = useIsMobile();
+  const pair = step.families;
+  // The merged person first: "Thomas and Margaret Pell now have two families together".
+  const couple = pair ? [...pair.partners].sort((x) => (x.Id === step.keptId ? -1 : 1)) : [];
+  const firstName = (p: { FirstName: string | null; LastName: string | null }) => p.FirstName?.trim() || p.LastName?.trim() || '';
+  const fullName = (p: { FirstName: string | null; LastName: string | null }) => [p.FirstName, p.LastName].map((v) => v?.trim()).filter(Boolean).join(' ');
   return (
     <div className={cx('flex flex-col items-center gap-3.5 text-center', isMobile ? 'py-8' : 'px-12 pt-12 pb-10')}>
       <span className="flex h-13 w-13 items-center justify-center rounded-full bg-success-bg text-success" aria-hidden>
@@ -520,6 +537,13 @@ function DoneBody({ step, titleId, onDone }: { step: Extract<Step, { kind: 'done
         {step.alternate && <> {t('done_alternate', { name: step.other })}</>}
         {' '}{t('done_revert')}
       </p>
+      {pair && couple.length === 2 && (
+        <Card pad={false} className="mt-1 grid w-full max-w-[560px] gap-1 bg-card-alt px-5 py-4 text-left shadow-none">
+          <p className="m-0 text-base font-medium text-text">{tr('after_person_title', { a: firstName(couple[0]), b: fullName(couple[1]) })}</p>
+          <p className="m-0 text-sm text-text-muted">{tr('after_person_body')}</p>
+          <div className="mt-2"><Button variant="outline" size={isMobile ? 'lg' : 'md'} onClick={onMergeFamilies}>{tr('after_person_action')}</Button></div>
+        </Card>
+      )}
       <div className={cx('mt-2.5 flex gap-2', isMobile && 'w-full flex-col-reverse')}>
         <Link href="/audit" className={buttonClass({ variant: 'outline', size: isMobile ? 'lg' : 'md' })}>{t('open_audit')}</Link>
         <Button variant="primary" size={isMobile ? 'lg' : 'md'} onClick={onDone}>{t('done')}</Button>

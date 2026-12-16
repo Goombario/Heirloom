@@ -1,4 +1,4 @@
-import type { Audited, AuditedChange, FamiliesClient, FamilyDetail, ChildRelationshipInput, FamilyMergeCandidate, FamilyMergePreview, MergeFamiliesInput } from '../types';
+import type { Audited, AuditedChange, FamiliesClient, FamilyDetail, ChildRelationshipInput, FamilyDuplicatePair, FamilyMergeCandidate, FamilyMergePreview, MergeFamiliesInput } from '../types';
 import {
   duplicateFamilyForPersonService, familyMergeCandidatesService, mergeFamiliesService, previewFamilyMergeService,
 } from '@/lib/services/record-merge';
@@ -90,7 +90,7 @@ export class LocalFamiliesClient implements FamiliesClient {
     return familyMergeCandidatesService({ familyId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
   }
 
-  async getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<{ keptId: number; otherId: number; partnerId: number } | null> {
+  async getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<FamilyDuplicatePair | null> {
     const currentUserId = await ensureLocalUser();
     return duplicateFamilyForPersonService({ personId, requestedTreeId: treeId ?? null, requestedOwnerId: null, currentUserId });
   }

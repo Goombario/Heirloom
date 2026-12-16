@@ -78,27 +78,38 @@ export function duplicatesOf(personId: number, groups: number[][]): number[] {
 
 /** The merge entry's log, as the Audit page reads it from `Changes.merge`. */
 export interface MergeLogView {
+  /** People (#28), sources or families (#489). */
+  kind: 'person' | 'source' | 'family';
   keptId: number;
   mergedId: number;
   keptName: string;
   mergedName: string;
-  notKept: Partial<Record<MergeField, Record<string, unknown>>>;
+  /** Per field, the values not kept: person, source or family fields by kind. */
+  notKept: Partial<Record<string, Record<string, unknown>>>;
   alternateName: string | null;
   moved: Record<string, number>;
   combined: Record<string, number>;
 }
 
 /** The merge log of an audit entry, or null for any other entry. */
+const MERGE_KINDS: Record<string, MergeLogView['kind']> = { person_merge: 'person', source_merge: 'source', family_merge: 'family' };
+
 export function mergeLogOf(changes: unknown): MergeLogView | null {
-  const c = changes as { summary?: { kind?: unknown }; merge?: Partial<MergeLogView> } | null;
-  if (c?.summary?.kind !== 'person_merge' || !c.merge || typeof c.merge !== 'object') return null;
+  const c = changes as { summary?: { kind?: unknown }; merge?: Partial<MergeLogView> & { keptTitle?: unknown; mergedTitle?: unknown; keptLabel?: unknown } } | null;
+  const kind = typeof c?.summary?.kind === 'string' ? MERGE_KINDS[c.summary.kind] : undefined;
+  if (!kind || !c?.merge || typeof c.merge !== 'object') return null;
   const m = c.merge;
   if (typeof m.keptId !== 'number' || typeof m.mergedId !== 'number') return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  // A source logs titles; a family logs the couple, the same on both sides.
+  const keptName = kind === 'source' ? str(m.keptTitle) : kind === 'family' ? str(m.keptLabel) : str(m.keptName);
+  const mergedName = kind === 'source' ? str(m.mergedTitle) : kind === 'family' ? str(m.keptLabel) : str(m.mergedName);
   return {
+    kind,
     keptId: m.keptId,
     mergedId: m.mergedId,
-    keptName: typeof m.keptName === 'string' ? m.keptName : '',
-    mergedName: typeof m.mergedName === 'string' ? m.mergedName : '',
+    keptName,
+    mergedName,
     notKept: (m.notKept && typeof m.notKept === 'object' ? m.notKept : {}) as MergeLogView['notKept'],
     alternateName: typeof m.alternateName === 'string' ? m.alternateName : null,
     moved: (m.moved && typeof m.moved === 'object' ? m.moved : {}) as Record<string, number>,
@@ -108,5 +119,6 @@ export function mergeLogOf(changes: unknown): MergeLogView | null {
 
 /** The trail a merge's revert leaves: shown, never reverted itself. */
 export function isMergeRevertTrail(changes: unknown): boolean {
-  return (changes as { summary?: { kind?: unknown } } | null)?.summary?.kind === 'person_merge_revert';
+  const kind = (changes as { summary?: { kind?: unknown } } | null)?.summary?.kind;
+  return kind === 'person_merge_revert' || kind === 'source_merge_revert' || kind === 'family_merge_revert';
 }

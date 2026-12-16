@@ -43,6 +43,9 @@ import { MobilePersonSkeleton } from '@/app/people/view/mobile/MobilePersonPage'
 import { MobileFamilyPage } from './mobile/MobileFamilyPage';
 import type { OtherPartnerships as PhoneOtherPartnerships } from './mobile/panes';
 import GuardedLink from '@/app/components/GuardedLink';
+import { useRouter } from 'next/navigation';
+import { FamilyMergeFlow } from '@/app/components/record-merge/FamilyMergeFlow';
+import { FamilyMergePromptCard, useFamilyMergePrompt } from '@/app/components/record-merge/FamilyMergePrompt';
 
 export default function FamilyDetailsClient() {
     const t = useTranslations('families');
@@ -107,6 +110,10 @@ export default function FamilyDetailsClient() {
     const [newEventType, setNewEventType] = useState<string | undefined>(undefined);
     // The session trail (#26): this family joins it once loaded.
     const trail = useSessionTrail(details ? { type: 'family', key: String(familyNum), label: coupleName(details.husband ?? null, details.wife ?? null) || tPhone('family') } : null);
+    // Merge with another family (#489): the dialog, and the rail's prompt for an exact copy.
+    const [mergeFlow, setMergeFlow] = useState<{ otherId: number | null } | null>(null);
+    const mergePrompt = useFamilyMergePrompt(familyRole === 'editor' && details ? familyNum : null, activeTreeId, details);
+    const router = useRouter();
 
     if (!details) {
         // Full record not ready yet. While loading, prefer an instant hero painted
@@ -270,6 +277,7 @@ export default function FamilyDetailsClient() {
     const phonePage = (
         <MobileFamilyPage
             trailRow={<PhoneTrailRow trail={trail} />}
+            onMerge={role === 'editor' ? () => setMergeFlow({ otherId: null }) : undefined}
             data={{ family, partner1: partner1 ?? null, partner2: partner2 ?? null, children, events: details.events ?? [], childAdoptions: details.childAdoptions ?? [] }}
             others={others}
             facts={familyCitationFacts}
@@ -319,6 +327,7 @@ export default function FamilyDetailsClient() {
                     run={run}
                     writes={writes}
                     onEditFamily={() => setEditingHero(true)}
+                    onMerge={() => setMergeFlow({ otherId: null })}
                 />
 
                 <FamilyTypeDialog open={editingHero} type={(family.Type ?? 'Unknown') as FamilyType} onSave={writes.setType} onClose={() => setEditingHero(false)} />
@@ -357,6 +366,10 @@ export default function FamilyDetailsClient() {
                             canDelete={canDelete}
                             onChanged={fetchFamily}
                             writes={writes}
+                            mergePrompt={mergePrompt ? (
+                                <FamilyMergePromptCard candidate={mergePrompt} partners={[partner1, partner2].filter((p): p is NonNullable<typeof p> => !!p)}
+                                    onMerge={() => setMergeFlow({ otherId: mergePrompt.Id })} />
+                            ) : undefined}
                         />
                     )}
                 >
@@ -476,6 +489,15 @@ export default function FamilyDetailsClient() {
                 </DetailBody>
                 </div>
             </PageShell>
+
+            <FamilyMergeFlow open={mergeFlow !== null} otherId={mergeFlow?.otherId ?? null} treeId={activeTreeId}
+                family={{ Id: family.Id, partners: [partner1, partner2].filter((p): p is NonNullable<typeof p> => !!p) }}
+                onClose={() => setMergeFlow(null)}
+                onMerged={(keptId) => {
+                    setMergeFlow(null);
+                    if (keptId !== family.Id) router.replace(`/families/view?id=${keptId}`);
+                    else void fetchFamily();
+                }} />
 
             {phoneCites && (
                 <CiteSheets

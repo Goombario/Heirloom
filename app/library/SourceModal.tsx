@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Modal from '@/app/components/Modal';
 import ConfirmDialog from '@/app/components/ConfirmDialog';
-import { Button, HeroEditButton, InlineDataError, ScrollArea } from '@/app/components/ui';
+import { Button, HeroEditButton, InlineDataError, RecordMenu, ScrollArea } from '@/app/components/ui';
+import { SourceMergeFlow } from '@/app/components/record-merge/SourceMergeFlow';
 import { SourceFields } from '@/app/components/SourceFields';
 import { useSourceEditor } from '@/app/library/useSourceEditor';
 import { useIsMobile } from '@/app/hooks/useIsMobile';
@@ -31,6 +32,8 @@ export interface SourceModalProps {
   onChanged: () => void;
   /** New-source mode: open the saved source (#799). Without it, saving closes. */
   onCreated?: (id: number) => void;
+  /** A merge kept the other source (#489): open it instead. */
+  onOpenSource?: (id: number) => void;
 }
 
 /**
@@ -49,8 +52,10 @@ export default function SourceModal({
   onClose,
   onChanged,
   onCreated,
+  onOpenSource,
 }: SourceModalProps) {
   const t = useTranslations('library');
+  const tr = useTranslations('recordMerge');
   const tc = useTranslations('common');
   const tNav = useTranslations('nav');
   const titleId = useId();
@@ -86,6 +91,8 @@ export default function SourceModal({
   const [citeSaving, setCiteSaving] = useState(false);
   const focusAfterCite = useRef<'button' | 'notice' | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // "Merge with another source…" (#489): the merge dialog takes the modal's place.
+  const [merging, setMerging] = useState(false);
 
   const { guardNavigation } = useUnsavedChangesGuard(isDirty);
   const requestClose = useCallback(() => {
@@ -215,6 +222,18 @@ export default function SourceModal({
       onCancel={() => setConfirmingDelete(false)}
     />
   );
+
+  if (merging && source) {
+    return (
+      <SourceMergeFlow open source={source} treeId={treeId} onClose={() => setMerging(false)}
+        onMerged={(keptId) => {
+          setMerging(false);
+          onChanged();
+          if (keptId !== source.Id && onOpenSource) onOpenSource(keptId);
+          else reload();
+        }} />
+    );
+  }
 
   // ===== Mobile: full-screen push panels =====
   if (isMobile) {
@@ -460,6 +479,13 @@ export default function SourceModal({
                 <div className="flex items-center gap-2 shrink-0">
                   {canEdit && (
                     <HeroEditButton onClick={() => setMode('edit')} />
+                  )}
+                  {canDelete && (
+                    <RecordMenu recordName={source.Title ?? t('untitled_source')} items={[
+                      { label: t('cite_on'), onSelect: () => { setCiteNotice(null); setMode('cite'); } },
+                      { label: tr('source_menu_merge'), onSelect: () => setMerging(true) },
+                      { label: t('delete_source'), danger: true, separated: true, onSelect: () => setConfirmingDelete(true) },
+                    ]} />
                   )}
                   <button
                     type="button"

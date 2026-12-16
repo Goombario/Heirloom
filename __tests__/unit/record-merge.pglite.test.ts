@@ -275,7 +275,7 @@ describe('Source and family merge (#489)', () => {
       await query(`DELETE FROM "FamilyPerson" WHERE "FamiliesAsChildId" = $1`, [other]);
       const tomFamily = await family(tom, margaret);
       await mergePeopleService({ ...scope(), keptId: thomas, otherId: tom });
-      expect(await duplicateFamilyForPersonService({ ...scope(), personId: thomas })).toEqual({ keptId: kept, otherId: tomFamily, partnerId: margaret });
+      expect(await duplicateFamilyForPersonService({ ...scope(), personId: thomas })).toMatchObject({ keptId: kept, otherId: tomFamily, partners: [{ Id: thomas }, { Id: margaret }] });
     });
   });
 });

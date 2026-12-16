@@ -55,7 +55,7 @@ export function defaultFamilyTake(kept: Row, other: Row): FamilyMergeTake {
     return take;
 }
 
-export const partnersOf = (f: Row): Partners => ({
+const partnersOf = (f: Row): Partners => ({
     partner1: (f.Partner1Id ?? f.HusbandId ?? null) as number | null,
     partner2: (f.Partner2Id ?? f.WifeId ?? null) as number | null,
 });
@@ -225,11 +225,19 @@ export async function findFamilyMergeCandidates(exec: Executor, treeId: number, 
     return out.sort((x, y) => Number(y.exact) - Number(x.exact) || x.Id - y.Id);
 }
 
+/** Two families of one person with the same partner (offered after a person merge). */
+export interface FamilyDuplicatePair {
+    keptId: number;
+    otherId: number;
+    /** The kept family's two partners. */
+    partners: FamilyPartnerView[];
+}
+
 /**
  * The first pair of families a person is a partner in with the same other
  * partner, neither ended: offered after a person merge. Null when there is none.
  */
-export async function findDuplicateFamilyFor(exec: Executor, treeId: number, personId: number): Promise<{ keptId: number; otherId: number; partnerId: number } | null> {
+export async function findDuplicateFamilyFor(exec: Executor, treeId: number, personId: number): Promise<FamilyDuplicatePair | null> {
     const families = await rows(exec,
         `SELECT f.* FROM "Families" f
           WHERE f."TreeId" = $1 AND $2 IN (COALESCE(f."Partner1Id", f."HusbandId"), COALESCE(f."Partner2Id", f."WifeId"))
@@ -237,10 +245,9 @@ export async function findDuplicateFamilyFor(exec: Executor, treeId: number, per
     for (const f of families) {
         for (const c of await findFamilyMergeCandidates(exec, treeId, f.Id as number)) {
             if (!c.prompt || c.Id < (f.Id as number)) continue;
-            const p = partnersOf(f);
-            const partnerId = p.partner1 === personId ? p.partner2 : p.partner1;
-            if (partnerId == null) continue;
-            return { keptId: f.Id as number, otherId: c.Id, partnerId };
+            const side = await readFamilyMergeSide(exec, treeId, f.Id as number);
+            if (!side) continue;
+            return { keptId: f.Id as number, otherId: c.Id, partners: side.partners };
         }
     }
     return null;

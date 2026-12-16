@@ -1,7 +1,7 @@
 import type { PlaceKey } from '@/lib/places/place-key';
 import type { MergePreview } from '@/lib/services/person-merge';
 import type { FamilyMergePreview, SourceMergePreview } from '@/lib/services/record-merge';
-import type { FamilyMergeCandidate, FamilyMergeField } from '@/lib/db/queries/family-merge';
+import type { FamilyDuplicatePair, FamilyMergeCandidate, FamilyMergeField } from '@/lib/db/queries/family-merge';
 import type { SourceMergeField } from '@/lib/db/queries/source-merge';
 import type { MergeTake } from '@/lib/db/queries/person-merge';
 import type { EventTypeCount } from '@/lib/events/custom-types';
@@ -465,7 +465,7 @@ export interface FamiliesClient {
   /** The families that could merge with one (#489): the same partners, or one place empty. */
   listMergeCandidates(familyId: number, treeId?: number | null): Promise<FamilyMergeCandidate[]>;
   /** Two families of a person with the same partner, neither ended: offered after a person merge (#489). */
-  getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<{ keptId: number; otherId: number; partnerId: number } | null>;
+  getDuplicateFamilyFor(personId: number, treeId?: number | null): Promise<FamilyDuplicatePair | null>;
   /** Two families side by side for the merge dialog (#489). */
   previewMerge(aId: number, bId: number, treeId?: number | null): Promise<FamilyMergePreview>;
   /** Merge `otherId` into `keptId` (#489, ADR 0064); one audit entry. */
@@ -473,7 +473,7 @@ export interface FamiliesClient {
 }
 
 export type { FamilyMergePreview, SourceMergePreview };
-export type { FamilyMergeCandidate, FamilyMergeField, FamilyMergeSide, FamilyChildView, FamilyEnding } from '@/lib/db/queries/family-merge';
+export type { FamilyDuplicatePair, FamilyMergeCandidate, FamilyMergeField, FamilyMergeSide, FamilyChildView } from '@/lib/db/queries/family-merge';
 export type { SourceMergeField, SourceMergeSide } from '@/lib/db/queries/source-merge';
 export interface MergeFamiliesInput {
   keptId: number;

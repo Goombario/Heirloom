@@ -153,7 +153,7 @@ describe('useSourceFilters counts and clearing', () => {
   it('reports source and uncited counts', () => {
     const { result } = renderHook(() => useSourceFilters(SOURCES));
 
-    expect(result.current.tabCounts).toEqual({ sources: 5, uncited: 2 });
+    expect(result.current.tabCounts).toEqual({ sources: 5, uncited: 2, duplicates: 0 });
   });
 
   it('counts active source search and filters', () => {
