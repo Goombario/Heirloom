@@ -220,6 +220,10 @@ const nextConfig: NextConfig = {
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+          // Hosted is a private, sign-in-only site: keep it out of search results.
+          // There is deliberately no robots.txt Disallow: a crawler that may not
+          // fetch a page never sees this, and can still list its bare URL.
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         ],
       }, {
         // The media file route sets its own frame and CSP headers: the media

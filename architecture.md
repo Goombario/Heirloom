@@ -348,6 +348,8 @@ Configured in `next.config.ts`:
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `X-Robots-Tag: noindex, nofollow` (hosted only). Do not add a `robots.txt` that disallows
+  crawling: a blocked crawler never sees the header and can still list the URL.
 
 ## Deployment
 
